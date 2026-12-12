@@ -386,6 +386,15 @@ ul.check input { margin-top: 0.3rem; accent-color: var(--ink); }
 }
 .gterm dt { font-weight: 650; margin-bottom: 3px; }
 .gterm dd { margin: 0; font-size: 0.9rem; color: var(--ink-soft); }
+.gex { display: block; margin-top: 0.35rem; color: var(--ink-faint); font-size: 0.88rem; }
+.flag-sec {
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: var(--s4); margin: var(--s4) 0; background: var(--bg-elev);
+}
+.flag-sec > summary { cursor: pointer; font-weight: 650; }
+.flag-sec[open] > summary { margin-bottom: var(--s3); }
+.flag-check { margin-top: var(--s3); }
+.section-note { color: var(--ink-soft); max-width: var(--measure); }
 .search-field {
   width: 100%; max-width: 24rem; margin: var(--s4) 0 0;
   padding: 0.65rem 0.85rem; border-radius: var(--radius-sm);

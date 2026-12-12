@@ -146,3 +146,18 @@ export function moduleStats(
   }
   return { done, total };
 }
+
+export function flagshipStats(
+  progress: ProgressMap,
+  project: { id: string; sections?: { id: string; checklist?: string[] }[] }
+) {
+  let done = 0;
+  let total = 0;
+  for (const sec of project.sections || []) {
+    for (let i = 0; i < (sec.checklist || []).length; i++) {
+      total++;
+      if (progress[`${project.id}::${sec.id}::${i}`]) done++;
+    }
+  }
+  return { done, total };
+}

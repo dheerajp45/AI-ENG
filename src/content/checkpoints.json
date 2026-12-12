@@ -273,9 +273,10 @@
   "phase-production": [
     {
       "id": "cp-final",
-      "tier": "Capstone · production-grade",
-      "navLabel": "Capstone · Production AI product",
-      "title": "Capstone — A production-grade AI product with documented metrics",
+      "tier": "Capstone · flagship",
+      "navLabel": "Capstone · Flagship project",
+      "kind": "flagship",
+      "title": "Capstone — Your flagship production project (resume centrepiece)",
       "feeders": [
         {
           "id": "t-selfhost-vs-api",
@@ -298,6 +299,10 @@
           "label": "Feedback loops & experimentation"
         },
         {
+          "id": "t-prompt-opt",
+          "label": "Prompt optimisation & DSPy"
+        },
+        {
           "id": "t-reliability",
           "label": "Reliability"
         },
@@ -308,47 +313,245 @@
         {
           "id": "t-cost-scaling",
           "label": "Cost control & scaling"
+        },
+        {
+          "id": "t-voice",
+          "label": "Voice"
+        },
+        {
+          "id": "t-advanced-agents",
+          "label": "Advanced agents"
+        },
+        {
+          "id": "t-finetuning",
+          "label": "Fine-tuning"
         }
       ],
-      "idea": "Take your Checkpoint-C assistant and turn it into a <b>product you'd stake your name on</b>: fully evaluated (including agent evals and red-teaming), optimised, reliable, secure, cost-controlled and operable, with a <b>feedback loop</b> that turns real usage into better evals and an <b>LLM gateway</b> that routes across models and fails over. The headline deliverable isn't new features — it's a rigorous README and a metrics report showing measured, before/after improvements and honest limitations. Optionally add a thin UI (a plain HTML page or Streamlit) so a non-technical reviewer can try it.",
-      "useCase": "This is what 'production AI engineering' actually means at a company: not the demo, but the evaluated, monitored, hardened, affordable system behind it — the version that survives contact with real users, attackers, outages and a finance review, and keeps improving from feedback. Shipping and documenting one is the strongest signal to an employer that you can do the whole job.",
-      "uses": "Everything: the full stack from Phases 1–7, with special weight on Phase 5 (gateways/routing), Phase 6 (evals, agent evals, red-teaming, feedback loops & experimentation) and Phase 7 (reliability, security, cost/scaling).",
+      "idea": "Build one <b>original flagship production system</b> that is the centrepiece of your resume — not an upgrade of Checkpoint C, and not a generic chatbot. Checkpoint C stays a learning project. The flagship must solve a real problem for a specific user, have a hard engineering core, run on realistic data, ship with measured before/after numbers, and be reproducible by someone else. Adapt one direction from the idea library to a domain you know so no two portfolios look the same. Put leftover skills (voice, advanced agents, prompt optimisation, fine-tuning) in small <code>experiments/</code> demos next to the product, not bolted into one giant app.",
+      "useCase": "Hiring managers and interviewers need one deep, production-shaped project they can walk through end to end: problem, architecture, metrics, trade-offs, and what you would change. A flagship that is evaluated, secured, costed and operable is stronger evidence than five tutorial clones.",
+      "uses": "Phases 5–7 plus the showcase topics: gateways/routing, metrics, evals, agent evals and red-teaming, feedback loops, prompt optimisation (DSPy), reliability, security, cost/scaling, and small experiments for voice, advanced agents and fine-tuning.",
       "tech": [
-        "Your full stack from Checkpoints B, C & D",
-        "An eval harness (+ CI)",
-        "Agent/trajectory evals & a red-team suite",
-        "An LLM gateway for routing + failover",
-        "Tracing/observability tooling",
-        "Retries/fallbacks/timeouts",
-        "Security mitigations",
-        "Quotas, caching, routing",
-        "A feedback store",
-        "A dashboard",
-        "Optional thin UI"
+        "Your FastAPI + deploy stack from earlier checkpoints",
+        "Eval harness + CI regression gate",
+        "Tracing / metrics dashboard",
+        "LLM gateway (routing + failover)",
+        "Domain-specific data pipeline",
+        "Optional: vLLM/Ollama, DSPy, voice APIs, sandbox/workflow runtime"
       ],
       "features": [
-        "A committed eval set (incl. trajectory/agent evals) run in CI, gating changes on quality",
-        "A red-team suite (prompt injection, jailbreaks, exfiltration) with benign twins, run in CI",
-        "A measured optimisation pass (cost/latency) with before/after numbers",
-        "An LLM gateway for cost-based routing and failover across models/providers",
-        "A feedback loop: user thumbs/corrections captured, mined into new eval cases",
-        "Reliability: timeouts, retries+backoff, fallbacks, idempotency, graceful degradation",
-        "Security: prompt-injection defences, least-privilege tools, output filtering, reviewed vs OWASP LLM Top 10",
-        "Cost control: quotas, spend alerts, caching + model routing",
-        "Observability: tracing, dashboards, alerts for cost/latency/error/quality",
-        "An excellent README: problem, architecture diagram, metrics report, limitations, run/deploy guide"
+        "A unique problem statement with a named user and a success metric defined before building",
+        "A hard engineering core that is a system, not an API wrapper — named in the README",
+        "Realistic data (or a faithful synthetic corpus) with a documented baseline",
+        "Production bar: deploy, CI evals, auth/quotas, tracing, retries/fallbacks, security review, load test, cost analysis",
+        "Showcase experiments/ folder for voice, advanced agents, prompt-opt and fine-tuning",
+        "Resume pack: README, design doc, 90s demo, blog post, and numbered resume bullets"
       ],
       "metrics": [
-        "Eval score (before/after optimisation)",
-        "Agent trajectory success rate",
-        "Guardrail recall on the red-team set (+ benign false-positive rate)",
-        "Hallucination rate",
-        "Cost per request (before/after)",
-        "p95 latency & TTFT (before/after)",
-        "Throughput & error rate under load",
-        "Retrieval recall@k"
+        "p50 latency",
+        "p95 latency",
+        "Cost per request",
+        "Quality / eval score",
+        "Error rate",
+        "Throughput under load",
+        "One metric specific to your chosen project"
       ],
-      "bar": "Deployed, evaluated (including agents and adversarially), optimised, reliable, secure, cost-aware, observable and self-improving — with a metrics report proving real, measured improvements. This single repository can anchor your portfolio and carry a job interview."
+      "bar": "A deployed, evaluated, secured and costed original system with honest before/after numbers, a clear uniqueness story, and a showcase pack an interviewer can open in minutes. Checkpoint C is practice; this is the resume centrepiece.",
+      "sections": [
+        {
+          "id": "flag-good",
+          "title": "3a. What makes a flagship project good enough",
+          "intro": "Tick each item only when your idea genuinely passes it. If any item fails, narrow or replace the idea before you write code.",
+          "checklist": [
+            "Solves a real problem for a specific type of user — not “chat with X”",
+            "Not a tutorial project, not a clone of a known product, not something thousands of GitHub repos already do",
+            "Has a hard engineering core: a system, not a wrapper around an API — and that hard part is named explicitly",
+            "Has a measurable result: success metric defined before building, with real before/after numbers planned",
+            "Runs on real or realistic data, not toy data",
+            "Is reproducible, deployed and operable by someone else from the README alone"
+          ]
+        },
+        {
+          "id": "flag-avoid",
+          "title": "3b. Projects to avoid",
+          "intro": "These ideas are weak on a resume because they are saturated, thin, or hard to defend as production engineering.",
+          "checklist": [
+            "Chatbot over PDFs/documents — saturated “chat with your docs”; little unique engineering signal",
+            "Generic RAG assistant — Checkpoint C already covers this; repeating it as a capstone looks like a tutorial",
+            "“AI agent that does X” wrappers — usually a thin loop over tools with no measured core",
+            "Resume / CV analyzer — overdone demo; weak uniqueness and weak production story",
+            "Interview-prep bot — commodity chatbot with little hard systems work",
+            "Travel planner — classic tutorial clone; hard to show novel engineering",
+            "ChatGPT clone — recreating a chat UI around an API is not a portfolio differentiator",
+            "Text-to-SQL with no evaluation — without a labelled suite and error analysis it is a demo, not a product",
+            "AI image or caption app — crowded space; often little backend/ops depth",
+            "Basic summariser — one-prompt feature, not a system",
+            "Todo/notes app with AI added — the AI is a garnish on a CRUD app",
+            "Any existing tutorial with a new dataset — interviewers recognise the template immediately"
+          ]
+        },
+        {
+          "id": "flag-method",
+          "title": "3c. How to find your own unique idea",
+          "intro": "Follow these steps, then pass the self-check table before you commit weeks of work.",
+          "body": "<ol class=\"feature-list\">\n<li><b>Pick a domain</b> you know or where you can get real (or realistic) data.</li>\n<li><b>Find a workflow</b> that is slow, expensive or error-prone for a named user.</li>\n<li><b>Define input, output and success metric</b> before choosing models or frameworks.</li>\n<li><b>Define today’s baseline</b> (manual process, rules, or a simple script) so “better” is measurable.</li>\n<li><b>Name the hard engineering part</b> (pipeline, eval loop, routing, calibration, serving, security, etc.).</li>\n<li><b>Search GitHub, Product Hunt and the web</b>. If more than a few close matches exist, narrow to a more specific problem or domain.</li>\n</ol>\n<div class=\"table-scroll\"><table class=\"terms-table\">\n<thead><tr><th>Self-check</th><th>Pass means…</th></tr></thead>\n<tbody>\n<tr><td>Who is the user?</td><td>You can name a role, not “anyone who chats”.</td></tr>\n<tr><td>What is the hard part?</td><td>Removing the LLM still leaves a non-trivial system to build.</td></tr>\n<tr><td>What is the metric?</td><td>You can write a before/after table before coding.</td></tr>\n<tr><td>Is it saturated?</td><td>A search finds few close products; your niche is specific.</td></tr>\n<tr><td>Can someone else run it?</td><td>Deploy + README + sample data make that realistic.</td></tr>\n</tbody></table></div>",
+          "checklist": [
+            "I wrote a one-paragraph problem statement with a named user",
+            "I defined input, output and a success metric before building",
+            "I wrote down today’s baseline and how I will measure improvement",
+            "I named the hard engineering core in one sentence",
+            "I searched GitHub / Product Hunt / the web and recorded the closest matches",
+            "My idea passes the self-check table above"
+          ]
+        },
+        {
+          "id": "flag-ideas",
+          "title": "3d. Idea library (adapt to your domain)",
+          "intro": "Eight researched directions. Adapt one to your own domain so portfolios do not all look the same. None of these is “build another RAG chatbot”.",
+          "body": "<p class=\"section-note\">Learners should adapt a direction to their own domain so that no two portfolios look the same.</p>\n<div class=\"callout\" style=\"margin-top:var(--s3)\">\n  <h4 style=\"text-transform:none; letter-spacing:0; font-size:1rem; color:var(--ink);\">1. LLM drift &amp; regression monitor</h4>\n  <dl class=\"kv\">\n    <dt>Problem / who</dt><dd>Platform and ML teams need to know when a prompt, model or provider change quietly hurts quality. Who: ML platform engineers and AI product owners.</dd>\n    <dt>Hard engineering</dt><dd>Scheduled golden-set runs across providers, statistical drift detection, alerting and a status dashboard that fails CI on regression — not a one-off eval script.</dd>\n    <dt>Topics used</dt><dd>t-evals, t-feedback-loops, t-metrics-opt, t-reliability, t-selfhost-vs-api</dd>\n    <dt>Metrics</dt><dd>Golden-set score over time; regressions caught; alert precision; time-to-detect; CI gate fail rate</dd>\n    <dt>Baseline</dt><dd>Manual spot checks or a single eval run with no drift stats or multi-provider schedule</dd>\n    <dt>Uniqueness</dt><dd>Closest: Evidently LLM eval/monitoring, PromptLens, promptry, llm-regression-detector. Differentiate with your domain golden set, multi-provider schedule, statistical tests you justify, and a CI+status product UX — not a generic library wrapper.</dd>\n    <dt>Suggested stack</dt><dd>Python, FastAPI, scheduler, eval store, dashboard, CI, multi-provider SDK/gateway</dd>\n  </dl>\n</div>\n<div class=\"callout\" style=\"margin-top:var(--s3)\">\n  <h4 style=\"text-transform:none; letter-spacing:0; font-size:1rem; color:var(--ink);\">2. Cost–quality router &amp; gateway</h4>\n  <dl class=\"kv\">\n    <dt>Problem / who</dt><dd>Teams overspend by sending every request to a frontier model. Who: AI platform / finops-minded backend engineers.</dd>\n    <dt>Hard engineering</dt><dd>Learn from logged eval outcomes which requests need which model; route to the cheapest model that clears a quality bar; report cost saved at equal quality.</dd>\n    <dt>Topics used</dt><dd>t-selfhost-vs-api, t-metrics-opt, t-evals, t-feedback-loops, t-cost-scaling</dd>\n    <dt>Metrics</dt><dd>Cost per request at fixed quality; % routed to cheap models; escalation rate; quality parity vs always-frontier</dd>\n    <dt>Baseline</dt><dd>Always-call-the-best-model, or static if/else routing with no measured quality bar</dd>\n    <dt>Uniqueness</dt><dd>Closest: commercial routers (Alphe, Fronset), NOMINAL, modelrouter, LiteLLM/OpenRouter rules. Differentiate by learning from your own eval logs, publishing cost-saved-at-equal-quality, and open, reproducible routing policies.</dd>\n    <dt>Suggested stack</dt><dd>LLM gateway, request logging, offline/online eval labels, routing policy service, dashboard</dd>\n  </dl>\n</div>\n<div class=\"callout\" style=\"margin-top:var(--s3)\">\n  <h4 style=\"text-transform:none; letter-spacing:0; font-size:1rem; color:var(--ink);\">3. Log-to-eval flywheel</h4>\n  <dl class=\"kv\">\n    <dt>Problem / who</dt><dd>Production failures never become tests, so quality plateaus. Who: AI engineers owning a live LLM app.</dd>\n    <dt>Hard engineering</dt><dd>Ingest traces, cluster failure modes, generate candidate eval cases, suggest prompt fixes, and verify with a regression run — a closed loop, not a log viewer.</dd>\n    <dt>Topics used</dt><dd>t-evals, t-feedback-loops, t-prompt-opt, t-agent-eval, t-reliability</dd>\n    <dt>Metrics</dt><dd>New eval cases/week; % of failures covered; regressions caught after suggested fixes; judge agreement on new cases</dd>\n    <dt>Baseline</dt><dd>Thumbs-down spreadsheet or ad-hoc addition of a few test questions</dd>\n    <dt>Uniqueness</dt><dd>Closest: Langfuse/LangSmith datasets, Hamel-style eval loops, various “add to dataset” buttons. Differentiate with automatic clustering, suggested fixes, and a mandatory regression verification step with numbers.</dd>\n    <dt>Suggested stack</dt><dd>Trace store, clustering, eval dataset repo, prompt-opt (DSPy optional), CI regression</dd>\n  </dl>\n</div>\n<div class=\"callout\" style=\"margin-top:var(--s3)\">\n  <h4 style=\"text-transform:none; letter-spacing:0; font-size:1rem; color:var(--ink);\">4. Domain document-extraction with confidence calibration</h4>\n  <dl class=\"kv\">\n    <dt>Problem / who</dt><dd>A specific industry still hand-keys fields from messy PDFs/scans. Who: ops teams in that niche (claims, invoices, lab reports, etc.).</dd>\n    <dt>Hard engineering</dt><dd>Parsing + field extraction + calibrated confidence + human-review queue + active-learning loop that lowers review rate without killing accuracy.</dd>\n    <dt>Topics used</dt><dd>t-doc-ingestion, t-prompting, t-evals, t-feedback-loops, t-multimodal</dd>\n    <dt>Metrics</dt><dd>Field-level accuracy; review rate; calibration error; cost per document</dd>\n    <dt>Baseline</dt><dd>Full human entry, or uncalibrated “confidence” that still needs reviewing everything</dd>\n    <dt>Uniqueness</dt><dd>Closest: many IDP vendors and blog posts on review queues. Differentiate with one narrow document type, published field-level calibration, and measured review-rate reduction on a labelled set you release or describe.</dd>\n    <dt>Suggested stack</dt><dd>Docling/Unstructured/OCR, schema validation, calibration set, review UI, active learning sampler</dd>\n  </dl>\n</div>\n<div class=\"callout\" style=\"margin-top:var(--s3)\">\n  <h4 style=\"text-transform:none; letter-spacing:0; font-size:1rem; color:var(--ink);\">5. Self-hosted inference service with quotas &amp; benchmarks</h4>\n  <dl class=\"kv\">\n    <dt>Problem / who</dt><dd>Teams want private or cheaper inference but cannot prove it is fast or affordable enough. Who: platform engineers evaluating self-host vs API.</dd>\n    <dt>Hard engineering</dt><dd>Serving a quantized open model with queueing, autoscaling or capacity limits, per-tenant quotas, and a benchmark dashboard vs API.</dd>\n    <dt>Topics used</dt><dd>t-open-models, t-quantization, t-serving-engines, t-gpu-infra, t-selfhost-vs-api, t-cost-scaling</dd>\n    <dt>Metrics</dt><dd>Tokens/sec; TTFT; cost per million tokens vs API; quota enforcement correctness; saturation point</dd>\n    <dt>Baseline</dt><dd>Calling a hosted API only, or a laptop Ollama demo with no quotas or load numbers</dd>\n    <dt>Uniqueness</dt><dd>Closest: vLLM/Ollama tutorials, Checkpoint D. Differentiate with multi-tenant quotas, a public benchmark report, and failover through a gateway — a service, not a notebook.</dd>\n    <dt>Suggested stack</dt><dd>vLLM or llama.cpp, FastAPI, queue, gateway, load generator, dashboard</dd>\n  </dl>\n</div>\n<div class=\"callout\" style=\"margin-top:var(--s3)\">\n  <h4 style=\"text-transform:none; letter-spacing:0; font-size:1rem; color:var(--ink);\">6. Red-team &amp; security scanner for LLM apps</h4>\n  <dl class=\"kv\">\n    <dt>Problem / who</dt><dd>App teams ship assistants without knowing injection and leak paths. Who: security-minded AI engineers.</dd>\n    <dt>Hard engineering</dt><dd>Generate adversarial tests from the app’s system prompt and tool schemas, score severity, and write a fix report — productised scanning, not a manual jailbreak list.</dd>\n    <dt>Topics used</dt><dd>t-security, t-agent-eval, t-guardrails, t-evals</dd>\n    <dt>Metrics</dt><dd>Attack success rate by family; benign false-positive rate; issues found pre-prod; time-to-fix verification</dd>\n    <dt>Baseline</dt><dd>A few hand-written jailbreaks, or running garak/promptfoo once with no app-specific schema targeting</dd>\n    <dt>Uniqueness</dt><dd>Closest: NVIDIA garak, promptfoo red-team, PyRIT. Differentiate by generating attacks from *your* tool schemas/system prompt, severity scoring tied to your threat model, and a developer-facing fix report in CI.</dd>\n    <dt>Suggested stack</dt><dd>Attack generator, schema parser, severity rubric, CI job, report UI/markdown</dd>\n  </dl>\n</div>\n<div class=\"callout\" style=\"margin-top:var(--s3)\">\n  <h4 style=\"text-transform:none; letter-spacing:0; font-size:1rem; color:var(--ink);\">7. Incident triage engine</h4>\n  <dl class=\"kv\">\n    <dt>Problem / who</dt><dd>On-call engineers drown in logs and alerts. Who: SREs and on-call developers.</dd>\n    <dt>Hard engineering</dt><dd>Cluster logs/alerts, propose probable root cause with cited evidence, and evaluate against labelled historical incidents — not a chatbot over a log file.</dd>\n    <dt>Topics used</dt><dd>t-agents, t-evals, t-feedback-loops, t-reliability, t-doc-ingestion</dd>\n    <dt>Metrics</dt><dd>Top-k root-cause accuracy on labelled incidents; time-to-hypothesis; evidence citation rate; false lead rate</dd>\n    <dt>Baseline</dt><dd>Manual grep/dashboards, or an ungrounded “summarise these logs” prompt</dd>\n    <dt>Uniqueness</dt><dd>Closest: stromboli, raglogs, log-triage-agent, pylogtracer, Microsoft COMET research. Differentiate with a public labelled incident set in one stack, strict evidence citations, and reported top-k accuracy.</dd>\n    <dt>Suggested stack</dt><dd>Log adapter, clustering (e.g. Drain-style), evidence packer, LLM proposer, eval harness</dd>\n  </dl>\n</div>\n<div class=\"callout\" style=\"margin-top:var(--s3)\">\n  <h4 style=\"text-transform:none; letter-spacing:0; font-size:1rem; color:var(--ink);\">8. Niche benchmark builder &amp; leaderboard</h4>\n  <dl class=\"kv\">\n    <dt>Problem / who</dt><dd>General leaderboards do not measure a specialised task (regional language, clause type, coding sub-task). Who: researchers and product teams in that niche.</dd>\n    <dt>Hard engineering</dt><dd>Build a high-quality labelled benchmark, contamination-aware splits, a reproducible eval harness and a leaderboard — the dataset and protocol are the product.</dd>\n    <dt>Topics used</dt><dd>t-evals, t-ml-basics, t-prompt-opt, t-feedback-loops</dd>\n    <dt>Metrics</dt><dd>Inter-annotator agreement; leaderboard scores per model; contamination checks; reproducibility of runs</dd>\n    <dt>Baseline</dt><dd>Citing MMLU/public scores that do not match the niche task</dd>\n    <dt>Uniqueness</dt><dd>Closest: HELM, Open LLM Leaderboard, many one-off Hugging Face spaces. Differentiate with a narrowly scoped task, transparent labelling guide, and a maintained leaderboard others can submit to.</dd>\n    <dt>Suggested stack</dt><dd>Label store, annotation guidelines, eval runners, leaderboard site, model adapters</dd>\n  </dl>\n</div>",
+          "checklist": [
+            "I read all eight directions and noted which fit my domain access",
+            "I picked one direction (or a narrow hybrid) and rewrote it for my domain",
+            "I recorded uniqueness notes: closest existing projects and how mine differs"
+          ]
+        },
+        {
+          "id": "flag-experiments",
+          "title": "3e. Showcase experiments (small, not integrated)",
+          "intro": "Keep leftover topics visible without forcing one giant system. Each experiment lives under <code>experiments/</code> in the flagship repo, with a short result table. They do not have to ship inside the product.",
+          "checklist": [
+            "Voice experiment: speech in and speech out on a simple demo, with a measured latency budget (t-voice)",
+            "Advanced-agent experiment: agent in a sandbox or durable workflow, with its own agent evals (t-advanced-agents)",
+            "Prompt-optimisation experiment: DSPy (or similar) on the project’s eval set, with before/after scores (t-prompt-opt)",
+            "Fine-tuning experiment: fine-tune vs prompt/retrieval baseline on the same eval set — report honestly even if fine-tuning loses (t-finetuning)",
+            "Optional multimodal or open-model experiment where it helps the chosen project",
+            "Each experiment has a short README and a results table in experiments/"
+          ]
+        },
+        {
+          "id": "flag-prod",
+          "title": "3f. Production-ready bar",
+          "intro": "The project is not done until it passes this operational bar.",
+          "checklist": [
+            "Deployed with a public URL",
+            "Containerised; CI runs tests and evals on every change",
+            "Auth, rate limiting and quotas",
+            "Structured logging, tracing and a metrics dashboard",
+            "Eval suite with a regression gate in CI",
+            "Retries, fallbacks and timeouts on model and dependency calls",
+            "Security review covering prompt injection and secrets handling",
+            "Load-test results: p50 and p95 latency, throughput and cost per request",
+            "Written cost analysis (per request and at projected volume)",
+            "Short threat model (assets, attackers, mitigations)"
+          ]
+        },
+        {
+          "id": "flag-resume",
+          "title": "3g. Resume and showcase pack",
+          "intro": "Ship the story as carefully as the code. Fill the templates with your real numbers.",
+          "body": "<p>Resume-bullet templates (replace letters with measured values):</p>\n<ul class=\"feature-list\">\n<li>“Reduced p95 latency from <b>X</b> to <b>Y</b> and cost per request by <b>Z%</b> while holding eval accuracy at <b>W%</b>.”</li>\n<li>“Cut human review rate from <b>A%</b> to <b>B%</b> on a labelled set of <b>N</b> documents by calibrating field-level confidence and routing uncertain fields to a review queue.”</li>\n<li>“Built a multi-provider eval monitor that caught <b>K</b> quality regressions in <b>T</b> days and failed CI when golden-set score dropped more than <b>D</b> points.”</li>\n</ul>",
+          "checklist": [
+            "README with architecture diagram, metrics table and clear setup instructions",
+            "Design doc: decisions, trade-offs and “what I would change”",
+            "90-second demo video of the real system",
+            "Technical blog post on the hardest problem and the numbers",
+            "Resume bullets that use real measured numbers (not tool name lists)"
+          ]
+        },
+        {
+          "id": "flag-metrics",
+          "title": "3h. Capstone metrics table",
+          "intro": "Fill this project-agnostic table with your real measurements. Leave blank cells empty until you have numbers.",
+          "checklist": [
+            "I recorded p50 and p95 latency before and after the main optimisation",
+            "I recorded cost per request before and after",
+            "I recorded quality / eval score before and after",
+            "I recorded error rate and throughput under load",
+            "I added one metric specific to my chosen project"
+          ]
+        }
+      ],
+      "ideas": [
+        {
+          "name": "LLM drift & regression monitor",
+          "problem": "Platform and ML teams need to know when a prompt, model or provider change quietly hurts quality. Who: ML platform engineers and AI product owners.",
+          "hard": "Scheduled golden-set runs across providers, statistical drift detection, alerting and a status dashboard that fails CI on regression — not a one-off eval script.",
+          "topics": "t-evals, t-feedback-loops, t-metrics-opt, t-reliability, t-selfhost-vs-api",
+          "metrics": "Golden-set score over time; regressions caught; alert precision; time-to-detect; CI gate fail rate",
+          "baseline": "Manual spot checks or a single eval run with no drift stats or multi-provider schedule",
+          "uniqueness": "Closest: Evidently LLM eval/monitoring, PromptLens, promptry, llm-regression-detector. Differentiate with your domain golden set, multi-provider schedule, statistical tests you justify, and a CI+status product UX — not a generic library wrapper.",
+          "stack": "Python, FastAPI, scheduler, eval store, dashboard, CI, multi-provider SDK/gateway"
+        },
+        {
+          "name": "Cost–quality router & gateway",
+          "problem": "Teams overspend by sending every request to a frontier model. Who: AI platform / finops-minded backend engineers.",
+          "hard": "Learn from logged eval outcomes which requests need which model; route to the cheapest model that clears a quality bar; report cost saved at equal quality.",
+          "topics": "t-selfhost-vs-api, t-metrics-opt, t-evals, t-feedback-loops, t-cost-scaling",
+          "metrics": "Cost per request at fixed quality; % routed to cheap models; escalation rate; quality parity vs always-frontier",
+          "baseline": "Always-call-the-best-model, or static if/else routing with no measured quality bar",
+          "uniqueness": "Closest: commercial routers (Alphe, Fronset), NOMINAL, modelrouter, LiteLLM/OpenRouter rules. Differentiate by learning from your own eval logs, publishing cost-saved-at-equal-quality, and open, reproducible routing policies.",
+          "stack": "LLM gateway, request logging, offline/online eval labels, routing policy service, dashboard"
+        },
+        {
+          "name": "Log-to-eval flywheel",
+          "problem": "Production failures never become tests, so quality plateaus. Who: AI engineers owning a live LLM app.",
+          "hard": "Ingest traces, cluster failure modes, generate candidate eval cases, suggest prompt fixes, and verify with a regression run — a closed loop, not a log viewer.",
+          "topics": "t-evals, t-feedback-loops, t-prompt-opt, t-agent-eval, t-reliability",
+          "metrics": "New eval cases/week; % of failures covered; regressions caught after suggested fixes; judge agreement on new cases",
+          "baseline": "Thumbs-down spreadsheet or ad-hoc addition of a few test questions",
+          "uniqueness": "Closest: Langfuse/LangSmith datasets, Hamel-style eval loops, various “add to dataset” buttons. Differentiate with automatic clustering, suggested fixes, and a mandatory regression verification step with numbers.",
+          "stack": "Trace store, clustering, eval dataset repo, prompt-opt (DSPy optional), CI regression"
+        },
+        {
+          "name": "Domain document-extraction with confidence calibration",
+          "problem": "A specific industry still hand-keys fields from messy PDFs/scans. Who: ops teams in that niche (claims, invoices, lab reports, etc.).",
+          "hard": "Parsing + field extraction + calibrated confidence + human-review queue + active-learning loop that lowers review rate without killing accuracy.",
+          "topics": "t-doc-ingestion, t-prompting, t-evals, t-feedback-loops, t-multimodal",
+          "metrics": "Field-level accuracy; review rate; calibration error; cost per document",
+          "baseline": "Full human entry, or uncalibrated “confidence” that still needs reviewing everything",
+          "uniqueness": "Closest: many IDP vendors and blog posts on review queues. Differentiate with one narrow document type, published field-level calibration, and measured review-rate reduction on a labelled set you release or describe.",
+          "stack": "Docling/Unstructured/OCR, schema validation, calibration set, review UI, active learning sampler"
+        },
+        {
+          "name": "Self-hosted inference service with quotas & benchmarks",
+          "problem": "Teams want private or cheaper inference but cannot prove it is fast or affordable enough. Who: platform engineers evaluating self-host vs API.",
+          "hard": "Serving a quantized open model with queueing, autoscaling or capacity limits, per-tenant quotas, and a benchmark dashboard vs API.",
+          "topics": "t-open-models, t-quantization, t-serving-engines, t-gpu-infra, t-selfhost-vs-api, t-cost-scaling",
+          "metrics": "Tokens/sec; TTFT; cost per million tokens vs API; quota enforcement correctness; saturation point",
+          "baseline": "Calling a hosted API only, or a laptop Ollama demo with no quotas or load numbers",
+          "uniqueness": "Closest: vLLM/Ollama tutorials, Checkpoint D. Differentiate with multi-tenant quotas, a public benchmark report, and failover through a gateway — a service, not a notebook.",
+          "stack": "vLLM or llama.cpp, FastAPI, queue, gateway, load generator, dashboard"
+        },
+        {
+          "name": "Red-team & security scanner for LLM apps",
+          "problem": "App teams ship assistants without knowing injection and leak paths. Who: security-minded AI engineers.",
+          "hard": "Generate adversarial tests from the app’s system prompt and tool schemas, score severity, and write a fix report — productised scanning, not a manual jailbreak list.",
+          "topics": "t-security, t-agent-eval, t-guardrails, t-evals",
+          "metrics": "Attack success rate by family; benign false-positive rate; issues found pre-prod; time-to-fix verification",
+          "baseline": "A few hand-written jailbreaks, or running garak/promptfoo once with no app-specific schema targeting",
+          "uniqueness": "Closest: NVIDIA garak, promptfoo red-team, PyRIT. Differentiate by generating attacks from *your* tool schemas/system prompt, severity scoring tied to your threat model, and a developer-facing fix report in CI.",
+          "stack": "Attack generator, schema parser, severity rubric, CI job, report UI/markdown"
+        },
+        {
+          "name": "Incident triage engine",
+          "problem": "On-call engineers drown in logs and alerts. Who: SREs and on-call developers.",
+          "hard": "Cluster logs/alerts, propose probable root cause with cited evidence, and evaluate against labelled historical incidents — not a chatbot over a log file.",
+          "topics": "t-agents, t-evals, t-feedback-loops, t-reliability, t-doc-ingestion",
+          "metrics": "Top-k root-cause accuracy on labelled incidents; time-to-hypothesis; evidence citation rate; false lead rate",
+          "baseline": "Manual grep/dashboards, or an ungrounded “summarise these logs” prompt",
+          "uniqueness": "Closest: stromboli, raglogs, log-triage-agent, pylogtracer, Microsoft COMET research. Differentiate with a public labelled incident set in one stack, strict evidence citations, and reported top-k accuracy.",
+          "stack": "Log adapter, clustering (e.g. Drain-style), evidence packer, LLM proposer, eval harness"
+        },
+        {
+          "name": "Niche benchmark builder & leaderboard",
+          "problem": "General leaderboards do not measure a specialised task (regional language, clause type, coding sub-task). Who: researchers and product teams in that niche.",
+          "hard": "Build a high-quality labelled benchmark, contamination-aware splits, a reproducible eval harness and a leaderboard — the dataset and protocol are the product.",
+          "topics": "t-evals, t-ml-basics, t-prompt-opt, t-feedback-loops",
+          "metrics": "Inter-annotator agreement; leaderboard scores per model; contamination checks; reproducibility of runs",
+          "baseline": "Citing MMLU/public scores that do not match the niche task",
+          "uniqueness": "Closest: HELM, Open LLM Leaderboard, many one-off Hugging Face spaces. Differentiate with a narrowly scoped task, transparent labelling guide, and a maintained leaderboard others can submit to.",
+          "stack": "Label store, annotation guidelines, eval runners, leaderboard site, model adapters"
+        }
+      ]
     }
   ]
 }

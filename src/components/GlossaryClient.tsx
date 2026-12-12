@@ -39,7 +39,7 @@ export function GlossaryClient({ terms }: { terms: GlossaryTerm[] }) {
             <dt>{g.term}</dt>
             <dd>
               {g.def}
-              {g.example ? <> Example: {g.example}</> : null}
+              {g.example ? <span className="gex">Example: {g.example}</span> : null}
             </dd>
           </div>
         ))}
