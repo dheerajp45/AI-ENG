@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { modules, type Module } from "@/lib/content";
-import { moduleStats, useProgress } from "@/lib/progress";
+import { flagshipStats, moduleStats, useProgress } from "@/lib/progress";
 
 function moduleMeta(m: Module, progress: Record<string, boolean>, reads: Record<string, number>) {
   if (m.kind === "orientation") {
@@ -45,6 +45,11 @@ export function HomeClient() {
     const s = moduleStats(progress, m.lessons);
     allDone += s.done;
     allTotal += s.total;
+    for (const p of m.projects || []) {
+      const fs = flagshipStats(progress, p);
+      allDone += fs.done;
+      allTotal += fs.total;
+    }
   }
   const pct = allTotal ? Math.round((allDone / allTotal) * 100) : 0;
 

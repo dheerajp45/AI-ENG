@@ -18,11 +18,31 @@ export type Read = {
 
 export type Feeder = { id: string; label: string };
 
+export type FlagSection = {
+  id: string;
+  title: string;
+  intro?: string;
+  body?: string;
+  checklist: string[];
+};
+
+export type FlagIdea = {
+  name: string;
+  problem: string;
+  hard: string;
+  topics: string;
+  metrics: string;
+  baseline: string;
+  uniqueness: string;
+  stack: string;
+};
+
 export type Project = {
   id: string;
   tier: string;
   navLabel: string;
   title: string;
+  kind?: string;
   feeders: Feeder[];
   idea: string;
   useCase: string;
@@ -31,6 +51,8 @@ export type Project = {
   features: string[];
   metrics: string[];
   bar: string;
+  sections?: FlagSection[];
+  ideas?: FlagIdea[];
 };
 
 export type Lesson = {
@@ -96,6 +118,15 @@ export function getProject(id: string) {
   for (const mod of modules) {
     for (const p of mod.projects || []) {
       if (p.id === id) return { module: mod, project: p };
+    }
+  }
+  return null;
+}
+
+export function findLessonById(id: string) {
+  for (const mod of modules) {
+    for (const lesson of mod.lessons) {
+      if (lesson.id === id) return { module: mod, lesson };
     }
   }
   return null;

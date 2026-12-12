@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { Module } from "@/lib/content";
+import { findLessonById, type Module } from "@/lib/content";
 import { moduleStats, topicStats, useProgress } from "@/lib/progress";
 
 export function ModuleClient({ mod }: { mod: Module }) {
@@ -92,9 +92,9 @@ export function ModuleClient({ mod }: { mod: Module }) {
           <div className="list">
             {(mod.projects || []).map((cp) => {
               const unlocked = cp.feeders.every((f) => {
-                const lesson = mod.lessons.find((l) => l.id === f.id);
-                if (!lesson?.checklist) return false;
-                const ts = topicStats(progress, lesson.id, lesson.checklist.length);
+                const found = findLessonById(f.id);
+                if (!found?.lesson.checklist) return false;
+                const ts = topicStats(progress, found.lesson.id, found.lesson.checklist.length);
                 return ts.done === ts.total;
               });
               return (

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { Module, Project } from "@/lib/content";
+import { findLessonById, type Module, type Project } from "@/lib/content";
 import { topicStats, useProgress } from "@/lib/progress";
 
 export function ProjectClient({
@@ -11,17 +11,18 @@ export function ProjectClient({
   module: Module;
   project: Project;
 }) {
-  const { progress, ready } = useProgress();
+  const { progress, setChecked, ready } = useProgress();
   const feeds = project.feeders.map((f) => {
-    const lesson = mod.lessons.find((l) => l.id === f.id);
+    const found = findLessonById(f.id);
     let ok = false;
-    if (lesson?.checklist) {
-      const ts = topicStats(progress, lesson.id, lesson.checklist.length);
+    if (found?.lesson.checklist) {
+      const ts = topicStats(progress, found.lesson.id, found.lesson.checklist.length);
       ok = ts.done === ts.total;
     }
     return { ...f, ok };
   });
   const unlocked = feeds.every((f) => f.ok);
+  const isFlagship = project.kind === "flagship";
 
   return (
     <>
@@ -30,13 +31,13 @@ export function ProjectClient({
         <span className="sep">/</span>
         <Link href={`/modules/${mod.slug}`}>{mod.title}</Link>
         <span className="sep">/</span>
-        <span>Project</span>
+        <span>{isFlagship ? "Flagship" : "Project"}</span>
       </nav>
 
       <section className="checkpoint">
         <div className="cp-head">
           <p className="faint" style={{ margin: 0 }}>
-            Checkpoint project · {project.tier}
+            {isFlagship ? "Flagship capstone" : "Checkpoint project"} · {project.tier}
           </p>
           <h1 style={{ fontSize: "clamp(1.4rem, 3vw, 1.9rem)", marginTop: "0.35rem" }}>
             {project.title}
@@ -51,7 +52,7 @@ export function ProjectClient({
               </span>
             ))}
             <span className={`ustate ${unlocked ? "unlocked" : "locked"}`}>
-              {ready ? (unlocked ? "Ready to build" : "Finish the lessons first") : "…"}
+              {ready ? (unlocked ? "Ready to build" : "Finish the feeder topics first") : "…"}
             </span>
           </div>
           <p dangerouslySetInnerHTML={{ __html: project.idea }} />
@@ -71,12 +72,45 @@ export function ProjectClient({
               </span>
             </dd>
           </dl>
-          <h4>Key features to build</h4>
-          <ul className="feature-list">
-            {project.features.map((f) => (
-              <li key={f}>{f}</li>
+          {project.features?.length > 0 && (
+            <>
+              <h4>Key deliverables</h4>
+              <ul className="feature-list">
+                {project.features.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {isFlagship &&
+            (project.sections || []).map((sec) => (
+              <details key={sec.id} className="flag-sec" open>
+                <summary>{sec.title}</summary>
+                {sec.intro && (
+                  <p className="section-note" dangerouslySetInnerHTML={{ __html: sec.intro }} />
+                )}
+                {sec.body && <div className="prose" dangerouslySetInnerHTML={{ __html: sec.body }} />}
+                <ul className="check flag-check">
+                  {(sec.checklist || []).map((item, i) => {
+                    const id = `${project.id}::${sec.id}::${i}`;
+                    const checked = !!progress[id];
+                    return (
+                      <li key={id} className={checked ? "done" : undefined}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => setChecked(id, e.target.checked)}
+                          data-id={id}
+                        />
+                        <span>{item}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
             ))}
-          </ul>
+
           <h4 style={{ marginTop: "1.5rem" }}>Fill this in with your real numbers</h4>
           <div className="table-scroll">
             <table className="beforeafter">
