@@ -1,0 +1,23 @@
+<h3>1. What is AI engineering, and what does an AI engineer actually do?</h3>
+        <p>An <b>AI engineer</b> is a software engineer who builds products on top of AI models — mostly large language models (LLMs) like the ones behind ChatGPT, Claude and Gemini. You do <b>not</b> train these models from scratch and you do <b>not</b> need a PhD or heavy mathematics. You take a model that already exists, reachable over the internet as an API, and you build reliable, fast, affordable software around it.</p>
+        <p>Think of the model as an extremely capable but unpredictable new employee. Your job is to give it the right instructions, feed it the right information, connect it to the right tools, check its work, and make the whole thing cheap and fast enough to run for thousands of users without falling over. That surrounding system — the prompts, the data pipeline, the API, the database, the retries, the monitoring — <em>is</em> AI engineering.</p>
+        <h4 style="margin-top:var(--s4)">A realistic day</h4>
+        <div class="grid2">
+          <div>
+            <ul class="feature-list">
+              <li>Turn a vague request ("make the support bot smarter") into a concrete, testable change.</li>
+              <li>Write and refine prompts, and wrap them in code that returns structured, validated data.</li>
+              <li>Build and tune a retrieval system so the model answers from <em>your</em> documents, not its imagination.</li>
+              <li>Add tool/function calling so the model can look things up or take actions.</li>
+            </ul>
+          </div>
+          <div>
+            <ul class="feature-list">
+              <li>Measure quality with evals, and watch cost, latency and error rates in dashboards.</li>
+              <li>Debug a bad answer by reading traces of exactly what the model saw and did.</li>
+              <li>Ship behind an API (usually Python + FastAPI), containerised and deployed to the cloud.</li>
+              <li>Defend against prompt injection, data leaks and runaway costs.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout"><b>The one-sentence version:</b> an AI engineer makes a probabilistic, occasionally-wrong model behave like a dependable, observable, affordable production feature.</div>

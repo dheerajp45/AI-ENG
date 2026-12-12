@@ -1,0 +1,17 @@
+<h3>5. What NOT to learn (yet) — and why</h3>
+        <p>Beginners waste the most time on things that feel like "real AI" but don't help you ship. Skip or defer these:</p>
+        <div class="table-scroll">
+        <table class="terms-table">
+          <thead><tr><th>Skip / defer</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>The heavy maths of ML (calculus, linear algebra proofs, backprop by hand)</td><td>You're <em>using</em> trained models, not inventing them. Intuition is plenty; depth is a researcher's job.</td></tr>
+            <tr><td>Training LLMs or large models from scratch</td><td>Costs millions and solves a problem you won't have. Understand it conceptually and move on.</td></tr>
+            <tr><td>Fine-tuning — as a <em>first</em> move</td><td>Prompting + RAG solves most problems faster and cheaper. Learn when fine-tuning is justified, later.</td></tr>
+            <tr><td>Chasing every new framework, model release and "agent" library</td><td>Fundamentals transfer; hype doesn't. Learn the primitives, then any framework takes a day.</td></tr>
+            <tr><td>Deep data-science work (statistics-heavy analysis, classic ML algorithms, notebook-only workflows)</td><td>The basics — Jupyter, NumPy, and pandas — are in the Python phase because evals and logs need them. Going further into a data-scientist toolkit is a different role. Don't let it crowd out backend and LLM engineering.</td></tr>
+            <tr><td>CUDA kernels, distributed training, and deep Kubernetes</td><td>GPU <em>basics</em> are required: what VRAM is, how to estimate it, and cost per million tokens. Writing GPU kernels, training across many machines, and cluster operations can wait until a job specifically needs them.</td></tr>
+            <tr><td>Front-end frameworks, mobile, design systems</td><td>Nice bonuses, not the core. A plain HTML page or Streamlit is enough to demo your work.</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="callout"><b>Rule of thumb:</b> if a topic doesn't help you <em>build, measure, or ship</em> an LLM-powered feature in the next month, it can wait.</div>

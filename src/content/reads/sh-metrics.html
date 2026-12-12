@@ -1,0 +1,41 @@
+<h3>3. "Things people say" — decoding the metrics</h3>
+        <p>Online you will constantly see lines like <em>"reduced token usage 40%"</em>, <em>"cut p95 latency in half"</em>, <em>"improved retrieval accuracy"</em>. These are the numbers AI engineers are hired to move. Here is what each one actually means.</p>
+        <div class="table-scroll">
+        <table class="metrics-table">
+          <thead><tr><th>Metric</th><th>Plain-English meaning</th><th>Relatable example</th></tr></thead>
+          <tbody>
+            <tr><td><b>Token</b></td><td>The chunks of text a model reads and writes — roughly ¾ of a word each. Models think and bill in tokens, not words.</td><td>"unbelievable" might be 3 tokens: <code>un</code> + <code>believ</code> + <code>able</code>.</td></tr>
+            <tr><td><b>Input vs output tokens</b></td><td>Input = everything you send (prompt + context). Output = what the model generates. Output usually costs more per token.</td><td>Pasting a 10-page doc = lots of input tokens; a one-line answer = few output tokens.</td></tr>
+            <tr><td><b>Context window</b></td><td>The maximum tokens a model can "hold in its head" at once (input + output). Go over and older text is dropped.</td><td>A 128k window ≈ a ~300-page book. Stuff too much in and early instructions get forgotten.</td></tr>
+            <tr><td><b>Cost per request</b></td><td>Dollars for one call = (input tokens × input price) + (output tokens × output price).</td><td>Trimming a bloated prompt from 4,000 → 1,200 tokens can cut the bill ~65%.</td></tr>
+            <tr><td><b>Latency</b></td><td>How long the user waits for the answer. Usually reported as p50 (typical) and p95 (slow-case).</td><td>"p95 latency 3.1s" = 95% of users wait ≤ 3.1 seconds; the slowest 5% wait longer.</td></tr>
+            <tr><td><b>Time to first token (TTFT)</b></td><td>How long until the <em>first</em> word appears. With streaming, low TTFT feels fast even if the full answer is long.</td><td>ChatGPT feels snappy because TTFT is short — words start flowing almost immediately.</td></tr>
+            <tr><td><b>Tokens per second (TPS)</b></td><td>How fast words stream out once they start. Higher = answer finishes sooner.</td><td>80 tok/s reads smoothly; 10 tok/s feels like a slow typewriter.</td></tr>
+            <tr><td><b>Throughput</b></td><td>How many requests your whole system handles per second/minute across all users.</td><td>"500 req/min" is a capacity figure, not a single-user speed.</td></tr>
+            <tr><td><b>Caching</b></td><td>Reusing previous work (identical responses, or repeated prompt prefixes) to skip cost and time.</td><td>Cache the answer to a popular FAQ → near-zero cost and instant replies on repeats.</td></tr>
+            <tr><td><b>Batching</b></td><td>Processing many items in one go instead of one-by-one, for efficiency.</td><td>Embedding 1,000 documents in batches is far cheaper and faster than 1,000 single calls.</td></tr>
+            <tr><td><b>Model choice tradeoff</b></td><td>Bigger/smarter models cost more and are slower; smaller ones are cheap and fast but less capable.</td><td>Use a small model to classify, a big one only for hard reasoning — "route by difficulty".</td></tr>
+            <tr><td><b>Accuracy / eval score</b></td><td>The share of outputs your test set judges correct or good, by a rule or a judge.</td><td>"Eval score 86%" = 86 of 100 graded test cases passed.</td></tr>
+            <tr><td><b>Hallucination rate</b></td><td>How often the model states something false or made-up with confidence.</td><td>Dropping hallucination rate from 12% → 3% on your tests is a big reliability win.</td></tr>
+            <tr><td><b>Retrieval metrics</b></td><td><b>Recall</b>: did we fetch the right document at all? <b>Precision</b>: how much of what we fetched was relevant? Often measured as recall@k / precision@k.</td><td>recall@5 = 0.9 means the correct passage was in the top 5 results 90% of the time.</td></tr>
+            <tr><td><b>Error rate</b></td><td>Share of requests that fail outright (crashes, timeouts, refused/invalid output).</td><td>"0.4% error rate" = 4 in 1,000 calls failed and needed a retry or fallback.</td></tr>
+            <tr><td><b>Tokens per second per GPU</b></td><td>How many tokens a self-hosted model writes each second on one graphics card. This is a hardware speed number, separate from how fast one user feels the reply.</td><td>A server doing 2,000 tok/s on one GPU can feed many users; one chat still only needs a slice of that.</td></tr>
+            <tr><td><b>VRAM usage</b></td><td>How much GPU memory the model weights plus the conversation cache occupy. If it does not fit, the model will not run.</td><td>An 8B model at 4-bit might use about 6 GB; the same model at 16-bit needs several times that, before the cache.</td></tr>
+            <tr><td><b>Cost per million tokens (self-hosted)</b></td><td>What you pay in GPU rental to generate a million tokens yourself: GPU dollars per hour, divided by how many tokens that GPU produces per hour.</td><td>A GPU at $2/hour producing 2 million tokens/hour costs about $1 per million tokens — then compare that with the API price.</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <h4 style="margin-top:var(--s4)">How you would actually measure and report an improvement</h4>
+        <p>The craft is: pick one metric, measure it the same way before and after a single change, and report both numbers plus how you measured. A real "before vs after" for shrinking a wasteful prompt might look like this:</p>
+        <div class="table-scroll">
+        <table class="beforeafter">
+          <thead><tr><th>Metric (measured over 200 real requests)</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
+          <tbody>
+            <tr><td>Avg input tokens / request</td><td>3,900</td><td>1,350</td><td>−65%</td></tr>
+            <tr><td>Avg cost / request</td><td>$0.0180</td><td>$0.0071</td><td>−61%</td></tr>
+            <tr><td>p95 latency</td><td>4.2 s</td><td>2.3 s</td><td>−45%</td></tr>
+            <tr><td>Eval score (100-case set)</td><td>0.84</td><td>0.86</td><td>+2 pts</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="callout"><b>Read it as:</b> "By removing boilerplate and retrieving only the top 3 chunks, I cut cost per request 61% and p95 latency 45% on 200 production requests, with eval quality holding at 0.86." That one sentence — number, method, no quality loss — is exactly what a resume bullet and a standup update should sound like.</div>

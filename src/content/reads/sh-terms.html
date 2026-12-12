@@ -1,0 +1,46 @@
+<h3>2. The terminology map — untangling AI, ML, LLMs, agents and the rest</h3>
+        <p>Beginners lose weeks to vocabulary. Here is the whole landscape in one picture. The outer boxes <em>contain</em> the inner ones: everything inside is a more specific kind of the thing outside it.</p>
+        <div class="nest" aria-label="Nesting diagram of AI fields">
+          <div class="ring r1"><span class="tag">Artificial Intelligence (AI)</span><small>Any technique that makes machines act "smart". The broadest term.</small>
+            <div class="ring r2"><span class="tag">Machine Learning (ML)</span><small>Systems that learn patterns from data instead of being explicitly programmed.</small>
+              <div class="ring r3"><span class="tag">Deep Learning · Neural Networks</span><small>ML using many-layered neural networks. Powers modern vision, speech and language.</small>
+                <div class="ring r4"><span class="tag">Generative AI → LLMs → what you build on</span><small><b>Generative AI</b> creates new content. <b>LLMs</b> are the text/code generators you call by API or run yourself as open models. <b>Prompting</b> sits inside the broader skill of <b>context engineering</b>. <b>RAG, agents, fine-tuning</b> are other techniques for steering them. This innermost ring is where an AI engineer lives most of the time.</small></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="table-scroll">
+        <table class="terms-table">
+          <thead><tr><th>Term</th><th>Plain meaning</th><th>Who needs it</th></tr></thead>
+          <tbody>
+            <tr><td><b>Artificial Intelligence (AI)</b></td><td>Umbrella word for machines doing tasks that seem intelligent. Mostly marketing when used alone.</td><td><span class="pill need">AI engineer</span></td></tr>
+            <tr><td><b>Machine Learning (ML)</b></td><td>Programs that improve by learning from examples rather than hard-coded rules.</td><td><span class="pill need">Concept only</span></td></tr>
+            <tr><td><b>Deep Learning</b></td><td>ML with deep neural networks. The engine under today's AI boom.</td><td><span class="pill need">Intuition only</span></td></tr>
+            <tr><td><b>Neural network</b></td><td>A math function with millions of tunable numbers ("weights") that maps inputs to outputs.</td><td><span class="pill need">Intuition only</span></td></tr>
+            <tr><td><b>Generative AI</b></td><td>AI that produces new content: text, images, audio, code.</td><td><span class="pill need">AI engineer</span></td></tr>
+            <tr><td><b>LLM (Large Language Model)</b></td><td>A huge neural network trained to predict the next token of text. The thing you call via API.</td><td><span class="pill need">Core</span></td></tr>
+            <tr><td><b>Prompt engineering</b></td><td>Writing the instructions and examples you send an LLM so it reliably does what you want. Still essential, and now one piece of the broader skill below.</td><td><span class="pill need">Core skill</span></td></tr>
+            <tr><td><b>Context engineering</b></td><td>Deciding, at every step, which tokens belong in the context window: instructions, tools, retrieved text, and history. The broader job that prompting grew into.</td><td><span class="pill need">Core</span></td></tr>
+            <tr><td><b>Open-weight model</b></td><td>A model you can download and run yourself, instead of only calling a vendor's API. Same job, different way of hosting it.</td><td><span class="pill need">Core (later)</span></td></tr>
+            <tr><td><b>Inference engineering</b></td><td>Making a model actually produce tokens fast and cheaply: quantization, serving engines, GPU memory, and the self-host versus API decision.</td><td><span class="pill need">Core (later)</span></td></tr>
+            <tr><td><b>Quantization</b></td><td>Storing a model's weights with fewer bits (often 4 or 8) so it uses less memory. A quality versus size trade-off, not a different kind of model.</td><td><span class="pill need">When self-hosting</span></td></tr>
+            <tr><td><b>Multimodal</b></td><td>Models that take more than text, such as images or audio, in the same request as words.</td><td><span class="pill need">Core (later)</span></td></tr>
+            <tr><td><b>Reasoning model</b></td><td>A model that spends extra internal steps thinking before it answers. Slower and costlier, better on hard problems.</td><td><span class="pill need">Use when needed</span></td></tr>
+            <tr><td><b>RAG (Retrieval-Augmented Generation)</b></td><td>Fetching relevant documents and pasting them into the prompt so the model answers from your data.</td><td><span class="pill need">Core</span></td></tr>
+            <tr><td><b>Fine-tuning</b></td><td>Further-training a model on your examples to change its behaviour. Rarely the first answer.</td><td><span class="pill defer">Learn later</span></td></tr>
+            <tr><td><b>Agentic AI / Agents</b></td><td>LLMs that decide their own steps and use tools in a loop to complete multi-step tasks.</td><td><span class="pill need">Core (later)</span></td></tr>
+            <tr><td><b>MCP (Model Context Protocol)</b></td><td>An open standard for connecting models to tools and data sources, like "USB-C for AI".</td><td><span class="pill need">Growing</span></td></tr>
+            <tr><td><b>Applied AI</b></td><td>Another name for building useful products with existing models — basically this job.</td><td><span class="pill need">= your role</span></td></tr>
+            <tr><td><b>AI automation</b></td><td>Wiring LLMs into workflows to remove manual steps. Overlaps heavily with agents.</td><td><span class="pill need">Overlaps</span></td></tr>
+            <tr><td><b>MLOps</b></td><td>The operations discipline for deploying, monitoring and maintaining ML systems.</td><td><span class="pill need">Lite version</span></td></tr>
+            <tr><td><b>Data science</b></td><td>Analysing data to find insights and build predictive models. A sibling role, not this one.</td><td><span class="pill other">Data scientist</span></td></tr>
+            <tr><td><b>ML engineer</b></td><td>Builds and trains custom ML models and the pipelines that serve them.</td><td><span class="pill other">ML engineer</span></td></tr>
+            <tr><td><b>ML researcher</b></td><td>Invents new model architectures and training methods. Heavy maths and research.</td><td><span class="pill other">Researcher</span></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="grid3" style="margin-top:var(--s3)">
+          <div class="callout"><h4>You need (core)</h4><p style="margin:0; font-size:.9rem;">LLMs, prompting, context engineering, structured outputs, tool calling, embeddings, RAG, agents, evals, and the engineering around them — including enough inference (open models, quantization, serving, GPU memory) to choose API versus self-host.</p></div>
+          <div class="callout"><h4>Defer or skim</h4><p style="margin:0; font-size:.9rem;">The maths of training, fine-tuning as a first move, deep-learning theory, and kernel-level GPU programming. Learn the intuition now; the depth only if a job demands it. Basic VRAM and cost maths are not optional — they are in the inference phase.</p></div>
+          <div class="callout"><h4>Other roles</h4><p style="margin:0; font-size:.9rem;">Model research, classic data science, training custom models from scratch. Fine to ignore while you break in.</p></div>
+        </div>
