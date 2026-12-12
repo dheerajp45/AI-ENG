@@ -1,0 +1,354 @@
+{
+  "phase-python": [
+    {
+      "id": "cp-a",
+      "tier": "Foundation",
+      "navLabel": "Checkpoint A · Python tool",
+      "title": "Checkpoint A — Build a real command-line tool in pure Python",
+      "feeders": [
+        {
+          "id": "t-py-fundamentals",
+          "label": "Python fundamentals"
+        },
+        {
+          "id": "t-py-intermediate",
+          "label": "Intermediate Python & typing"
+        },
+        {
+          "id": "t-py-async",
+          "label": "Async Python"
+        },
+        {
+          "id": "t-py-tooling",
+          "label": "Environments, packaging, testing"
+        },
+        {
+          "id": "t-py-data",
+          "label": "Python for data work"
+        }
+      ],
+      "idea": "Build a <b>local knowledge-base indexer and search CLI</b>: a command-line program that scans a folder of your own notes/documents, builds a simple keyword index, and answers queries from the terminal — with add, re-index, and search commands. No AI yet; this proves you can write clean, typed, tested, packaged Python that does something genuinely useful on real files.",
+      "useCase": "Developer tools, log/document indexers, data-prep scripts and internal CLIs are everywhere in companies. Teams build them to make messy local data searchable without standing up a whole service — and they're the kind of utility you'll write constantly as glue around AI systems.",
+      "uses": "Phase 1–2 (LLM mental model as context; all of Python: data structures, files/JSON, functions, typing, a touch of async for concurrent file reads, plus packaging and pytest).",
+      "tech": [
+        "Python 3",
+        "Standard library",
+        "argparse/typer",
+        "pytest",
+        "ruff",
+        "uv or venv"
+      ],
+      "features": [
+        "Index a folder: read files, tokenise, build an in-memory/JSON index",
+        "Search command returning ranked matches with file + snippet",
+        "Add / re-index commands that update the stored index",
+        "Fully type-hinted code split across modules, passing a type checker",
+        "A pytest suite including a mocked-filesystem test",
+        "A README with setup, usage and example output"
+      ],
+      "metrics": [
+        "Index build time (for N files)",
+        "Search response time",
+        "Test coverage (%)",
+        "Lines indexed / memory used"
+      ],
+      "bar": "Clean, typed, tested, documented, and runnable by a stranger from your README alone. This is your proof you can actually program before any AI enters the picture."
+    }
+  ],
+  "phase-backend": [
+    {
+      "id": "cp-b",
+      "tier": "Intermediate",
+      "navLabel": "Checkpoint B · Deployed API",
+      "title": "Checkpoint B — Ship a deployed, observable REST backend",
+      "feeders": [
+        {
+          "id": "t-http-apis",
+          "label": "HTTP & REST"
+        },
+        {
+          "id": "t-fastapi",
+          "label": "FastAPI & Pydantic"
+        },
+        {
+          "id": "t-databases",
+          "label": "Databases, caching & queues"
+        },
+        {
+          "id": "t-backend-prod",
+          "label": "Auth, rate limiting & observability"
+        },
+        {
+          "id": "t-realtime",
+          "label": "Realtime (WebSockets/SSE)"
+        },
+        {
+          "id": "t-docker-deploy",
+          "label": "Docker, CI/CD & cloud"
+        }
+      ],
+      "idea": "Build and <b>deploy a multi-tenant 'usage metering & quota' API</b>: users authenticate, record usage events, and read back aggregated stats; each user is rate-limited and has a quota; heavy aggregation runs as a background job and results are cached. Still no LLM — this is the production backend chassis every AI feature will later bolt onto.",
+      "useCase": "Metering, quotas and rate limiting sit behind virtually every paid API and SaaS product — including every commercial AI API you'll consume. Companies build these to bill fairly, prevent abuse and protect capacity. Building one teaches the exact backend you'll wrap around models.",
+      "uses": "Phase 3 end to end: REST design, FastAPI + Pydantic, Postgres + Redis + a queue, token auth, rate limiting, structured logging/metrics, Docker, CI/CD and a live cloud deploy.",
+      "tech": [
+        "FastAPI",
+        "Pydantic",
+        "PostgreSQL",
+        "Redis",
+        "A queue/background worker",
+        "JWT auth",
+        "SSE / WebSockets",
+        "Docker + Compose",
+        "GitHub Actions",
+        "A cloud host"
+      ],
+      "features": [
+        "Token auth with per-user data isolation (multi-tenant)",
+        "Endpoints to record usage events and fetch aggregated stats",
+        "Per-key rate limiting (429 on exceed) and per-user quotas",
+        "Background job for heavy aggregation; cached results with TTL",
+        "A live SSE (or WebSocket) stream that pushes usage/quota updates to a dashboard in realtime",
+        "Structured logs with request IDs, a /health endpoint, basic metrics",
+        "Dockerised, CI running tests on every push, deployed to a public URL"
+      ],
+      "metrics": [
+        "p50 / p95 latency",
+        "Throughput (req/s) under load",
+        "Error rate (%)",
+        "Cache hit rate (%)",
+        "Cost of the cloud deployment"
+      ],
+      "bar": "Live on the public internet, containerised, auto-tested in CI, observable, and documented. A reviewer can hit your URL, read your docs, and see it behave like a real product."
+    }
+  ],
+  "phase-core-ai": [
+    {
+      "id": "cp-c",
+      "tier": "Advanced",
+      "navLabel": "Checkpoint C · RAG assistant",
+      "title": "Checkpoint C — A grounded, tool-using RAG assistant (deployed)",
+      "feeders": [
+        {
+          "id": "t-llm-apis",
+          "label": "LLM APIs"
+        },
+        {
+          "id": "t-prompting",
+          "label": "Prompting & structured outputs"
+        },
+        {
+          "id": "t-tool-calling",
+          "label": "Tool calling"
+        },
+        {
+          "id": "t-embeddings-vectordb",
+          "label": "Embeddings & vector DBs"
+        },
+        {
+          "id": "t-doc-ingestion",
+          "label": "Document parsing & ingestion"
+        },
+        {
+          "id": "t-rag",
+          "label": "RAG"
+        },
+        {
+          "id": "t-advanced-rag",
+          "label": "Advanced RAG patterns"
+        },
+        {
+          "id": "t-agents",
+          "label": "Agents, memory & MCP"
+        },
+        {
+          "id": "t-multimodal",
+          "label": "Multimodal (vision)"
+        },
+        {
+          "id": "t-context-eng",
+          "label": "Context engineering"
+        },
+        {
+          "id": "t-guardrails",
+          "label": "Guardrails & safety"
+        }
+      ],
+      "idea": "Build an <b>original domain assistant over a corpus you choose</b> — e.g. an assistant over a specific open dataset, a body of public documentation, or your own curated knowledge base — built on a <em>real document-ingestion pipeline</em> (parsing messy PDFs/scans/tables, not just clean text). It answers <em>only</em> from retrieved sources with citations, can use one or two tools (search + one action/lookup), keeps short-term memory with sensible context engineering, returns structured responses where useful, and is guarded and deployed behind your Phase-3 backend. Add one <b>multimodal feature</b> — e.g. a user can upload a screenshot or a scanned page and the assistant extracts/answers from it. Pick a niche where grounded, cited answers are genuinely valuable — not a generic ChatGPT clone.",
+      "useCase": "Grounded assistants over private or specialised knowledge are the most common commercial AI product today: support/help-desk assistants, internal documentation copilots, policy/compliance Q&A, and research tools. They almost always ingest messy real documents and increasingly accept images (scanned forms, screenshots). Companies build them because they put a trustworthy, cited, always-available expert on top of knowledge that changes too often to fine-tune.",
+      "uses": "Phase 4 on top of the Phase 3 backend: a real ingestion/parsing pipeline, LLM API calls, prompting, structured outputs, tool calling, embeddings + pgvector, RAG with citations (plus one advanced retrieval upgrade), a small agent loop with memory and context engineering, a multimodal (vision) feature, and guardrails — served from your authenticated, rate-limited, observable API.",
+      "tech": [
+        "FastAPI backend (from Checkpoint B)",
+        "A document parser (Docling/Unstructured/PyMuPDF)",
+        "An LLM provider (+ a vision-capable model)",
+        "Embeddings + pgvector",
+        "Tool/function calling",
+        "Streaming",
+        "Guardrails",
+        "Docker + cloud deploy"
+      ],
+      "features": [
+        "Real ingestion pipeline: parse messy PDFs/scans/tables into clean, structured, metadata-rich chunks",
+        "RAG endpoint that answers only from context, with citations and an 'I don't know' path",
+        "At least one advanced-retrieval upgrade (contextual retrieval or re-ranking), justified by evals",
+        "A small agent loop that can use a search tool and one more tool, with a step limit",
+        "A multimodal feature: accept an uploaded image/screenshot and extract or answer from it",
+        "Short-term memory with context engineering (summarise/prune so it doesn't bloat)",
+        "Guardrails: output validation + retry, input moderation, on-topic policy",
+        "Streaming responses; structured output where it helps the UI",
+        "Deployed behind auth + rate limiting, with request tracing"
+      ],
+      "metrics": [
+        "Retrieval recall@k (before/after the advanced-retrieval upgrade)",
+        "Answer faithfulness / eval score",
+        "Hallucination rate on a test set",
+        "p95 latency & time-to-first-token",
+        "Tokens & cost per request (incl. image-token cost)"
+      ],
+      "bar": "Deployed, grounded, cited, guarded, multimodal and traceable — built on real document parsing, with a documented eval set showing real quality numbers. This is the project that most directly demonstrates you can do the job."
+    }
+  ],
+  "phase-inference": [
+    {
+      "id": "cp-d",
+      "tier": "Advanced · self-hosting",
+      "navLabel": "Checkpoint D · Self-hosted model",
+      "title": "Checkpoint D — Self-host an open model and benchmark it against an API",
+      "feeders": [
+        {
+          "id": "t-open-models",
+          "label": "Open models & Hugging Face"
+        },
+        {
+          "id": "t-inference-internals",
+          "label": "How inference works"
+        },
+        {
+          "id": "t-quantization",
+          "label": "Quantization"
+        },
+        {
+          "id": "t-serving-engines",
+          "label": "Serving engines"
+        },
+        {
+          "id": "t-gpu-infra",
+          "label": "GPUs & infrastructure"
+        },
+        {
+          "id": "t-selfhost-vs-api",
+          "label": "Self-host vs API & gateways"
+        }
+      ],
+      "idea": "Self-host an open model behind your own FastAPI service and prove you can operate it. Serve an open model through a real serving engine (vLLM on a cloud GPU, or llama.cpp/Ollama locally if you have no GPU), expose an OpenAI-compatible endpoint, and point one of your earlier projects at it by changing only the base URL. Then <b>benchmark</b> it under concurrent load (tokens/sec, TTFT, throughput), <b>compare a quantized vs an unquantized</b> (or higher-precision) version on quality, speed and memory, and <b>compare the cost per million tokens against a hosted API</b>. Wrap it with an LLM gateway so it can fail over to an API when the self-hosted model is down.",
+      "useCase": "Teams self-host for privacy, cost at volume, or control, and every one of them must answer: is it actually faster/cheaper/good enough, and what happens when the GPU box dies? This checkpoint is exactly that engineering — the kind of concrete, measured inference work that's rare in portfolios and very convincing in interviews.",
+      "uses": "All of Phase 5: running open models, inference internals (to interpret the numbers), quantization, a serving engine with continuous batching/paged attention, GPU/VRAM sizing and cost-per-token maths, and a gateway for routing/failover — fronted by your FastAPI backend.",
+      "tech": [
+        "An open-weight model",
+        "vLLM (GPU) or llama.cpp/Ollama (local)",
+        "FastAPI",
+        "A load-testing tool",
+        "An LLM gateway (LiteLLM/OpenRouter)",
+        "A cloud GPU (or local hardware)",
+        "Docker"
+      ],
+      "features": [
+        "An open model served behind an OpenAI-compatible endpoint, fronted by FastAPI",
+        "A drop-in switch: an existing project works by changing only the base URL",
+        "A quantized and a higher-precision build of the same model, both runnable",
+        "A load test driving concurrent requests to find the saturation point",
+        "A VRAM estimate and the cloud-GPU (or local) setup that fits it",
+        "A gateway in front that fails over to a hosted API when the self-hosted model is unavailable"
+      ],
+      "metrics": [
+        "Tokens/sec (per GPU)",
+        "TTFT (p50/p95)",
+        "Throughput at saturation (req/s)",
+        "VRAM used (quantized vs unquantized)",
+        "Quality/eval score (quantized vs unquantized)",
+        "Cost per 1M tokens self-hosted vs API"
+      ],
+      "bar": "A working self-hosted model with a real benchmark report: a filled-in table of tokens/sec, TTFT, throughput, VRAM and cost — quantized vs unquantized and self-host vs API — plus a clear recommendation of which to use at what volume."
+    }
+  ],
+  "phase-production": [
+    {
+      "id": "cp-final",
+      "tier": "Capstone · production-grade",
+      "navLabel": "Capstone · Production AI product",
+      "title": "Capstone — A production-grade AI product with documented metrics",
+      "feeders": [
+        {
+          "id": "t-selfhost-vs-api",
+          "label": "Gateways & routing"
+        },
+        {
+          "id": "t-metrics-opt",
+          "label": "Metrics & optimisation"
+        },
+        {
+          "id": "t-evals",
+          "label": "Evaluation & observability"
+        },
+        {
+          "id": "t-agent-eval",
+          "label": "Agent evals & red-teaming"
+        },
+        {
+          "id": "t-feedback-loops",
+          "label": "Feedback loops & experimentation"
+        },
+        {
+          "id": "t-reliability",
+          "label": "Reliability"
+        },
+        {
+          "id": "t-security",
+          "label": "Security"
+        },
+        {
+          "id": "t-cost-scaling",
+          "label": "Cost control & scaling"
+        }
+      ],
+      "idea": "Take your Checkpoint-C assistant and turn it into a <b>product you'd stake your name on</b>: fully evaluated (including agent evals and red-teaming), optimised, reliable, secure, cost-controlled and operable, with a <b>feedback loop</b> that turns real usage into better evals and an <b>LLM gateway</b> that routes across models and fails over. The headline deliverable isn't new features — it's a rigorous README and a metrics report showing measured, before/after improvements and honest limitations. Optionally add a thin UI (a plain HTML page or Streamlit) so a non-technical reviewer can try it.",
+      "useCase": "This is what 'production AI engineering' actually means at a company: not the demo, but the evaluated, monitored, hardened, affordable system behind it — the version that survives contact with real users, attackers, outages and a finance review, and keeps improving from feedback. Shipping and documenting one is the strongest signal to an employer that you can do the whole job.",
+      "uses": "Everything: the full stack from Phases 1–7, with special weight on Phase 5 (gateways/routing), Phase 6 (evals, agent evals, red-teaming, feedback loops & experimentation) and Phase 7 (reliability, security, cost/scaling).",
+      "tech": [
+        "Your full stack from Checkpoints B, C & D",
+        "An eval harness (+ CI)",
+        "Agent/trajectory evals & a red-team suite",
+        "An LLM gateway for routing + failover",
+        "Tracing/observability tooling",
+        "Retries/fallbacks/timeouts",
+        "Security mitigations",
+        "Quotas, caching, routing",
+        "A feedback store",
+        "A dashboard",
+        "Optional thin UI"
+      ],
+      "features": [
+        "A committed eval set (incl. trajectory/agent evals) run in CI, gating changes on quality",
+        "A red-team suite (prompt injection, jailbreaks, exfiltration) with benign twins, run in CI",
+        "A measured optimisation pass (cost/latency) with before/after numbers",
+        "An LLM gateway for cost-based routing and failover across models/providers",
+        "A feedback loop: user thumbs/corrections captured, mined into new eval cases",
+        "Reliability: timeouts, retries+backoff, fallbacks, idempotency, graceful degradation",
+        "Security: prompt-injection defences, least-privilege tools, output filtering, reviewed vs OWASP LLM Top 10",
+        "Cost control: quotas, spend alerts, caching + model routing",
+        "Observability: tracing, dashboards, alerts for cost/latency/error/quality",
+        "An excellent README: problem, architecture diagram, metrics report, limitations, run/deploy guide"
+      ],
+      "metrics": [
+        "Eval score (before/after optimisation)",
+        "Agent trajectory success rate",
+        "Guardrail recall on the red-team set (+ benign false-positive rate)",
+        "Hallucination rate",
+        "Cost per request (before/after)",
+        "p95 latency & TTFT (before/after)",
+        "Throughput & error rate under load",
+        "Retrieval recall@k"
+      ],
+      "bar": "Deployed, evaluated (including agents and adversarially), optimised, reliable, secure, cost-aware, observable and self-improving — with a metrics report proving real, measured improvements. This single repository can anchor your portfolio and carry a job interview."
+    }
+  ]
+}
