@@ -30,6 +30,10 @@
             <tr><td><b>Fine-tuning</b></td><td>Further-training a model on your examples to change its behaviour. Rarely the first answer.</td><td><span class="pill defer">Learn later</span></td></tr>
             <tr><td><b>Agentic AI / Agents</b></td><td>LLMs that decide their own steps and use tools in a loop to complete multi-step tasks.</td><td><span class="pill need">Core (later)</span></td></tr>
             <tr><td><b>MCP (Model Context Protocol)</b></td><td>An open standard for connecting models to tools and data sources, like "USB-C for AI".</td><td><span class="pill need">Growing</span></td></tr>
+            <tr><td><b>Agent harness</b></td><td>The code around the model: the loop, tools, context, permissions, sandbox, memory, hooks, recovery and traces. Often matters more than which model you pick.</td><td><span class="pill need">Core (later)</span></td></tr>
+            <tr><td><b>Coding agent</b></td><td>An agent whose tools are a repository: it reads and edits files, runs tests and commands.</td><td><span class="pill need">Core (later)</span></td></tr>
+            <tr><td><b>Subagent</b></td><td>A specialist agent a supervisor calls for a bounded job, usually in its own context window.</td><td><span class="pill need">When you split work</span></td></tr>
+            <tr><td><b>Tool design</b></td><td>Writing names, descriptions, schemas and return shapes so a model can pick the right tool and recover from errors.</td><td><span class="pill need">Core (later)</span></td></tr>
             <tr><td><b>Applied AI</b></td><td>Another name for building useful products with existing models — basically this job.</td><td><span class="pill need">= your role</span></td></tr>
             <tr><td><b>AI automation</b></td><td>Wiring LLMs into workflows to remove manual steps. Overlaps heavily with agents.</td><td><span class="pill need">Overlaps</span></td></tr>
             <tr><td><b>MLOps</b></td><td>The operations discipline for deploying, monitoring and maintaining ML systems.</td><td><span class="pill need">Lite version</span></td></tr>
@@ -40,7 +44,7 @@
         </table>
         </div>
         <div class="grid3" style="margin-top:var(--s3)">
-          <div class="callout"><h4>You need (core)</h4><p style="margin:0; font-size:.9rem;">LLMs, prompting, context engineering, structured outputs, tool calling, embeddings, RAG, agents, evals, and the engineering around them — including enough inference (open models, quantization, serving, GPU memory) to choose API versus self-host.</p></div>
+          <div class="callout"><h4>You need (core)</h4><p style="margin:0; font-size:.9rem;">LLMs, prompting, context engineering, structured outputs, tool calling (and designing those tools well), embeddings, RAG, agents, an agent harness, evals, and the engineering around them — including enough inference (open models, quantization, serving, GPU memory) to choose API versus self-host. Coding agents and subagents are part of the same core once you can run a single-agent loop.</p></div>
           <div class="callout"><h4>Defer or skim</h4><p style="margin:0; font-size:.9rem;">The maths of training, fine-tuning as a first move, deep-learning theory, and kernel-level GPU programming. Learn the intuition now; the depth only if a job demands it. Basic VRAM and cost maths are not optional — they are in the inference phase.</p></div>
           <div class="callout"><h4>Other roles</h4><p style="margin:0; font-size:.9rem;">Model research, classic data science, training custom models from scratch. Fine to ignore while you break in.</p></div>
         </div>
