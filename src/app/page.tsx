@@ -1,8 +1,13 @@
 import { ContinueCard, CourseSummary, ModuleIndex } from "@/components/Home";
+import { JsonLd } from "@/components/JsonLd";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export default function HomePage() {
   return (
     <main id="main" className="page">
+      <JsonLd
+        data={{ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: SITE_URL, description: SITE_DESCRIPTION, inLanguage: "en" }}
+      />
       <section className="hero">
         <div>
           <h1>Become a production AI engineer</h1>

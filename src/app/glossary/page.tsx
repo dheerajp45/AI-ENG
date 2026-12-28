@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Glossary } from "@/components/Glossary";
 import { glossary } from "@/lib/content";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Glossary",
   description: "Every AI engineering term and metric used in the course, with a plain definition and an example.",
-};
+  path: "/glossary",
+});
 
 export default function GlossaryPage() {
   const terms = [...glossary].sort((a, b) => a.term.localeCompare(b.term, "en"));
