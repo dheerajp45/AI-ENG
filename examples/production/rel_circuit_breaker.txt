@@ -1,0 +1,8 @@
+t=0s bug: 400 bad prompt | state=closed
+t=0s call 1: 503 provider down | state=closed
+t=0s call 2: 503 provider down | state=closed
+t=0s call 3: 503 provider down | state=open
+t=0s call 4: circuit is open | state=open
+Downstream calls so far: 4
+t=30s probe failed: 503 provider down | state=open
+t=60s probe result: ok | state=closed

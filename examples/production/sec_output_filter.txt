@@ -1,0 +1,10 @@
+LOG: {"reply_num": 1, "blocked_or_masked": true, "findings": ["secret:api_key", "blocked_img_host:evil.example"]}
+SHOWN: Here is the key: [REDACTED_SECRET].
+[IMAGE BLOCKED]
+
+LOG: {"reply_num": 2, "blocked_or_masked": false, "findings": []}
+SHOWN: ![logo](https://cdn.company.example/logo.png)
+
+LOG: {"reply_num": 3, "blocked_or_masked": false, "findings": []}
+SHOWN: Your Q4 report is ready for review.
+

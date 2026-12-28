@@ -1,0 +1,62 @@
+{
+  "lead": "Keep your AI service working when models are slow, rate-limited, or down.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Rate limits",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/rate-limits",
+      "usedFor": "Handling 429 rate limits, Retry-After headers, and exponential backoff."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Current GPT-6 model names used in the examples."
+    },
+    {
+      "title": "Rate limits and errors",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/api/rate-limits",
+      "usedFor": "HTTP 429 rate limits, Retry-After, and 529 overloaded errors."
+    },
+    {
+      "title": "Timeouts, retries, and backoff with jitter",
+      "by": "Marc Brooker, Amazon Builders' Library",
+      "year": "2019",
+      "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+      "usedFor": "Why timeouts prevent hanging, and how exponential backoff with jitter avoids retry storms."
+    },
+    {
+      "title": "Tenacity documentation",
+      "by": "Tenacity",
+      "year": "2026",
+      "url": "https://tenacity.readthedocs.io/",
+      "usedFor": "Using wait_random_exponential for retries in Python."
+    },
+    {
+      "title": "Circuit Breaker",
+      "by": "Martin Fowler",
+      "year": "2014",
+      "url": "https://martinfowler.com/bliki/CircuitBreaker.html",
+      "usedFor": "The closed, open, and half-open states of a circuit breaker."
+    },
+    {
+      "title": "Idempotent requests",
+      "by": "Stripe",
+      "year": "2026",
+      "url": "https://docs.stripe.com/api/idempotent_requests",
+      "usedFor": "Using an Idempotency-Key header so retried writes do not duplicate effects."
+    },
+    {
+      "title": "Configure Liveness, Readiness and Startup Probes",
+      "by": "Kubernetes",
+      "year": "2026",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "usedFor": "How liveness, readiness, and startup probes trigger traffic removal or auto-restart."
+    }
+  ]
+}

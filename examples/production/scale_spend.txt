@@ -1,0 +1,11 @@
+blocked: chat acme (budget used up)
+Spend by feature:
+  chat       $0.0120
+  summary    $0.0040
+Spend by customer:
+  acme       $0.0120 of $0.01
+  globex     $0.0040 of $0.50
+Alerts:
+  acme: 80% of budget used
+  acme: budget used up
+Requests the server got: 4

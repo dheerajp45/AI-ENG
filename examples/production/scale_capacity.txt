@@ -1,0 +1,27 @@
+Part 1: replicas needed
+throughput only: 10 replicas at 100% busy
+  replicas  busy   p95 (s)  meets SLO
+        10  100%      inf      False
+        11   91%    16.48      False
+        12   83%     8.99      False
+        13   77%     6.49      False
+        14   71%     5.24      False
+        15   67%     4.49      False
+        16   62%     3.99      False
+        17   59%     3.64      False
+        18   56%     3.37      False
+        19   53%     3.16      False
+        20   50%     3.00       True
+        21   48%     2.86       True
+replicas needed for the SLO: 20
+average requests in flight: 20.0
+
+Part 2: load test, find the bottleneck
+  offered  served  busiest stage    busy  est. latency (s)
+        5     5.0  provider limit    33%              1.50
+       10    10.0  provider limit    67%              3.00
+       15    15.0  provider limit   100%       queue grows
+       20    15.0  provider limit   133%       queue grows
+       25    15.0  provider limit   167%       queue grows
+       30    15.0  provider limit   200%       queue grows
+bottleneck: provider limit at 15.0 requests/s

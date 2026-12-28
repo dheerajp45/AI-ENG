@@ -1,0 +1,269 @@
+## Why it matters
+
+Your AI assistant works great on your laptop. You ship it on Monday. On Tuesday afternoon, your model provider slows down for ten minutes. Requests pile up, your server runs out of memory, and every user sees a blank spinner until the whole app crashes.
+
+Even worse: one user clicks **Buy report** twice while the server is slow, and a retry loop charges their card twice.
+
+In [Auth, rate limiting & observability](/modules/backend/t-backend-prod), you learned how to protect an API with keys, rate limits, logs, and health checks. This lesson covers the other half of running AI in production: keeping the service working when the pieces you depend on are slow, rate-limited, or down.
+
+<Example>
+
+A single user message in an agentic app can trigger a vector database search, two model calls, and a tool call. If each step has a 1% chance of failing or timing out, and you have no timeouts, retries, or fallbacks, roughly 4% of your users will hit a broken screen. At 10,000 requests a day, that is 400 angry users every single day.
+
+</Example>
+
+Models, vector databases, and external APIs all live across a network. Networks drop packets, providers hit traffic spikes, and servers restart. Reliability engineering does not mean pretending failures will never happen. It means expecting them and handling every one on purpose.
+
+## Timeouts: never wait forever
+
+When you call an external service without a timeout, your code waits until the operating system gives up. That can take minutes. Meanwhile, that request holds onto a worker thread, an open network connection, and memory. If fifty users hit a slow model at the same time, every worker gets stuck waiting, and even your `/health` route stops answering.
+
+Put a strict timeout on **every** external call:
+
+- **LLM API calls.** A normal chat reply might have a 15-second or 30-second timeout. A fast classification call might get 5 seconds.
+- **Databases and vector stores.** A SQL query or vector search should finish in milliseconds, so set a short timeout such as 1 to 3 seconds.
+- **Tool calls and webhooks.** If your agent fetches a web page or calls a company API, cap it too.
+
+In the OpenAI Python SDK, you can set a default timeout on the client or override it per request:
+
+```python
+# Real code: client = OpenAI(timeout=15.0)
+reply = client.responses.create(
+    model="gpt-6.1-sol",
+    input="Summarise this ticket.",
+    timeout=5.0,
+)
+```
+
+For streaming responses, there are two clocks to think about: how long to wait for the connection and first bytes, and how long the whole stream may take. Short timeouts protect your server's <Term>Latency</Term> and free stuck workers quickly so they can serve other users.
+
+<Note>
+
+Set your timeout based on what the user is waiting for, not on the slowest possible model run. If a 5-second timeout fires, your code can retry or fall back right away instead of making the user stare at a frozen screen for two minutes.
+
+</Note>
+
+## Retries, backoff, and jitter
+
+A transient failure is a brief hiccup that might succeed if you try again a moment later. A single dropped connection or a 1-second provider blip is transient. Retrying can turn a failed request into a smooth success—if you do it carefully.
+
+### What is safe to retry
+
+Never retry blindly. Look at the error first:
+
+| Error or status | Meaning | Should you retry? |
+| --- | --- | --- |
+| Timeout / network reset | Connection dropped or too slow | Yes, if the call is safe to repeat |
+| **429** Too Many Requests | You hit a rate limit | Yes, after waiting |
+| **500, 502, 503, 504** (and **529** on Anthropic) | Provider server error or overload | Yes, with backoff |
+| **400** Bad Request | Your prompt or JSON is invalid | No—fix the request |
+| **401 / 403** | Bad API key or missing permission | No—retrying will not help |
+| **404** | Wrong model name or URL | No—fail fast |
+
+Retrying a 400 error wastes time and money because the same bad input will fail every time.
+
+### Exponential backoff and jitter
+
+If you retry immediately in a tight loop, you hammer a struggling server. Worse, if 1,000 clients all get an error at 12:00:00 and all wait *exactly* 2 seconds, all 1,000 will hit the server together again at 12:00:02. Engineers call this a **retry storm** or **thundering herd**.
+
+The fix is <Term>Retry with backoff</Term> plus **jitter**:
+
+1. **Exponential backoff:** Double the wait after each failure—for example, 1 second, then 2 seconds, then 4 seconds—up to a sensible cap like 16 or 30 seconds.
+2. **Jitter:** Add a small random amount to each wait (or pick a random time between 0 and the backoff limit). That spreads the retries out smoothly instead of lining them up in waves.
+
+In Python, you can write a small helper loop yourself or use a popular library called **Tenacity** (shown below, not run in our examples):
+
+```python
+# Not run here: pip install tenacity
+from tenacity import retry, stop_after_attempt, wait_random_exponential
+
+@retry(wait=wait_random_exponential(min=1, max=20), stop=stop_after_attempt(3))
+def ask_model():
+    ...
+```
+
+Notice that `openai` and `anthropic` SDKs also have built-in retries (`max_retries=2` by default). When you write your own retry and fallback wrapper, set `max_retries=0` on the SDK client so the two retry loops do not multiply together into nine hidden attempts!
+
+## Rate limits (429), queuing, and backpressure
+
+Every model provider sets <Term>Rate limiting</Term> rules—usually measured in requests per minute (RPM) and tokens per minute (TPM). When you cross a limit, the provider answers with HTTP **429**.
+
+### Honour the Retry-After header
+
+Many APIs include a `Retry-After` header in a 429 response, telling you how many seconds to wait before trying again. Always check that header first—Wait at least that long, but **cap** it at your own maximum (such as 8 or 30 seconds) so a bad header cannot freeze your app. `Retry-After` can also arrive as a calendar date instead of a number; if parsing it as a number fails, fall back to exponential backoff with jitter.
+
+Some 429 errors—such as hitting a monthly spend cap—do not include `Retry-After` because waiting a few seconds will not raise your budget. Always cap your total retry attempts (for example, 3 tries) so you never loop forever.
+
+### Queuing and backpressure
+
+What if 500 users upload documents at once for your app to summarise? If you send all 500 to the model at the same time, you will hit 429 errors immediately.
+
+Instead, put heavy or non-urgent work into a **queue** (such as Redis or a task queue) and let a fixed number of background workers pull jobs at a steady pace. When the queue itself grows too long, apply **backpressure**: either slow down new submissions or tell the caller politely with HTTP **429** or **503** ("Too many jobs queued, please try again shortly") rather than accepting work you cannot finish in time.
+
+## Fallbacks and graceful degradation
+
+Retries help with brief blips, not with a 15-minute outage. When your primary model keeps failing, your app needs a <Term>Fallback</Term> plan.
+
+<Flow
+  steps={[
+    { title: "1. Primary model", text: "Try gpt-6.1-sol with timeout and retries" },
+    { title: "2. Backup model", text: "Switch to a second provider or smaller model" },
+    { title: "3. Cached answer", text: "Return a recent saved reply if one matches" },
+    { title: "4. Degraded message", text: "Show a clear, honest message to the user" },
+  ]}
+  caption="A four-step fallback chain keeps the app useful even during a full outage."
+/>
+
+Here is what each step does:
+
+- **Secondary model or provider:** If `gpt-6.1-sol` is down, fall back to a smaller model like `gpt-6-luna` or to another provider such as Anthropic's `claude-sonnet-5-6`. Make sure your prompts and structured output parsing work on the backup model too—test it before you need it!
+- **Cached answer:** If the user asked a common question (like *"How do I reset my password?"*), **caching** lets you serve a recent saved answer right away. Give cached entries an expiry time (**TTL**, or time-to-live, such as 60 seconds or a few minutes) so stale answers disappear, and tell the user the answer came from cache and may be out of date.
+- **Degraded response:** Sometimes no model is reachable at all, or the cache has expired. Instead of crashing with a raw Python traceback or `500 Internal Server Error`, return a clear, helpful message: *"Our AI assistant is temporarily busy. You can still search our help articles below, or try again in a minute."*
+- **Never fall back on client bugs:** If the primary call fails with `400` Bad Request or `401` Unauthorized, the problem is your own prompt or key. Do not hide it behind a backup model or a cached reply—log it as a bug and return a real error.
+
+<Mistake>
+
+Never show raw provider errors, stack traces, or API key hints to end users. Log the technical details on your server with a request ID (as you saw in Module 3), and show the user a calm, plain-English message that tells them what they can do next.
+
+</Mistake>
+
+## Circuit breakers: stop hitting a broken service
+
+Suppose your primary model provider goes completely dark for ten minutes. Without protection, every incoming user request still tries the primary model, waits 5 seconds for a timeout, retries twice (15 seconds wasted!), and only *then* switches to the backup. Every user waits 15 seconds for nothing, and your workers stay tied up.
+
+A <Term>Circuit breaker</Term> stops that waste. Just like the electrical switch in your home, it has three states:
+
+| State | What happens on each call | When it changes |
+| --- | --- | --- |
+| **Closed** | Requests go to the provider normally | Trips to **Open** after N provider failures in a row (timeouts, 429, 5xx—never 400 or 401) |
+| **Open** | Requests fail fast immediately without calling the provider | Moves to **Half-open** after a cooldown timer |
+| **Half-open** | Lets one test request through to check recovery | Success closes the circuit; failure re-opens it |
+
+Because an **Open** circuit skips the network call altogether, your app switches to the backup model in less than a millisecond instead of waiting for three timeouts. Once the cooldown expires (say, 30 seconds), a single probe checks whether the provider is healthy again.
+
+## Idempotency: safe retries for writes
+
+Retrying a read-only question (*"What is the capital of France?"*) is harmless. Retrying a **write** or **side effect** is dangerous.
+
+Imagine your app charges a user 5 credits, creates a support ticket, or sends an email, and the network drops right *after* the server finishes the work—before the "OK" reaches the client. The client thinks the request failed and retries. Without protection, the user is charged 10 credits or gets two emails.
+
+The solution is <Term>Idempotency</Term>. An operation is idempotent if running it twice with the same input has the same effect as running it once.
+
+To make a write endpoint idempotent:
+
+1. The client generates a unique random **idempotency key** (such as a UUID) for that specific action and sends it in a header like `Idempotency-Key`.
+2. Before running the action, the server **reserves the key atomically**—for example, with a SQL `INSERT` into a table where the idempotency key has a `UNIQUE` constraint, together with a hash of the request body. Because the database guarantees only one `INSERT` can win, two simultaneous requests with the same key cannot both pass the check before either saves.
+3. If the `INSERT` succeeds, the server runs the action, updates the row with the saved result, and returns it.
+4. If the `INSERT` fails because the key already exists, the server reads the existing row. If the body hash matches, it returns the saved result without running the action again. If the body hash differs, it rejects the request so bugs are caught right away.
+
+Payment APIs like Stripe use this exact pattern so clients can safely retry after timeouts without double-charging anyone.
+
+## Health checks, readiness, and auto-restart
+
+In [Auth, rate limiting & observability](/modules/backend/t-backend-prod), you saw the difference between `/health` (liveness: *is the process alive?*) and `/ready` (readiness: *can it serve traffic?*). In production, container platforms such as Kubernetes use these endpoints to act automatically:
+
+- **Readiness probe:** If `/ready` fails—for example, because your database pool is disconnected or your app has not finished warming up—the platform stops sending new traffic to that copy, while leaving it running to recover.
+- **Liveness probe:** If `/health` stops answering (because of a deadlock or frozen event loop), the platform kills the container and **auto-restarts** a fresh copy.
+- **Startup probe:** Protects slow-starting containers (such as a service loading a local embedding model into memory) so the liveness probe does not kill them before they finish booting.
+
+One rule bears repeating: do **not** make `/health` call the external LLM API. If OpenAI or Anthropic has an outage, your `/health` check would fail and Kubernetes would restart all your healthy servers in an endless loop.
+
+## Dead-letter queues for background jobs
+
+Many AI tasks—indexing 500 PDFs, generating nightly summaries, or running batch evaluations—run in the background rather than while a user waits.
+
+When a background job fails (say, a vector store timeout), a worker should retry it a few times with backoff. But what if a single PDF is corrupt and crashes the parser every time? If the worker puts that job back at the front of the queue forever, that one "poison pill" job can block the entire queue or burn through your compute budget.
+
+After a fixed number of attempts (for example, 3 tries), move the failed job into a **dead-letter queue** (DLQ) along with the error message and attempt count. That keeps the main queue moving for everyone else, while giving engineers a clean list of failed jobs to inspect, fix, and replay later.
+
+## Testing failure paths with fault injection
+
+If you only test the "happy path" where every API returns 200 OK in 50 milliseconds, you will discover your first bug during a real outage.
+
+**Fault injection** means deliberately forcing failures inside your automated tests—timeouts, 429 rate limits, 503 server errors, and 400 bad requests—to prove your resilience code works before you deploy. You can run these tests in `pytest` using a fake server or mock transport, so they finish in under a second and cost nothing.
+
+## See it in code
+
+Remember that our examples use `FakeServer` from `fake_llm.py`, a pretend provider whose answers are written in advance so every script runs offline with fixed output. In real code, you replace `openai_client(server, ...)` with `OpenAI()` and set your `OPENAI_API_KEY` environment variable.
+
+### 1. Timeouts, retries with jitter, Retry-After, and fallbacks
+
+This file builds a full `ask_resilient` wrapper. It sets a 2-second timeout per call, retries only transient errors (timeouts, connection errors, 429, 5xx), caps `Retry-After` at 8 seconds (and falls back to backoff if it is an HTTP date), uses a seeded `random.Random(42)` and a fake `sleep` function, and falls back from `gpt-6.1-sol` to `gpt-6-luna`, then to a 60-second TTL cache, and finally to a clear user message.
+
+<Code file="production/rel_retry_fallback" />
+
+Look at Case 1: the 429 forced a 3.0-second wait from `Retry-After`, while the 500 used exponential backoff plus jitter (`2.32s`). Case 3 returns `[cached, may be old]`, and Case 4 shows the degraded message once the cache expires at 120 seconds. In Case 5, the 400 error raises immediately after 1 call without falling back to the backup model.
+
+### 2. A circuit breaker with a fake clock
+
+This file implements `CircuitBreaker` with `closed`, `open`, and `half_open` states, driven by a `FakeClock` so we can jump forward 30 seconds at a time without waiting.
+
+<Code file="production/rel_circuit_breaker" />
+
+Notice that the `400` `ClientBugError` leaves the breaker `closed`. Three `503` provider failures trip it to `open`, so the 4th call fails fast locally (`Downstream calls so far: 4`). After 30 seconds, a single probe tests whether the provider has recovered.
+
+### 3. Idempotency keys and a dead-letter queue
+
+This file covers two write-safety patterns: `CreditLedger` reserves each idempotency key atomically in SQLite (`PRIMARY KEY` `INSERT`) before charging, and `JobRunner` retries a flaky indexing job with exponential backoff while moving a permanently broken PDF job to `dead_letter`.
+
+<Code file="production/rel_idempotency_dlq" />
+
+Watch `Retry charge`: `replayed` is `True` and `balance` stayed at `15`. Reusing the same key with a different amount (`10`) raised an error immediately, and `Job waits: [1.0, 1.0, 2.0]` shows the backoff delays before `job-2` moved to `dead_letter`.
+
+### 4. Fault injection tests with pytest
+
+This final file writes a small `pytest` suite into a temporary folder and runs `pytest.main` against our helpers, injecting a timeout, a capped 429, an HTTP-date `Retry-After`, a 400, a client bug on the circuit breaker, and a duplicate write.
+
+<Code file="production/rel_fault_tests" />
+
+All six fault-injection tests pass in milliseconds with no internet and no API key.
+
+## Common mistakes
+
+- **"Turning on SDK retries is enough."** Built-in retries handle brief blips, but they do not switch to a backup provider, open a circuit breaker, or show a friendly fallback message during a real outage.
+- **"Retrying every error fixes more bugs."** Retrying 400, 401, or 404 errors never succeeds; it only adds latency and wastes quota. Only retry transient errors (timeouts, 429, 5xx).
+- **"Fixed 1-second retries are fine."** Without exponential backoff and jitter, thousands of clients retry at the exact same instant and overwhelm a recovering provider.
+- **"Any failed request can be safely retried."** Retrying a write or payment without an idempotency key can double-charge users or send duplicate emails.
+- **"My `/health` endpoint should call the LLM to be thorough."** If the LLM provider has an outage, your `/health` check will fail and your platform will restart healthy containers over and over.
+
+## Try it yourself
+
+This takes about 15 minutes.
+
+1. Create a new folder, copy `rel_retry_fallback.py`, `rel_circuit_breaker.py`, `rel_idempotency_dlq.py`, `rel_fault_tests.py`, and `examples/coreai/fake_llm.py` into it, and install the packages with `python -m pip install openai httpx pytest`.
+2. Run `python rel_retry_fallback.py` and read each line of output.
+3. Edit `rel_retry_fallback.py`: change `rng = random.Random(42)` to `rng = random.Random(99)` and run it again. Notice how the jittered wait times change while the `Retry-After` wait (`3.0s`) stays exact.
+4. Edit `rel_circuit_breaker.py`: change `failure_threshold=3` to `failure_threshold=2` and predict what `Downstream calls so far:` will print before you run it.
+5. Run `python rel_fault_tests.py` and add one more test function in `TESTS` that proves a 503 error triggers the cached answer when one exists.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Why do we add random jitter to exponential backoff instead of waiting an exact 1s, 2s, 4s?">
+
+Without jitter, many clients that failed at the same time will all retry at the exact same second, creating waves of traffic (a thundering herd) that keep knocking the recovering service back down. Random jitter spreads the retries out evenly.
+
+</Question>
+<Question q="Your LLM call returns HTTP 400 Bad Request because a prompt field was missing. Should your wrapper retry it?">
+
+No. A 400 error means the request itself is invalid, so sending the exact same request again will fail every time. Fail fast and fix the bug or return an error to the caller.
+
+</Question>
+<Question q="How does a circuit breaker save time during a 10-minute provider outage?">
+
+After a few failures, the circuit switches to **open** and fails fast locally in microseconds instead of waiting for timeouts and retries on every single user request. Your app can jump straight to its fallback model or cached answer, while a single **half-open** probe checks for recovery after a cooldown.
+
+</Question>
+<Question q="Why does a write endpoint need an idempotency key if the client already has a timeout and retry loop?">
+
+A timeout or dropped connection can happen *after* the server finishes the write (such as charging credits or sending an email) but before the reply reaches the client. Sending the same `Idempotency-Key` on retry lets the server return the saved result instead of running the action a second time.
+
+</Question>
+<Question q="What is a dead-letter queue for, and when does a background job end up there?">
+
+A dead-letter queue holds background jobs that kept failing after reaching the maximum retry count (for example, 3 attempts on a corrupt PDF). Moving them aside keeps one broken job from blocking the rest of the queue while letting engineers inspect and fix it later.
+
+</Question>
+</Quiz>

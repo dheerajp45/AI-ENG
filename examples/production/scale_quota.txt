@@ -1,0 +1,8 @@
+t=  0.0  key-free-1    1500  allowed
+t=  0.5  key-free-1    1500  denied: slow down, retry in 9.5 s
+t= 12.0  key-free-1    1500  allowed
+t=  0.0  key-pro-7    20000  allowed
+t=  0.0  key-pro-7    40000  denied: slow down, retry in 10.0 s
+t= 10.0  key-pro-7    40000  allowed
+monthly cap refused loop request 12
+free key used this month: 19500

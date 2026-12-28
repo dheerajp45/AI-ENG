@@ -1,0 +1,16 @@
+{
+  "lead": "How to keep an AI service's spending predictable, share it fairly between users, absorb sudden spikes, and decide how many copies of it you need.",
+  "checked": "2026-12-28",
+  "sources": [
+    { "title": "Batch API", "by": "OpenAI", "year": "2026", "url": "https://developers.openai.com/api/docs/guides/batch", "usedFor": "The JSONL request format, the 24h completion window, the stated 50% discount, result and error files, and expiry." },
+    { "title": "Models", "by": "OpenAI", "year": "2026", "url": "https://developers.openai.com/api/docs/models", "usedFor": "Confirming the model ID gpt-6-luna used in the code examples." },
+    { "title": "Rate limits", "by": "OpenAI", "year": "2026", "url": "https://developers.openai.com/api/docs/guides/rate-limits", "usedFor": "Limit types (requests and tokens per minute and day), HTTP 429, SDK retries, and respecting Retry-After." },
+    { "title": "Production best practices", "by": "OpenAI", "year": "2026", "url": "https://developers.openai.com/api/docs/guides/production-best-practices", "usedFor": "Spend alerts, hard spend limits, the cost estimate formula, and horizontal scaling." },
+    { "title": "Batch processing", "by": "Anthropic", "year": "2026", "url": "https://platform.claude.com/docs/en/build-with-claude/batch-processing", "usedFor": "Message Batches limits (100,000 requests or 256 MB), the 24-hour expiry, 29-day result availability, and the 50% reduction." },
+    { "title": "Models overview", "by": "Anthropic", "year": "2026", "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "usedFor": "Current Claude API model IDs. Prices are on the pricing page and are not stated in the lesson." },
+    { "title": "Handling Overload", "by": "Beyer, Jones, Petoff and Murphy (eds.), Google", "year": "2016", "url": "https://sre.google/sre-book/handling-overload/", "usedFor": "Why an overloaded service should reject excess work early instead of queuing it, and why unbounded work is dangerous." },
+    { "title": "Queues", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/asyncio-queue.html", "usedFor": "asyncio.Queue maxsize, put and put_nowait raising QueueFull, and get and task_done." },
+    { "title": "Little's law", "by": "Wikipedia", "year": "2026", "url": "https://en.wikipedia.org/wiki/Little%27s_law", "usedFor": "The formula L = λW and what each symbol means." },
+    { "title": "The Twelve-Factor App: Processes", "by": "Adam Wiggins", "year": "2011", "url": "https://12factor.net/processes", "usedFor": "Why processes should be stateless and session state should live in a backing store." }
+  ]
+}
