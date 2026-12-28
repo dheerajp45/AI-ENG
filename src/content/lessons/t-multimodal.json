@@ -1,6 +1,6 @@
 {
   "lead": "How to send a picture to an AI model, get clean data back from a receipt or invoice, and keep the cost and privacy under control.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     {
       "title": "Images and vision",
@@ -35,7 +35,7 @@
       "by": "OpenAI",
       "year": "2026",
       "url": "https://developers.openai.com/api/docs/guides/video-generation",
-      "usedFor": "That OpenAI's video pages cover making video, not reading it, and the Sora shutdown date."
+      "usedFor": "That the Sora 2 models and Videos API were shut down on September 24, 2026."
     },
     {
       "title": "Audio",
@@ -64,6 +64,13 @@
       "year": "2026",
       "url": "https://aistudio.google.com/docs/audio",
       "usedFor": "Asking questions about a recording, the supported audio formats, and 32 tokens per second of audio."
+    },
+    {
+      "title": "Video understanding",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/tools-video-understanding",
+      "usedFor": "Reading video with the video_read tool, and that only GPT-6.3 Astra is listed for it."
     }
   ]
 }

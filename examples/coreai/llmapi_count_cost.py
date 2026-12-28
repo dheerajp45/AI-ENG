@@ -6,7 +6,7 @@ from fake_llm import (FakeServer, anthropic_client, claude_reply,
                       openai_client, text_reply)
 
 # EXAMPLE prices in dollars per 1 million tokens.
-# These are not current prices. Check the pricing page.
+# Real prices change, so check the pricing page.
 EXAMPLE_PRICES = {
     "gpt-6-luna": {"input": 0.10, "output": 0.50},
     "claude-haiku-5-5": {"input": 0.10, "output": 0.50},

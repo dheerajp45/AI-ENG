@@ -2,8 +2,9 @@
 # Each check is plain Python code. It is fast, free and easy to
 # test. This example uses a pretend provider whose answers are
 # written in advance, through the fake_llm file. For real code,
-# delete the fake_llm import and the FakeServer line, and use
-# client = OpenAI(), with the OPENAI_API_KEY variable set.
+# delete the fake_llm import and every FakeServer and
+# server.requests line, add "from openai import OpenAI", use
+# client = OpenAI(), and set the OPENAI_API_KEY variable.
 import json
 import logging
 import re

@@ -84,7 +84,7 @@ Think of reading a mystery novel. You do not re-read chapters 1 to 10 from page 
 
 <Example>
 
-Suppose a prompt has 500 tokens and the model writes 200 tokens. Without a KV cache, the model projects 500 + 501 + 502 + ... + 700 tokens—**120,600** token projections in total. With a KV cache, it projects the 500 prompt tokens once during prefill and 1 token per decode step—**700** projections in total. That is over **170 times less projection work**, and the mathematical output is identical.
+Suppose we process a 500-token prompt followed by 200 additional token steps (including the final generated token). Without a KV cache, the model projects 500 + 501 + 502 + ... + 700 tokens—**120,600** token projections in total. With a KV cache, it projects the 500 prompt tokens once during prefill and 1 token per decode step—**700** projections in total. That is over **170 times less projection work**, and the mathematical output is identical.
 
 </Example>
 
@@ -92,13 +92,15 @@ Suppose a prompt has 500 tokens and the model writes 200 tokens. Without a KV ca
 
 The KV cache makes decode fast, but it has a catch: **it lives in VRAM, and it grows with every token.**
 
-At first, people assume a model's memory footprint is just its weights. For example, an illustrative 8-billion-parameter model stored at 16-bit precision (2 bytes per number) takes about 8 billion × 2 bytes = 16 GiB of VRAM (using base-1,024 units: 1 KiB = 1,024 bytes, 1 MiB = 1,024 KiB, and 1 GiB = 1,024 MiB). On a 48 GiB GPU, after 16 GiB for weights and 2 GiB reserved for runtime overhead, **30 GiB** remain for the KV cache—plenty of room, right?
+At first, people assume a model's memory footprint is just its weights. For example, an illustrative 8-billion-parameter model stored at 16-bit precision (2 bytes per number) takes about 8 billion × 2 bytes = 16 billion bytes of VRAM. That is about 14.9 GiB (using base-1,024 units: 1 KiB = 1,024 bytes, 1 MiB = 1,024 KiB, and 1 GiB = 1,024 MiB); to keep the sums simple, we budget 16 GiB for it. On a 48 GiB GPU, after 16 GiB for weights and 2 GiB reserved for runtime overhead, **30 GiB** remain for the KV cache—plenty of room, right?
 
 Not when many users send long prompts. According to NVIDIA's inference optimization guide, the KV cache size for a single token in bytes is:
 
 ```python
 bytes_per_token = layers * kv_heads * head_size * 2 * precision_bytes
 ```
+
+NVIDIA writes `num_heads` where we write `kv_heads`: use the number of heads that have their own Keys and Values.
 
 Every piece of that formula matters:
 
@@ -113,7 +115,7 @@ Take an illustrative example config: 32 layers, 8 KV heads, head size 128, and 2
 
 - At **1,024 tokens**, one request uses **128 MiB** of KV cache. You could fit **240** requests in 30 GiB of free VRAM.
 - At **32,768 tokens**, one request uses **4.00 GiB** of KV cache. Now only **7** requests fit.
-- At **131,072 tokens** (a 128K context), a **single request** uses **16.00 GiB** of KV cache—matching the size of the model weights themselves! Only **1** request fits on that 48 GiB GPU.
+- At **131,072 tokens** (a 128K context), a **single request** uses **16.00 GiB** of KV cache—as much as we budgeted for the model weights themselves! Only **1** request fits on that 48 GiB GPU.
 
 That is why KV-cache memory, not raw GPU compute, is usually what limits how many users a server can handle at once. And it explains why longer <Term>Context window</Term> requests cost more and run slower: they occupy a huge slice of VRAM for a long time (so fewer other requests fit alongside them), take longer to prefill, and force every decode step to read a larger KV cache from memory.
 
@@ -211,7 +213,7 @@ This takes about 15 minutes. You will run the memory and batching scripts locall
    `python -m pip install numpy`
 2. Run `python infer_kv_memory.py` and confirm the output matches the lesson.
 3. In `infer_kv_memory.py`, change `KV_HEADS` from `8` to `32` (simulating a model where every attention head keeps its own separate KV cache instead of sharing fewer KV heads) and re-run. How many 32,768-token requests fit now?
-4. Next, change `PRECISION_BYTES` from `2` (16-bit) to `1` (8-bit quantized KV cache) with `KV_HEADS = 8` and re-run. Notice how cutting KV precision in half doubles how many requests fit.
+4. Next, change `PRECISION_BYTES` from `2` (16-bit) to `1` (8-bit quantized KV cache) with `KV_HEADS = 8` and re-run. Notice how cutting KV precision in half roughly doubles how many requests fit (rounding down to whole requests can make the jump slightly bigger).
 5. Open `infer_batching_prefix.py` and change `AVG_CONTEXT_TOKENS` from `2048` to `16384`. Re-run and observe how much faster per-user speed drops as batch size grows when every user has a long KV cache to read on every decode step.
 
 ## Check yourself

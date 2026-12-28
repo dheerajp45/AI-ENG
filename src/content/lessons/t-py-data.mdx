@@ -130,8 +130,6 @@ Many older tutorials write `df["cost"][df["model"] == "fast-mini"] = 0`. In pand
 
 </Mistake>
 
- You do not need to change your code for this.
-
 ## Summaries with groupby and value_counts
 
 After cleaning, you summarise. A summary turns hundreds of rows into a few numbers you can talk about.
@@ -209,7 +207,7 @@ A few habits keep your work reproducible, which means anyone who runs it gets th
 
 ## See it in code
 
-The four examples below all use the same log, `data-calls.csv`, which has eleven data rows, one duplicate, one empty latency cell and one number written as text. The numbers are made up for practice, not real prices. Each script prints its results to the screen. The matching `.txt` file holds the exact printed output, so you can check your own run against it.
+Install the packages first with `python -m pip install numpy pandas matplotlib`. The four examples below all use the same log, `data-calls.csv`, which has eleven data rows, one duplicate, one empty latency cell and one number written as text. The numbers are made up for practice, not real prices. Each script prints its results to the screen. The matching `.txt` file holds the exact printed output, so you can check your own run against it.
 
 ### NumPy arrays
 
@@ -255,7 +253,7 @@ The matplotlib line `matplotlib.use("Agg")` tells the library to draw into files
 
 This takes about 15 minutes. You can use a notebook or a script.
 
-1. Copy `data-calls.csv` into a new empty folder. Load it with `pd.read_csv`, and print the first five rows.
+1. Copy `data-calls.csv` into a new empty folder. Import `pandas as pd`, load it with `pd.read_csv`, and print the first five rows.
 2. Count the rows before and after `drop_duplicates()`. Write both numbers down.
 3. Convert `input_tokens` to numbers, by removing the comma first. Print `dtypes` to check that it is now `int64`.
 4. Use `groupby` to find the average `output_tokens` for each model. Then use a boolean mask to count how many calls had more than 500 input tokens.

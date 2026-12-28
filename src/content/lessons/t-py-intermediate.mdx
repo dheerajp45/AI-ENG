@@ -127,7 +127,7 @@ Now `Message("user", "Where is my order?")` creates one message. If you print it
 
 ## Iterators and generators: one item at a time
 
-An **iterator** is anything you can loop over, one item after another. A `for` loop uses an iterator behind the scenes. A list is one. A file you open is another.
+An **iterable** is anything you can loop over, one item after another. A list is one. A file you open is another. An **iterator** is the object that hands out those items one at a time. A `for` loop gets an iterator from the iterable behind the scenes.
 
 A **generator** is a simple way to write your own iterator. You write a normal function, but you use `yield` where you would have used `return`. The two words differ in an important way. `return` gives back a value and the function ends. `yield` gives back one value and pauses the function. When the loop asks for the next value, the function continues from the line after the `yield`.
 
@@ -238,7 +238,7 @@ Without `start=1`, the counter would begin at 0. Many people prefer to count fro
 
 A **type checker** reads your code and its type hints. It reports places where a value does not match its hint, and it does this without running your program. mypy is a common checker that you run from a terminal, with a command such as `mypy program.py`. Its own documentation describes it as checking code without running it.
 
-An editor can do the same job while you type. Pylance is an extension for the VS Code editor that shows type warnings as you write. A wrong type shows up as a squiggly line, before you press run.
+An editor can do the same job while you type. Pylance is an extension for the VS Code editor that can show type warnings as you write. Its type checking is off by default. Turn it on with the setting `python.analysis.typeCheckingMode`, for example set to `basic`. Then a wrong type shows up as a squiggly line, before you press run.
 
 Type checkers are most useful for bigger projects. When a function is used in ten places, a single change to its hint can show you all ten places that need a fix. This is why professional code uses type hints so often.
 
@@ -285,7 +285,7 @@ This takes about 15 minutes. You need Python 3.10 or newer, and a text editor.
 8. Run `python chat.py` and read the output. Then change one role to `"robot"` and run it again. Does anything break?
 9. Write a generator function `words(answer: str)` that uses `yield` to give back one word at a time. Loop over it with a `for` loop and print each word.
 
-If you have mypy, run `mypy chat.py`. If you do not, skip that step. Instead, type a wrong value, such as `history.add(42, "hi")`, and see what your editor says.
+If you have mypy, run `mypy chat.py`. If you do not, skip that step. Instead, type a wrong value, such as `history.add(42, "hi")`, and see what your editor says. In VS Code, turn on type checking first.
 
 ## Check yourself
 

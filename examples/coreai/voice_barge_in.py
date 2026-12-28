@@ -48,7 +48,7 @@ async def run_voice_loop():
 
     print("1. Listening for user speech...")
     for label, energy in mic_frames:
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0.1)
         if energy > SPEECH_THRESHOLD:
             user_spoke = True
             silent_count = 0
@@ -58,7 +58,8 @@ async def run_voice_loop():
             msg = f"energy={energy:.2f} -> silence ({silent_count})"
             print(f"  [Mic] {msg}")
             if user_spoke and silent_count >= SILENCE_LIMIT:
-                print("2. End of turn detected (300 ms silence).")
+                ms = silent_count * 100
+                print(f"2. End of turn detected ({ms} ms silence).")
                 break
 
     # Transcribed user text (from STT in a real app).

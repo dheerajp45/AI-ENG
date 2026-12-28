@@ -137,7 +137,7 @@ optimizer = dspy.BootstrapFewShot(metric=exact_match, max_bootstrapped_demos=3)
 compiled = optimizer.compile(dspy.Predict(Triage), trainset=trainset)
 ```
 
-Notice what `.compile()` returns: a new program with tuned instructions and examples baked in, ready to run or save.
+Notice what `.compile()` returns: an improved program, ready to run or save. What changes depends on the optimiser. `BootstrapFewShot` only adds examples. `MIPROv2` and `GEPA` can also rewrite the instructions.
 
 ## Train, validation, and test splits
 
@@ -174,7 +174,7 @@ Here is the before/after comparison produced by `popt_baseline_vs_opt.py` below 
 Look closely at what that table tells you:
 
 - **Validation and test match.** The jump from `0.333` to `1.0` is not an accident of the training set; it carried over to unseen tickets.
-- **Cost is visible.** Adding 3 few-shot demos costs 45 extra input tokens per request. On a small model, that trade-off is tiny compared to jumping from 83.3% to 100% accuracy.
+- **Cost is visible.** Adding 3 few-shot demos costs 34 more input tokens per request (45 in total, compared with the baseline). On a small model, that trade-off is tiny compared to jumping from 83.3% to 100% accuracy.
 
 If your validation score jumped from `0.60` to `0.95` while your test score stayed at `0.62`, that is a red flag for <Term of="Overfitting">overfitting</Term>. You would need more diverse training examples before trusting the optimised prompt.
 
@@ -193,7 +193,7 @@ Automated prompt optimisation is powerful, but it is not free. Running an optimi
 
 <Note>
 
-Remember the rule of thumb from [Evaluation & observability](/modules/metrics-eval/t-evals): **evals first, optimisation second.** If you do not have a metric you trust and at least 20 labelled examples, hand-write a simple prompt and gather data from real users first (see [Feedback loops & datasets](/modules/metrics-eval/t-feedback-loops)).
+Remember a simple rule: **evals first, optimisation second** (see [Evaluation & observability](/modules/metrics-eval/t-evals)). If you do not have a metric you trust and, as a rough guide, at least 20 labelled examples, hand-write a simple prompt and gather data from real users first (see [Feedback loops & datasets](/modules/metrics-eval/t-feedback-loops)).
 
 </Note>
 
@@ -219,7 +219,7 @@ In plain Python, you can validate that JSON file with <Term>Pydantic</Term> when
 
 ## See it in code
 
-The three runnable scripts below implement the core ideas of prompt optimisation in plain Python, using the real `openai` SDK pointed at a pretend provider (`FakeServer`) whose replies come from a rule-based function or a fixed list so they run offline with no API key. In real production code, you only change the `client = ...` line to `client = OpenAI()` and set `OPENAI_API_KEY`.
+The three runnable scripts below implement the core ideas of prompt optimisation in plain Python, using the real `openai` SDK pointed at a pretend provider (`FakeServer`) whose replies come from a rule-based function or a fixed list so they run offline with no API key. In real production code, you remove the `fake_llm` import and the fake parts (`FakeServer(...)`, the scripted model or replies), write `client = OpenAI()`, and set `OPENAI_API_KEY`.
 
 ### Example 1: Baseline vs tiny optimiser
 
@@ -259,11 +259,11 @@ Build and run a small prompt-optimisation check of your own in about 15 minutes.
 
 1. Create a new folder, copy `fake_llm.py` (from `examples/coreai`) and `popt_baseline_vs_opt.py` (from `examples/evals`) into it, and install the packages you need:
    ```bash
-   python -m pip install openai pydantic tiktoken
+   python -m pip install openai httpx pydantic tiktoken
    ```
 2. Add a fourth label `"account"` to `LABELS` in `popt_baseline_vs_opt.py` (which automatically updates the candidate instructions) and add 1 new `"account"` ticket each to `TRAIN`, `VAL`, and `TEST` (for example, `"How do I reset my two-factor phone?"`).
 3. Update `scripted_model` so it recognises `"account"` keywords (like `"password"` or `"two-factor"`), and change `max_demos=3` to `max_demos=4` in the `bootstrap_demos(...)` call (and its default in the function definition).
-4. Run the script and check the before/after table: did `bootstrap_demos` pick up 4 demos (one per label), and did the validation and test scores both improve?
+4. Run the script and check the before/after table: did `bootstrap_demos` pick up 4 demos (one per label), and are the validation and test scores higher than the baseline?
 
 ## Check yourself
 

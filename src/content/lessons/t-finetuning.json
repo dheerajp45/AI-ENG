@@ -1,6 +1,6 @@
 {
   "lead": "Fine-tuning trains a model further on your own examples to change how it behaves, and it is usually not the first fix to try.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     {
       "title": "Models",
@@ -21,7 +21,14 @@
       "by": "Together AI",
       "year": "2026",
       "url": "https://docs.together.ai/docs/fine-tuning-quickstart",
-      "usedFor": "Uploading a JSONL training file with purpose fine-tune, and the lora option (LoRA by default; lora=False for full fine-tuning)."
+      "usedFor": "Uploading a JSONL training file with purpose fine-tune, and the lora option (LoRA by default; lora=False for full fine-tuning), and that tuned models run on dedicated endpoints."
+    },
+    {
+      "title": "Supported models (fine-tuning)",
+      "by": "Together AI",
+      "year": "2026",
+      "url": "https://docs.together.ai/docs/fine-tuning/supported-models",
+      "usedFor": "Qwen3.5 9B with LoRA support, and that some models can be tuned but not deployed."
     },
     {
       "title": "SFT Trainer",

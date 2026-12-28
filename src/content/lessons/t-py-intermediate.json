@@ -13,6 +13,7 @@
     { "title": "Creating Virtual Environments", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/venv.html", "usedFor": "What a virtual environment is, and creating one with python -m venv." },
     { "title": "Built-in Functions: enumerate and zip", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/functions.html", "usedFor": "enumerate with a start value, and zip stopping at the shortest iterable." },
     { "title": "Format Specification Mini-Language", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/string.html", "usedFor": "The comma option that adds thousands separators in f-strings." },
-    { "title": "mypy documentation: Getting started", "by": "mypy project", "year": "2026", "url": "https://mypy.readthedocs.io/en/stable/getting_started.html", "usedFor": "mypy checks type hints without running the code, and the command to run it." }
+    { "title": "mypy documentation: Getting started", "by": "mypy project", "year": "2026", "url": "https://mypy.readthedocs.io/en/stable/getting_started.html", "usedFor": "mypy checks type hints without running the code, and the command to run it." },
+    { "title": "Python settings reference", "by": "Visual Studio Code", "year": "2026", "url": "https://code.visualstudio.com/docs/python/settings-reference", "usedFor": "Pylance type checking is off by default, and the typeCheckingMode setting turns it on." }
   ]
 }

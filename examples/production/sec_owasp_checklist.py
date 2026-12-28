@@ -1,17 +1,17 @@
 # Map an AI app's security controls to the OWASP Top 10
-# for LLM Applications (2025) and print an audit report.
+# for LLM Applications (2026) and print an audit report.
 
 OWASP_LLM_TOP_10 = [
     ("LLM01", "Prompt Injection", "dual_llm_or_isolation"),
     ("LLM02", "Sensitive Info Disclosure", "no_secrets_in_ctx"),
-    ("LLM03", "Supply Chain", "pinned_dependencies"),
-    ("LLM04", "Data and Model Poisoning", "trusted_rag_sources"),
-    ("LLM05", "Improper Output Handling", "output_filter_active"),
-    ("LLM06", "Excessive Agency", "human_gate_writes"),
-    ("LLM07", "System Prompt Leakage", "no_secrets_in_prompt"),
-    ("LLM08", "Vector & Embedding Weaknesses", "tenant_acl_filter"),
-    ("LLM09", "Misinformation", "grounding_and_evals"),
-    ("LLM10", "Unbounded Consumption", "max_tokens_and_quotas"),
+    ("LLM03", "Excessive Agency", "human_gate_writes"),
+    ("LLM04", "Supply Chain", "pinned_dependencies"),
+    ("LLM05", "Data and Model Poisoning", "trusted_rag_sources"),
+    ("LLM06", "Unbounded Consumption", "max_tokens_and_quotas"),
+    ("LLM07", "Misinformation", "grounding_and_evals"),
+    ("LLM08", "Hidden Context Exposure", "no_secrets_in_prompt"),
+    ("LLM09", "Vector & Embedding Weaknesses", "tenant_acl_filter"),
+    ("LLM10", "Improper Output Handling", "output_filter_active"),
 ]
 
 

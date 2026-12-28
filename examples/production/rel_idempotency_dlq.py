@@ -37,10 +37,17 @@ class CreditLedger:
             ).fetchone()
             if row[0] != req_hash:
                 raise ValueError("Idempotency key reused wrongly")
+            if row[1] is None:
+                raise ValueError("In progress, try again later")
             saved = json.loads(row[1])
             return {**saved, "replayed": True}
 
         if amount > self.balance:
+            # Nothing was charged, so free the key for a later try.
+            self.db.execute(
+                "DELETE FROM keys WHERE idem_key = ?", (idem_key,)
+            )
+            self.db.commit()
             raise ValueError("Not enough credits")
         self.balance -= amount
         receipt = {

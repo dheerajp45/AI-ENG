@@ -14,7 +14,7 @@
       "by": "OpenAI",
       "year": "2026",
       "url": "https://developers.openai.com/api/docs/guides/migrate-to-responses",
-      "usedFor": "Why Responses is recommended for new projects, and how it differs from Chat Completions."
+      "usedFor": "Why Responses is recommended for new projects, and how it differs from Chat Completions, including web search support."
     },
     {
       "title": "Create a model response",

@@ -64,7 +64,11 @@ if __name__ == "__main__":
     for k, v in card.items():
         print(f"  {k}: {v}")
 
-    winner = pick_smallest(CANDIDATES, min_score=0.85)
-    print("\nPicked model (min score 0.85, commercial ok):")
+    min_score = 0.85
+    winner = pick_smallest(CANDIDATES, min_score=min_score)
+    print(
+        f"\nPicked model (min score {min_score:.2f}, "
+        "commercial ok):"
+    )
     print(f"  {winner['name']} ({winner['params_b']}B, "
           f"score {winner['score']})")

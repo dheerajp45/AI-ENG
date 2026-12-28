@@ -6,7 +6,7 @@ You built a chat endpoint with FastAPI. It works on your laptop. Then real users
 - **It repeats work.** A popular question gets asked hundreds of times a day, and each time your code waits for the model to write almost the same answer again. That adds <Term>Latency</Term> and cost.
 - **It stalls.** Someone uploads a long PDF and asks for a summary. The request takes a minute, and the browser gives up.
 
-Each problem has a classic tool: a **database** keeps data after the program stops, a **cache** keeps a short-lived copy of expensive results, and a **queue** moves slow work out of the request for a worker to do later. Almost every real AI backend is built on these three.
+Each problem has a classic tool: a **database** keeps data after the program stops, a **cache** keeps a short-lived copy of expensive results, and a **queue** moves slow work out of the request for a worker to do later. Many real AI backends use all three.
 
 ## The relational model
 
@@ -15,7 +15,7 @@ A relational database stores data in **tables**: grids like a spreadsheet, but w
 - A **column** is a named field with a type, shared by every row. In a `messages` table, `content` holds text and `tokens` holds a whole number.
 - A **row** is one record: one message, one user, one order.
 - A **primary key** uniquely names each row, usually an `id` column, like a student ID number.
-- A **foreign key** points to the primary key of another table. In `messages`, `user_id` points to `users.id`. It records who wrote the message and stops a message from belonging to nobody.
+- A **foreign key** points to the primary key of another table. In `messages`, `user_id` points to `users.id`. It records who wrote the message and stops a message from pointing to a user who does not exist.
 
 The `users` table has rows `(1, Ada)` and `(2, Ben)`. The `messages` table looks like this:
 
@@ -50,7 +50,7 @@ GROUP BY users.name;
 
 `JOIN` glues rows from two tables together wherever `messages.user_id` matches a `users.id`, so each message gets its author's name. `GROUP BY users.name` folds all rows with the same name into one row per user, and `SUM(messages.tokens)` adds up that user's tokens.
 
-An **index** is a lookup structure on one column: `CREATE INDEX idx_messages_user_id ON messages (user_id);`. We see why it matters next.
+An **index** is a lookup structure on one or more columns. Here is one on a single column: `CREATE INDEX idx_messages_user_id ON messages (user_id);`. We see why it matters next.
 
 <Mistake>
 
@@ -62,7 +62,7 @@ Never glue user text into a SQL string: a clever user can type text that changes
 
 Imagine a 500-page book with no index. To find every mention of "cache", you would read every page. A book index lists words in order with page numbers, so you jump straight to the right pages.
 
-A database index works the same way: a sorted lookup structure for one column. Without one, the database does a **full table scan**, checking every row. With 20 rows nobody notices. With 20 million rows, requests become slow.
+A database index works the same way: a sorted lookup structure for one or more columns. Without one, the database does a **full table scan**, checking every row. With 20 rows nobody notices. With 20 million rows, requests become slow.
 
 `db_indexes.py` fills a table with 20,000 messages and asks SQLite how it plans to run a query:
 
@@ -85,7 +85,7 @@ SQLite and Postgres both speak SQL, but they are built for different jobs.
 | --- | --- | --- |
 | Where it lives | one file, or memory | a server process |
 | Good for | learning, tests, small local apps | real multi-user services |
-| Who connects | one program at a time | many apps over a network |
+| Who writes | many can read, but only one writes at a time | many apps can write over a network |
 
 SQLite needs no setup: `sqlite3.connect(":memory:")` gives a private database that disappears when the connection closes. Postgres is the default for real services: a free, open-source server database that handles many connections and enforces transactions (groups of changes that succeed or fail together, explained below) and access rules. In development it often runs in a <Term of="Docker / container">Docker container</Term>, so every teammate has the same version.
 
@@ -93,9 +93,9 @@ From Python you usually reach Postgres in one of three ways:
 
 - **psycopg** is the low-level driver: you send SQL and get rows back. Its placeholders are `%s`: `cur.execute("SELECT * FROM users WHERE name = %s", (name,))`.
 - **SQLAlchemy** builds SQL from Python and adds an ORM layer that maps classes to tables. Its URL names the database and driver: `postgresql+psycopg://app:secret@localhost/app`, or `sqlite://` for SQLite in memory. The password here is a placeholder. Never write a real password in code: read the URL from an environment variable such as `DATABASE_URL`, and keep `.env` files out of Git.
-- **SQLModel**, by the author of FastAPI, combines SQLAlchemy and Pydantic. One class is both a Pydantic model and a database table.
+- **SQLModel**, by the author of FastAPI, combines SQLAlchemy and Pydantic. One class can be both a Pydantic model and a database table.
 
-The examples here run on SQLite. The blocks below are not run here: the first two need a Postgres server, and the SQLModel block needs the `sqlmodel` package.
+The examples here run on SQLite. The blocks below are not run here: the first needs a Postgres server, the second needs the `psycopg` package (`create_engine` does not connect yet), and the SQLModel block needs the `sqlmodel` package.
 
 ```python
 import psycopg
@@ -147,7 +147,7 @@ Learn SQL first, then use an ORM for convenience. When a page is slow, read the 
 
 <More title="SQLModel or SQLAlchemy?">
 
-SQLModel is built on SQLAlchemy and Pydantic. In a FastAPI app, one class can be the request model, the response model and the database table. Plain SQLAlchemy is lower-level and has more features. Many teams start with SQLModel and switch to SQLAlchemy for finer control.
+SQLModel is built on SQLAlchemy and Pydantic. In a FastAPI app, it lets you share fields between your API models and your table model. Do not use one table class for everything: a `table=True` class does not validate data when you create it, and clients should not send values such as the `id`. Make separate request and response models. Plain SQLAlchemy is lower-level and has more features. You can start with SQLModel and use SQLAlchemy directly when you need finer control.
 
 </More>
 
@@ -218,7 +218,7 @@ With a cache, the application follows a pattern called **cache-aside**: it check
 
 <Note>
 
-Setting the same key again replaces both the value and its time limit, so each fresh answer gets a fresh deadline.
+Setting the same key again with `SET` replaces the value and throws away the old time limit. Give `EX` every time: without it, the new value never expires.
 
 </Note>
 
@@ -248,7 +248,7 @@ A support bot caches "how do I reset my password?" for an hour, because the step
 
 ## Background jobs and queues
 
-The last problem is time. Summarising a report or calling a slow model can take minutes. Keeping the request open lets the browser time out and ties up a worker (a process that takes jobs and does them).
+The last problem is time. Summarising a report or calling a slow model can take minutes. Keeping the request open lets the browser time out and ties up part of your web server.
 
 **FastAPI BackgroundTasks** is the simplest fix. Add the function to a `BackgroundTasks` parameter, and FastAPI runs it after the response is sent. `db_cache_and_jobs.py` uses it to log each question after the answer goes out.
 
@@ -306,7 +306,7 @@ Rules that protect data are called **constraints**, and together they give you d
 
 ## See it in code
 
-The four example files build up the tools from this lesson. Run each with `python <file>.py` from `examples/backend`. Install the packages first with `python -m pip install sqlalchemy fastapi httpx`. The SQLite-only examples need nothing extra.
+The four example files build up the tools from this lesson. Run each with `python <file>.py` from `examples/backend`. Install the packages first with `python -m pip install sqlalchemy fastapi httpx`. The two examples that use only `sqlite3` need nothing extra.
 
 The first file creates an in-memory chat database with two linked tables, then runs every core SQL statement.
 
@@ -348,8 +348,8 @@ This takes about 15 minutes. You will change the cache example and watch the TTL
 1. Copy `db_cache_and_jobs.py` into a new file called `my_cache.py` in the same folder. Run `python my_cache.py` and check that the printed output matches the example.
 2. Predict what happens if the clock moves 59 seconds instead of 61. Change `clock.advance(61)` to `clock.advance(59)` and run again. Is the third ask a hit or a miss? Why?
 3. Change the cache TTL from 60 to 30 in `cache = TTLCache(ttl=60, now=clock.now)`, keep `clock.advance(59)`, and run again. What changes?
-4. Add one more request for a different question, `"What is SQL?"`, just before the `db.close()` line at the bottom of the file. Does it hit or miss? How many model calls do you see now?
-5. Bonus: open `db_sqlite_basics.py`, add a third user and one message for that user, then print every message with its user name. Which part of the SQL do you need to change?
+4. Add one more request for a different question, `"What is SQL?"`, just before the `db.close()` line at the bottom of the file, and print its result with `show(...)`. Does it hit or miss? How many model calls do you see now?
+5. Bonus: open `db_sqlite_basics.py`, add a third user and one message for that user, then print every message with its user name. Which SQL do you need to add, and does the `JOIN` query need to change?
 
 ## Check yourself
 

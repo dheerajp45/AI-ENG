@@ -162,7 +162,7 @@ A small team adds an AI summary to their help desk. In the first week, a few lar
 
 ## See it in code
 
-The four examples below use only the standard library, plus the real OpenAI SDK in the first one. Install that SDK first with `python -m pip install openai`. The first example talks to the fake provider, which returns scripted answers, so every run prints the same numbers. In real code you change only the `client = ...` line, and set `OPENAI_API_KEY`.
+The four examples below use only the standard library, plus the real OpenAI SDK in the first one. Install it (plus `httpx` for `fake_llm.py`) first with `python -m pip install openai httpx`. The first example talks to the fake provider, which returns scripted answers, so every run prints the same numbers. In real code you add `from openai import OpenAI`, write `client = OpenAI()`, set `OPENAI_API_KEY`, and delete the fake parts: the `fake_llm` import, the `replies` and `server = FakeServer(...)` lines, and the last line that reads `server.requests`.
 
 The first example tracks spend. It sends a few calls through the real SDK, reads the token counts the provider returns, turns them into dollars, and stops a customer once their budget is used up.
 

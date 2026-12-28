@@ -51,7 +51,7 @@ A scanned page or a photo of a receipt has no text layer. The computer sees a gr
 OCR finds dark marks on a light background and guesses each character. Its error modes:
 
 - **Wrong characters.** 0 and O, 1 and l, 5 and S, rn and m: a price of 10 can become 1O. Dates, amounts and order numbers suffer most, because one wrong digit still looks normal.
-- **Poor images.** Blur, shadows, tilted pages and tight borders hurt. Tesseract's guide suggests scans near 300 dpi, noise removed, pages straightened.
+- **Poor images.** Blur, shadows, tilted pages and tight borders hurt. Tesseract's guide suggests scans of at least 300 dpi, noise removed, pages straightened.
 - **Layout.** OCR returns lines in the order it finds them, so columns mix and tables become a river of words.
 - **Language.** Tell OCR which language to expect, or accents and other scripts become noise. Handwriting and stamps usually fail.
 
@@ -84,7 +84,7 @@ Real folders also hold web pages, Word files, slide decks and spreadsheets.
 
 ## Parsing tools: PyMuPDF, Unstructured, Docling
 
-Three open-source Python tools appear in most RAG projects. One licence note: PyMuPDF uses the AGPL licence, so a closed or commercial product needs a paid licence from its maker. They overlap, and teams often combine them.
+Three open-source Python tools appear in many RAG projects. One licence note: PyMuPDF uses the AGPL licence. If your product cannot follow its rules (for example, you keep your code closed), you need a paid licence from its maker. They overlap, and teams often combine them.
 
 | Tool | Strength | Limit |
 | --- | --- | --- |
@@ -115,7 +115,7 @@ for element in elements:
     print(element.category, "|", element.text[:60])
 ```
 
-**Docling** began at IBM Research and is now a favourite for RAG. It reads PDFs, DOCX, PPTX, XLSX, HTML, EPUB and more, and for hard PDFs it works out page layout, reading order and table structure first. The result is one document object that exports to Markdown, HTML or JSON. It includes OCR engines and chunkers and runs locally. Install it with `python -m pip install docling`.
+**Docling** began at IBM Research and is often used for RAG. It reads PDFs, DOCX, PPTX, XLSX, HTML, EPUB and more, and for hard PDFs it works out page layout, reading order and table structure first. The result is one document object that exports to Markdown, HTML or JSON. It includes OCR engines and chunkers and runs locally. Install it with `python -m pip install docling`.
 
 ```python
 # Docling (not run here)

@@ -45,11 +45,13 @@ pa1, pb1, z1, pv1 = ab_z_test(20, 10, 20, 13)
 print("Tiny sample (20 per group):")
 print(f"  A={pa1}, B={pb1}, z={z1}, p={pv1}, win={pv1 < 0.05}")
 
-# 2. Bigger sample: 6-point jump is smaller, but is a real win
+# 2. Bigger sample: 6-point jump is smaller, but passes the test
 pa2, pb2, z2, pv2 = ab_z_test(1000, 500, 1000, 560)
 print("Bigger sample (1000 per group):")
 print(f"  A={pa2}, B={pb2}, z={z2}, p={pv2}, win={pv2 < 0.05}")
 
 # 3. How many users do we need for a 5-point lift from 50%?
-needed = estimate_sample_size(0.50, 0.05)
-print(f"Needed per group for +5% lift from 0.50: {needed}")
+lift = 0.05
+needed = estimate_sample_size(0.50, lift)
+pct = int(round(lift * 100))
+print(f"Needed per group for +{pct}% lift from 0.50: {needed}")

@@ -2,8 +2,8 @@
 # and a human approval pause.
 # The examples use a pretend provider whose answers are written
 # in advance, through the fake_llm file. For real code, delete
-# the fake_llm imports and FakeServer setup, then use
-# client = OpenAI() with OPENAI_API_KEY set.
+# the fake_llm imports, FakeServer setup and server.requests line,
+# then use client = OpenAI() with OPENAI_API_KEY set.
 import json
 import sqlite3
 from pathlib import Path

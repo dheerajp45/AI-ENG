@@ -107,9 +107,9 @@ Multi-hop search and agentic RAG still struggle with **global summary** question
 - **Relationships** between them (`Project Atlas --depends_on--> AuthService`).
 - **Community summaries**—short LLM-written summaries of tightly connected groups of entities.
 
-This graph unlocks two distinct search modes:
+This graph unlocks two main search modes:
 
-- **Local search** starts from the entities named in the question, walks along their neighbouring edges in the graph, and gathers those connected facts plus the original text chunks. It beats pure vector search when you must connect dots across 3 or 4 documents.
+- **Local search** starts from the entities named in the question, walks along their neighbouring edges in the graph, and gathers those connected facts plus the original text chunks. It can beat pure vector search when you must connect dots across 3 or 4 documents.
 - **Global search** skips chunk-level vector search completely. Instead, it maps the question across the pre-built **community summaries** and combines the partial answers into a corpus-wide overview.
 
 ### LightRAG: a lighter graph option
@@ -166,7 +166,7 @@ Every advanced pattern trades simplicity, speed, and money for better answers on
 
 <Mistake>
 
-Do not pick an architecture because it sounds impressive. GraphRAG on a 20-page FAQ adds days of engineering and a much larger indexing bill for zero improvement over hybrid search.
+Do not pick an architecture because it sounds impressive. GraphRAG on a 20-page FAQ adds days of engineering and a much larger indexing bill, for little or no gain over hybrid search.
 
 </Mistake>
 
@@ -181,7 +181,7 @@ Use an <Term>Eval</Term> set of 20 to 50 real failing questions before you build
 
 ## See it in code
 
-The three examples below run locally with no API key. Embedding and similarity search are real, using `all-MiniLM-L6-v2` and `numpy` (the first run downloads the ~90 MB embedding model once, then runs offline). For the LLM calls, the scripts use a pretend provider (`fake_llm.py`) whose answers are written in advance; in real code, replace the `FakeServer` lines with `client = OpenAI()` (with `OPENAI_API_KEY` set).
+The three examples below run locally with no API key. Embedding and similarity search are real, using `all-MiniLM-L6-v2` and `numpy` (the first run downloads the ~90 MB embedding model once, then runs offline). For the LLM calls, the scripts use a pretend provider (`fake_llm.py`) whose answers are written in advance; in real code, remove the `fake_llm` import and the `FakeServer(...)` lines, and write `client = OpenAI()` (with `from openai import OpenAI` and `OPENAI_API_KEY` set).
 
 ### 1. Contextual retrieval (recall gain)
 
@@ -189,7 +189,7 @@ This script takes four short chunks that lost their document headers, asks the m
 
 <Code file="coreai/arag_contextual" />
 
-Plain `recall@1` is `0.667`: the top chunk was right for 2 of the 3 test questions, because `c0` never mentions *"Orion Cloud"* or *"2026"*. Adding the short context prefix lifts `recall@1` to `1.0`.
+Plain `recall@1` is `0.667`: the top chunk was right for 2 of the 3 test questions, because `c0` never mentions *"Orion Cloud"* or *"2026"*. Adding the short context prefix lifts `recall@1` to `1.0`. A real model also needs the whole document in the prompt. This script sends only the chunk, and the pretend replies supply the missing names.
 
 ### 2. Query decomposition and multi-hop retrieval
 
@@ -201,15 +201,15 @@ The decomposed plan is only printed (`{x}` is a placeholder showing where the Ho
 
 ### 3. Tiny knowledge graph: local vs global search
 
-This example stores entities and relationships in a plain Python dictionary (`GRAPH`) and compares it with `top-2` vector search on a 3-hop relational question and a corpus-wide summary question.
+This example stores entities and relationships in a plain Python dictionary (`GRAPH`). It uses the graph for a 3-hop relational question and a corpus-wide summary question, and also runs `top-2` vector search on the first one.
 
 <Code file="coreai/arag_graph" />
 
-Here, `top-2` vector search runs only on the 3-hop local question: it returns `n0` and `n2`, skipping `n1` (`AuthService uses TokenDB`), so the link between Atlas and TokenDB is broken. Walking the graph recovers the full 3-hop chain, while the global summary question skips vector search and counts incoming edges (`in_degree`) across `GRAPH`.
+Here, `top-2` vector search runs only on the 3-hop local question: it returns `n0` and `n2`, skipping `n1` (`AuthService uses TokenDB`), so the link between Atlas and TokenDB is broken. Walking the graph recovers the full 3-hop chain, while the global summary question skips vector search and counts incoming edges (`in_degree`) across `GRAPH`. That count is a very simple stand-in for GraphRAG's community summaries.
 
 ## Common mistakes
 
-- **"Jumping straight to GraphRAG or Agentic RAG."** Always test hybrid search, re-ranking, and contextual retrieval first—they solve most retrieval misses at a fraction of the complexity.
+- **"Jumping straight to GraphRAG or Agentic RAG."** Always test hybrid search, re-ranking, and contextual retrieval first—they often fix retrieval misses at a fraction of the complexity.
 - **"Adding context to embeddings but forgetting BM25."** Contextual retrieval works best when the prepended summary is indexed by both your vector store and your keyword (BM25) index.
 - **"Letting an agentic RAG loop run without a step cap."** Without a `max_steps` limit, an agent can burn tokens searching in circles when an answer is missing.
 - **"Using global graph search for simple fact lookups."** Global search summarizes communities across the whole corpus, which is slow and noisy for a single-entity question.
@@ -220,7 +220,7 @@ Here, `top-2` vector search runs only on the 3-hop local question: it returns `n
 This takes about 15 minutes.
 
 1. Create a new folder, copy `fake_llm.py` and `arag_contextual.py` into it, and install the packages you need:
-   `python -m pip install openai numpy sentence-transformers`
+   `python -m pip install openai httpx numpy sentence-transformers`
 2. Run `python arag_contextual.py` and check that plain `recall@1` is `0.667` and contextual `recall@1` is `1.0`.
 3. Add a fifth chunk `("c4", "The daily meal cap is $45.")` to `CHUNKS`, add a matching `text_reply("2026 Berlin travel policy.")` to `server`, and add a fourth test question `("What is the Berlin travel meal cap?", "c4")` to `TESTS`.
 4. Run `python arag_contextual.py` again and compare plain vs contextual `recall@1`.

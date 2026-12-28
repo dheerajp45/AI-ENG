@@ -68,8 +68,8 @@ When you build, Docker first sends your project folder to the builder. That fold
 
 ```text
 .venv
-__pycache__/
-*.pyc
+**/__pycache__
+**/*.pyc
 .pytest_cache
 .git
 .env
@@ -77,7 +77,7 @@ __pycache__/
 
 ## Running a container with docker run
 
-You build the image with one command, and start a container with another. The command `docker build` makes the image from the Dockerfile. The `-t` flag gives it a name, and the final dot says the Dockerfile is in the current folder.
+You build the image with one command, and start a container with another. The command `docker build` makes the image from the Dockerfile. The `-t` flag gives it a name, and the final dot is the build context: the current folder, where Docker also looks for the Dockerfile.
 
 **Terminal commands (not run here):**
 
@@ -139,7 +139,7 @@ volumes:
 
 Notice the service name `db` in the `DATABASE_URL`. Inside the Compose network, each service is reached by its name. So the app connects to `db`, not to `localhost`. This is a common surprise. `localhost` always means "this container itself".
 
-The `depends_on` block with `condition: service_healthy` tells Compose to wait until the database says it is ready. Postgres takes a few seconds to start. The `healthcheck` on the database runs `pg_isready`, a small Postgres tool, every few seconds. The official Compose guide describes this condition as waiting for a dependency to be "healthy". The image tags such as `17` and `7` are examples. Check the official image page for the current version before you use one.
+The `depends_on` block with `condition: service_healthy` tells Compose to wait until the database says it is ready. Postgres takes a few seconds to start. The `healthcheck` on the database runs `pg_isready`, a small Postgres tool, every few seconds. The official Compose guide describes this condition as waiting for a dependency to be "healthy". The image tags such as `17` and `7` are examples. Check the official image page for the current version before you use one. Do not just change the number: from Postgres 18, the image keeps its data in a different folder, so the volume line must be `db_data:/var/lib/postgresql`.
 
 The `${DB_PASSWORD:?set DB_PASSWORD}` form means: read the value from your shell or a `.env` file, and stop with an error message if it is missing. The Compose interpolation reference documents this form. It stops you from starting the app with a blank password by accident.
 
@@ -160,7 +160,7 @@ A **secret** is a setting that must stay private, such as a database password or
 
 <Term of="CI/CD">CI/CD</Term> means automation that runs on every change. **CI** (continuous integration) runs your tests each time someone pushes code. **CD** (continuous delivery or deployment) sends the tested code to the server. Without this, someone has to remember to run the tests, and sometimes they forget.
 
-GitHub Actions is the CI system built into GitHub. You describe the work in a YAML file stored in the `.github/workflows` folder of your repository. The GitHub guide explains the parts. A **workflow** is the whole process. A **job** is a group of steps. A **step** is one command. A **runner** is the computer that runs the job.
+GitHub Actions is the CI system built into GitHub. You describe the work in a YAML file stored in the `.github/workflows` folder of your repository. The GitHub guide explains the parts. A **workflow** is the whole process. A **job** is a group of steps. A **step** is one command or one ready-made action. A **runner** is the computer that runs the job.
 
 The workflow below runs your pytest tests on every push and pull request. It then deploys only when code is merged into `main`. The `needs: test` line means the deploy job starts only if the tests pass. The deploy step sends a request to a deploy hook URL, which many cloud hosts provide. That URL is a secret.
 
@@ -238,7 +238,7 @@ Docker Compose uses the same idea on the database service, as you saw above.
 
 ## Zero-downtime deploys and rollbacks
 
-A **deploy** is the act of replacing the running version with a new one. The simple way stops the old version, then starts the new one. Users see errors during the gap. A **zero-downtime deploy** starts the new copies first, waits until their health checks pass, moves traffic over, and only then stops the old copies. Most cloud hosts do this for you when you run more than one copy.
+A **deploy** is the act of replacing the running version with a new one. The simple way stops the old version, then starts the new one. Users see errors during the gap. A **zero-downtime deploy** starts the new copies first, waits until their health checks pass, moves traffic over, and only then stops the old copies. Many cloud hosts can do this for you.
 
 A **rollback** means going back to the last working version. Because every version is a named image, a rollback is just starting the previous image again. This is why you tag images with a version number, and why you never overwrite an image that is already running. If a new deploy breaks something, you roll back in minutes and fix the code later.
 

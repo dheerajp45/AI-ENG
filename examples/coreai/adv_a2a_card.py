@@ -22,6 +22,7 @@ class AgentSkill(BaseModel):
     id: str
     name: str
     description: str
+    tags: list[str]
 
 
 class AgentCard(BaseModel):
@@ -30,18 +31,19 @@ class AgentCard(BaseModel):
     version: str
     supportedInterfaces: list[AgentInterface]
     capabilities: AgentCapabilities
+    defaultInputModes: list[str]
+    defaultOutputModes: list[str]
     skills: list[AgentSkill]
 
 
 # 2. JSON-RPC 2.0 SendMessage request and Task models
 class TextPart(BaseModel):
-    kind: Literal["text"] = "text"
     text: str
 
 
 class A2AMessage(BaseModel):
     messageId: str
-    role: Literal["user", "agent"]
+    role: Literal["ROLE_USER", "ROLE_AGENT"]
     parts: list[TextPart]
 
 
@@ -65,11 +67,17 @@ class TaskStatus(BaseModel):
     ]
 
 
+class Artifact(BaseModel):
+    artifactId: str
+    name: str
+    parts: list[dict]
+
+
 class A2ATask(BaseModel):
     id: str
     contextId: str
     status: TaskStatus
-    artifacts: list[dict] = []
+    artifacts: list[Artifact] = []
 
 
 # Build an Agent Card (served at /.well-known/agent-card.json).
@@ -84,11 +92,14 @@ card = AgentCard(
         )
     ],
     capabilities=AgentCapabilities(streaming=False),
+    defaultInputModes=["text/plain"],
+    defaultOutputModes=["application/json"],
     skills=[
         AgentSkill(
             id="check-invoice",
             name="Check invoice",
             description="Verifies totals and line items.",
+            tags=["invoices"],
         )
     ],
 )
@@ -101,7 +112,7 @@ req = JsonRpcSendRequest(
     params=SendMessageParams(
         message=A2AMessage(
             messageId="msg-001",
-            role="user",
+            role="ROLE_USER",
             parts=[TextPart(text="Check invoice #88 vs PO #12.")],
         )
     ),
@@ -115,7 +126,13 @@ task = A2ATask(
     id="task-501",
     contextId="ctx-900",
     status=TaskStatus(state="TASK_STATE_COMPLETED"),
-    artifacts=[{"name": "result.json", "match": True}],
+    artifacts=[
+        Artifact(
+            artifactId="art-1",
+            name="result.json",
+            parts=[{"data": {"match": True}}],
+        )
+    ],
 )
 print("\nTask result:", task.model_dump_json())
 

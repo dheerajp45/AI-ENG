@@ -45,10 +45,10 @@
       "usedFor": "Starting a server from a client with StdioServerParameters, listing tools, and calling one."
     },
     {
-      "title": "Transports (specification 2025-11-25)",
+      "title": "Transports (specification 2026-07-28)",
       "by": "Model Context Protocol project",
-      "year": "2025",
-      "url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports",
+      "year": "2026",
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports",
       "usedFor": "How stdio and Streamable HTTP work, the stdout rule, and Origin checks."
     },
     {

@@ -72,7 +72,7 @@ Interviewers love follow-up questions like *"Great, it works—now it's too slow
 ### Quality levers
 
 - **Better retrieval:** Many wrong RAG answers come from retrieval misses. Fix chunking, use hybrid search (BM25 + vectors), and add a re-ranker before blaming the model.
-- **Better prompting:** Add explicit *"I don't know"* rules, use structured outputs, and place instructions before long retrieved documents.
+- **Better prompting:** Add explicit *"I don't know"* rules, use structured outputs, and put long retrieved documents above the question.
 - **Evals and guardrails:** Measure every change against your eval set, and add output guardrails (schema checks, citations, PII redaction) before replying. See [Metrics and optimisation](/modules/metrics-eval/t-metrics-opt) and [Guardrails](/modules/core-ai/t-guardrails).
 
 ## The AI system-design round

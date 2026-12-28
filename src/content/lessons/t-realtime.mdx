@@ -2,9 +2,9 @@
 
 Imagine you ask a chatbot to write a long summary. With a normal web request, the server waits until the model finishes the whole answer, then sends it all at once. You stare at a blank screen for eight seconds, wondering if the app froze.
 
-AI products feel fast when words appear as soon as the model creates them. Engineers measure this wait as <Term of="Time to first token (TTFT)">time to first token</Term>: how long it takes for the very first piece of the answer to reach the user. Streaming cuts that wait from eight seconds down to a fraction of a second.
+AI products feel fast when words appear as soon as the model creates them. Engineers measure this wait as <Term of="Time to first token (TTFT)">time to first token</Term>: how long it takes for the very first piece of the answer to reach the user. Streaming can cut that wait from eight seconds to about a second or less.
 
-Plain HTTP request-and-response cannot do this easily. In a normal request, the client asks once, the server sends one complete reply, and the connection closes. Live features—streaming AI answers, live progress bars, multi-user chat, and voice assistants—need the server to push data on its own, or keep a two-way line open. This lesson teaches the three ways to do that: polling, Server-Sent Events (SSE), and WebSockets.
+Plain HTTP request-and-response cannot do this easily. In a normal request, the client asks once, the server sends one complete reply, and that exchange is over. Live features—streaming AI answers, live progress bars, multi-user chat, and voice assistants—need the server to push data on its own, or keep a two-way line open. This lesson teaches the three ways to do that: polling, Server-Sent Events (SSE), and WebSockets.
 
 ## Polling and long polling
 
@@ -61,7 +61,7 @@ Browsers include a built-in `EventSource` tool for reading SSE. If the user's Wi
 
 <Note>
 
-SSE works over standard HTTP. That means it passes easily through company firewalls, load balancers, and HTTP/2 connections without special setup. One thing to watch: some proxies (servers that sit between the user and your app, such as nginx) hold back the reply until it is complete, which ruins streaming. Turn off buffering for stream routes, for example with the `X-Accel-Buffering: no` header on nginx.
+SSE works over standard HTTP. That means it usually passes through company firewalls, load balancers, and HTTP/2 connections without special setup. One thing to watch: some proxies (servers that sit between the user and your app, such as nginx) hold back the reply until it is complete, which ruins streaming. Turn off buffering for stream routes, for example with the `X-Accel-Buffering: no` header on nginx.
 
 </Note>
 
@@ -71,7 +71,7 @@ Sometimes one-way listening is not enough. A <Term>WebSocket</Term> is a persist
 
 Think of a phone call. Both people can speak and listen at the exact same moment, and the line stays open until someone hangs up.
 
-A WebSocket starts as a normal HTTP request with an `Upgrade: websocket` header. If the server agrees, they switch protocols from `http://` to `ws://` (or `https://` to `wss://` for encrypted connections). From that moment on, small frames of text or binary data—such as raw audio—flow in both directions with very little overhead.
+A WebSocket starts as a normal HTTP request with an `Upgrade: websocket` header. If the server agrees, the connection switches from HTTP to the WebSocket protocol. WebSocket addresses start with `ws://` (or `wss://` for encrypted connections). From that moment on, small frames of text or binary data—such as raw audio—flow in both directions with very little overhead.
 
 Unlike SSE, the browser's `WebSocket` API does **not** reconnect automatically when a line drops. Your client code must detect the close event and open a new connection itself.
 
@@ -83,6 +83,8 @@ Suppose you are building a voice assistant. The user speaks into a microphone wh
 - **Polling is far too slow**, because <Term of="Latency">latency</Term> (delay) between turns makes a conversation feel broken.
 
 Live multi-user chat and collaborative whiteboards have the same need: users type, draw, and receive updates from everyone else at the same moment. WebSockets give you that two-way, low-latency pipe.
+
+For voice, there is also WebRTC, a technology built for live audio and video. For example, OpenAI recommends WebRTC rather than WebSockets when a web browser or phone app connects to its Realtime models.
 
 ## Choosing between SSE and WebSockets
 
@@ -104,7 +106,7 @@ For a ChatGPT-style text chat, the user sends one prompt with a normal `POST` re
 
 ## Building an SSE endpoint in FastAPI
 
-In <Term>FastAPI</Term>, the most direct way to stream text or progress is `StreamingResponse` from `fastapi.responses`. You pass it an `async def` generator function that uses `yield` to emit each chunk, and set `media_type="text/event-stream"`.
+In <Term>FastAPI</Term>, a simple way to stream text or progress is `StreamingResponse` from `fastapi.responses`. You pass it an `async def` generator function that uses `yield` to emit each chunk, and set `media_type="text/event-stream"`.
 
 Because your generator is `async`, it can `await` chunks (`await` means "pause here until this result is ready, and let other work run meanwhile") from an AI model or database without blocking other users on the event loop. The event loop is the part of Python's `asyncio` that switches between tasks whenever one of them is waiting. Remember: never call blocking code like `time.sleep()` inside an `async` generator, or you will freeze the whole server.
 
@@ -142,7 +144,7 @@ In the test at the bottom of the file, `client.websocket_connect("/ws")` opens t
 
 ### Managing many connections
 
-An echo server only talks to one client at a time. A chat room or live dashboard needs to **broadcast** messages from one user to everyone else who is connected.
+An echo server only replies to the client that sent the message. A chat room or live dashboard needs to **broadcast** messages from one user to everyone else who is connected.
 
 To do that, you build a small `ConnectionManager` class that holds a list of `active` WebSocket objects:
 
@@ -160,7 +162,7 @@ Look at the output. Both Ada and Bob receive `"ada: hi everyone"`. When Bob's `w
 
 ## Scaling realtime connections
 
-Normal HTTP APIs are stateless: any server copy can handle any request, because nothing stays open between requests. WebSockets (and long-lived SSE streams) are **stateful**, meaning the server must remember each open connection. Each open socket lives in the memory of the exact server process that accepted it.
+Normal HTTP APIs are usually built to be stateless: any server copy can handle any request, because no copy has to remember you between requests. WebSockets (and long-lived SSE streams) are **stateful**, meaning the server must remember each open connection. Each open socket lives in the memory of the exact server process that accepted it.
 
 This creates a puzzle when you use <Term of="Horizontal scaling">horizontal scaling</Term> (running several copies of your server behind a load balancer). Suppose User Ada is connected to Server 1, and User Bob is connected to Server 2. If Ada sends a chat message, Server 1's `ConnectionManager` only knows about Ada—it does not hold Bob's socket.
 
@@ -174,7 +176,7 @@ This creates a puzzle when you use <Term of="Horizontal scaling">horizontal scal
   caption="A pub/sub backplane lets multiple server copies share realtime messages."
 />
 
-There are two standard ways to handle this:
+Two tools often come up here, but only the second one solves this problem:
 
 - **Sticky routing (sticky sessions).** The load balancer remembers which server a client belongs to and sends all requests for that user to the same server. This helps with the initial handshake, and keeps one user's connections together, but it still does not let Server 1 reach Bob on Server 2.
 - **A pub/sub backplane (such as Redis).** Pub/sub means publish and subscribe: one program publishes a message to a named channel, and every program subscribed to that channel gets a copy. A backplane is a shared channel that links all your servers. Redis is a fast in-memory data store that offers pub/sub. Every server copy connects to a shared message broker like Redis Pub/Sub. When Server 1 receives a message for a room, it publishes it to Redis. Every server subscribed to that room receives it and pushes it to its local sockets.
@@ -196,7 +198,7 @@ Keeping `active` connections only in a Python list works on one server. The mome
 
 ## See it in code
 
-The three example files in `examples/backend/` show every pattern from this lesson, tested with `TestClient` so they run without starting a server:
+The three example files in `examples/backend/` show the SSE and WebSocket patterns from this lesson, tested with `TestClient` so they run without starting a server:
 
 1. `realtime_sse_stream.py` streams a fixed list of words as `data:` events using `StreamingResponse` and reads them with `client.stream`.
 2. `realtime_websocket_echo.py` accepts a WebSocket, echoes messages in a `while True` loop, and handles `WebSocketDisconnect` cleanly.
@@ -214,7 +216,7 @@ Run any file directly with Python to see the exact output printed in its `.txt` 
 
 ## Try it yourself
 
-This takes about 15 minutes. Use `realtime_sse_stream.py` and `realtime_connection_manager.py` as your starting points.
+This takes about 15 minutes. First run `python -m pip install fastapi httpx uvicorn` (the `TestClient` demos only need `fastapi` and `httpx`). Use `realtime_sse_stream.py` and `realtime_connection_manager.py` as your starting points.
 
 1. Open `realtime_sse_stream.py` and change `token_generator` so it streams progress updates from `0%` to `100%` in steps of `25%` (for example, `data: 25%\n\n`). Run it and check the printed lines.
 2. Add an `event: progress\n` line before `data:` for the percentage events, and `event: done\n` before `data: [DONE]\n\n`. Run it again and see how `iter_lines()` prints both `event:` and `data:` lines.

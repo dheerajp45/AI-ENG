@@ -61,7 +61,7 @@ Here are the four licence families you will meet most often:
 - **Apache 2.0**: permissive and business-friendly. You may use, modify, and sell products built with the model, and contributors grant you patent rights for their work. You must keep the copyright notice and licence text.
 - **MIT**: also permissive and very short. You may use, modify, and sell products built with it, as long as you include the original copyright and permission notice.
 - **Llama Community License** (used by Meta's Llama models): free for most commercial products and research, but includes a scale rule—if your company's products had more than 700 million monthly active users in the calendar month before the model's release, you must request a separate licence from Meta—plus an Acceptable Use Policy.
-- **Gemma Terms of Use** (used by Google's Gemma models): permits commercial use and redistribution, but requires including a `"Notice"` file and binding downstream users to Google's Prohibited Use Policy (which bans illegal, harmful, or unlicensed medical/legal practice).
+- **Gemma Terms of Use** (used by Google's Gemma 3 and earlier models; Gemma 4 is released under Apache 2.0 instead): permits commercial use and redistribution, but requires including a `"Notice"` file and binding downstream users to Google's Prohibited Use Policy (which bans illegal, harmful, or unlicensed medical/legal practice).
 
 <Mistake>
 
@@ -146,7 +146,7 @@ llama-cli -hf ggml-org/Qwen3.5-0.8B-GGUF
 llama-server -m my-model.gguf -c 16384 -ngl all
 ```
 
-Think of `llama.cpp` as the C/C++ engine underneath many local tools—including many models in Ollama, alongside Ollama's own engine for newer models. Ollama wraps that runtime with automatic downloads, a model registry, and a background service.
+Think of `llama.cpp` as the C/C++ engine underneath many local tools—including Ollama, which uses it to run GGUF models (on Apple Silicon, Ollama also has its own MLX engine). Ollama wraps that runtime with automatic downloads, a model registry, and a background service.
 
 ## The transformers library basics
 

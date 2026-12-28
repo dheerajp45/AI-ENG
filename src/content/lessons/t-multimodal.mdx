@@ -16,7 +16,7 @@ A model works with numbers, not with light. So a picture must be turned into byt
 | **Data URL** | The whole picture, written as text, starting with `data:image/png;base64,` | Pictures on your own computer or phone | The text is about a third bigger than the file, so the request grows. |
 | **File ID** | An ID from the Files API, after you upload the picture once with the purpose set to "vision" | A picture you send many times | You must upload and manage the file. |
 
-A data URL uses <Term of="Token">tokens</Term> like any other text, so big pictures make big requests. "Base64" is a way to write bytes using only letters, digits and a few signs. Your code does this step; the model never sees base64 as a picture. It sees the picture after the provider decodes it.
+A data URL makes the request itself large. But the provider does not charge that text as ordinary <Term of="Token">tokens</Term>. It decodes the picture and counts image tokens from its size, as explained below. "Base64" is a way to write bytes using only letters, digits and a few signs. Your code does this step; the model never sees base64 as a picture. It sees the picture after the provider decodes it.
 
 Other providers use similar ideas, but the names and limits differ. Always read the vision page of the provider you use.
 
@@ -36,7 +36,7 @@ The `detail` setting tells the model how sharply to look at the picture. OpenAI'
 - **low**: a coarse view, for a quick overall idea.
 - **high**: the standard level, for reading normal text.
 - **original**: the full picture, for large or very dense images. Only some models support it.
-- **auto**: the default. The model chooses.
+- **auto**: the default. The model's own default sizing is used.
 
 Detail is not a simple dial from cheap to expensive. The guide says that `low` does not always use fewer tokens than `high`. For some models it can use more. So test both levels on your own pictures, and compare the token counts the API reports back.
 
@@ -143,14 +143,18 @@ response = client.responses.create(
 
 ## Video and audio: other kinds of input
 
-**Video.** A video is many pictures in order, with sound and time. Google's Gemini API accepts video as an uploaded file, as inline data, through Cloud Storage registration, or as a YouTube URL. At the default low resolution, Gemini reads about 100 tokens per second of video. At high resolution, it reads about 300 tokens per second. Models with a 1M-token context window can process up to 3 hours at low resolution, or up to 1 hour at high resolution. So a 10-minute video costs about 60,000 tokens at low resolution, and about 180,000 at high, before you ask anything. To ask about an exact moment, Google says to use the `MM:SS` format, such as `01:15`. OpenAI's video guide covers making video, not reading it. It says: "The Sora 2 models and Videos API were shut down on September 24, 2026 and are no longer available."
+**Video.** A video is many pictures in order, with sound and time. Google's Gemini API accepts video as an uploaded file, as inline data, through Cloud Storage registration, or as a YouTube URL. At the default low resolution, Gemini reads about 100 tokens per second of video. At high resolution, it reads about 300 tokens per second. Models with a 1M-token context window can process up to 3 hours at low resolution, or up to 1 hour at high resolution. So a 10-minute video costs about 60,000 tokens at low resolution, and about 180,000 at high, before you ask anything. To ask about an exact moment, Google says to use the `MM:SS` format, such as `01:15`. OpenAI can read video too: its video understanding guide lets a model inspect an uploaded video with a `video_read` tool, and lists only GPT-6.3 Astra for this. Making video is a different matter. OpenAI's video generation guide says: "The Sora 2 models and Videos API were shut down on September 24, 2026 and are no longer available."
 
 (not run here) Checked against Google's video understanding guide. Set `VIDEO_MODEL` to a model name from Google's models page:
 
 ```python
+import time
 from google import genai
 client = genai.Client()
 video = client.files.upload(file="clip.mp4")
+while not video.state or video.state.name != "ACTIVE":
+    time.sleep(5)  # wait until Google has processed the file
+    video = client.files.get(name=video.name)
 part = {"type": "video", "uri": video.uri, "mime_type": video.mime_type}
 text = {"type": "text", "text": "At what time (MM:SS)?"}
 interaction = client.interactions.create(model=VIDEO_MODEL, input=[part, text])
@@ -160,7 +164,7 @@ interaction = client.interactions.create(model=VIDEO_MODEL, input=[part, text])
 
 ## See it in code
 
-The examples use a pretend provider called `FakeServer`. Its answers are written in advance, so the output is always the same, and you need no key and no internet. The real SDK code is in comments. In real code you change only the client line to `client = OpenAI()` and set `OPENAI_API_KEY` in your environment. The SDK sends the same kind of request either way.
+The examples use a pretend provider called `FakeServer`. Its answers are written in advance, so the output is always the same, and you need no key and no internet. The calls go through the real OpenAI SDK. In real code, you create the client with `client = OpenAI()`, set `OPENAI_API_KEY` in your environment, and delete the pretend parts: the `fake_llm` import, the `FakeServer(...)` lines and the lines that read `server.requests`. The SDK sends the same kind of request either way.
 
 ### 1. Send a picture and a question
 
@@ -184,7 +188,7 @@ The third file does no model call. It is only arithmetic, so it runs anywhere.
 
 <Code file="coreai/vision_cost" note="Only arithmetic. No model is called." />
 
-The first table row, a 1024 by 1024 picture, gives 1,229 tokens with multiplier 1.2. That matches the guide's own example for GPT-6 Astra. In this example, we set a budget of 2,500 patches. Real budgets depend on the model and the detail level, so check the guide. The 4000 by 3000 picture has 11,750 patches, which is over our budget, so the code shrinks it first, to 2,451 patches and 2,942 tokens. The Claude line uses the 28 by 28 rule. The price is a labelled example, so change it to the number on your provider's pricing page.
+The first table row, a 1024 by 1024 picture, gives 1,229 tokens with multiplier 1.2. That matches the guide's own example for GPT-6 Astra. In this example, we set a budget of 2,500 patches. Real budgets depend on the model and the detail level, so check the guide. The 4000 by 3000 picture has 11,750 patches, which is over our budget, so the code shrinks it first, to 2,451 patches and 2,942 tokens. The Claude lines use the 28 by 28 rule, but they do not apply Claude's downscaling. Standard-tier Claude models first shrink a picture to at most 1,568 visual tokens, so the 3,136 result for 1568 by 1568 holds only for high-resolution models (Claude 4.7 and later). The price is a labelled example, so change it to the number on your provider's pricing page.
 
 ## Common mistakes
 
@@ -199,7 +203,7 @@ The first table row, a 1024 by 1024 picture, gives 1,229 tokens with multiplier 
 
 This takes about 15 minutes. You need Python 3.10 or newer, and a terminal.
 
-1. Make a new folder called `vision_lab`. Copy `fake_llm.py`, `vision_invoice.py` and `vision_cost.py` into it. Then run `python -m pip install openai pydantic`.
+1. Make a new folder called `vision_lab`. Copy `fake_llm.py`, `vision_invoice.py` and `vision_cost.py` into it. Then run `python -m pip install openai httpx pydantic`.
 2. Run `python vision_invoice.py`. Write down which checks pass and which fail in each run.
 3. Open `vision_invoice.py` and find `bad_json`. Change the total to `24.2` and the date to `"2026-12-03"`. Leave the invoice number wrong. Save, run again, and write down which flags remain.
 4. In `check_invoice`, add a sixth check: if `invoice.items` is empty, add the problem `"no line items"`. Run the file again to make sure the first run still passes.

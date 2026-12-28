@@ -113,6 +113,9 @@ const first = await client.responses.create({
 const followUp = [...messages];
 const results = [];
 for (const item of first.output) {
+  if (item.type === "reasoning") {
+    followUp.push(item); // reasoning models need it back
+  }
   if (item.type !== "function_call") {
     continue;
   }

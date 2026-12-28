@@ -2,14 +2,14 @@ Security audit for: rushed_prototype
 ----------------------------------------------------------
 [FAIL] LLM01 Prompt Injection                   (dual_llm_or_isolation)
 [FAIL] LLM02 Sensitive Info Disclosure          (no_secrets_in_ctx)
-[PASS] LLM03 Supply Chain                       (pinned_dependencies)
-[FAIL] LLM04 Data and Model Poisoning           (trusted_rag_sources)
-[FAIL] LLM05 Improper Output Handling           (output_filter_active)
-[FAIL] LLM06 Excessive Agency                   (human_gate_writes)
-[PASS] LLM07 System Prompt Leakage              (no_secrets_in_prompt)
-[FAIL] LLM08 Vector & Embedding Weaknesses      (tenant_acl_filter)
-[FAIL] LLM09 Misinformation                     (grounding_and_evals)
-[FAIL] LLM10 Unbounded Consumption              (max_tokens_and_quotas)
+[FAIL] LLM03 Excessive Agency                   (human_gate_writes)
+[PASS] LLM04 Supply Chain                       (pinned_dependencies)
+[FAIL] LLM05 Data and Model Poisoning           (trusted_rag_sources)
+[FAIL] LLM06 Unbounded Consumption              (max_tokens_and_quotas)
+[FAIL] LLM07 Misinformation                     (grounding_and_evals)
+[PASS] LLM08 Hidden Context Exposure            (no_secrets_in_prompt)
+[FAIL] LLM09 Vector & Embedding Weaknesses      (tenant_acl_filter)
+[FAIL] LLM10 Improper Output Handling           (output_filter_active)
 ----------------------------------------------------------
 Score: 2/10 controls active
 
@@ -17,14 +17,14 @@ Security audit for: hardened_email_assistant
 ----------------------------------------------------------
 [PASS] LLM01 Prompt Injection                   (dual_llm_or_isolation)
 [PASS] LLM02 Sensitive Info Disclosure          (no_secrets_in_ctx)
-[PASS] LLM03 Supply Chain                       (pinned_dependencies)
-[PASS] LLM04 Data and Model Poisoning           (trusted_rag_sources)
-[PASS] LLM05 Improper Output Handling           (output_filter_active)
-[PASS] LLM06 Excessive Agency                   (human_gate_writes)
-[PASS] LLM07 System Prompt Leakage              (no_secrets_in_prompt)
-[PASS] LLM08 Vector & Embedding Weaknesses      (tenant_acl_filter)
-[PASS] LLM09 Misinformation                     (grounding_and_evals)
-[PASS] LLM10 Unbounded Consumption              (max_tokens_and_quotas)
+[PASS] LLM03 Excessive Agency                   (human_gate_writes)
+[PASS] LLM04 Supply Chain                       (pinned_dependencies)
+[PASS] LLM05 Data and Model Poisoning           (trusted_rag_sources)
+[PASS] LLM06 Unbounded Consumption              (max_tokens_and_quotas)
+[PASS] LLM07 Misinformation                     (grounding_and_evals)
+[PASS] LLM08 Hidden Context Exposure            (no_secrets_in_prompt)
+[PASS] LLM09 Vector & Embedding Weaknesses      (tenant_acl_filter)
+[PASS] LLM10 Improper Output Handling           (output_filter_active)
 ----------------------------------------------------------
 Score: 10/10 controls active
 

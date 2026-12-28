@@ -4,14 +4,14 @@ In [open models & Hugging Face](/modules/inference/t-open-models), you saw that 
 
 Now imagine your team wants to self-host an 8-billion-parameter (8B) model on a laptop with 16 GB of memory, or a 70B model on a single cloud GPU. You check the numbers and hit a wall:
 
-- An 8B model in normal 16-bit precision needs **16 GB** just for its weights, leaving zero room for the KV cache or your operating system.
+- An 8B model in normal 16-bit precision needs **16 GB** just for its weights, leaving almost no room for the KV cache or your operating system.
 - A 70B model in 16-bit precision needs **140 GB**, which will not fit on any single consumer GPU.
 
 **<Term>Quantization</Term>** is how AI engineers solve this problem. By storing each weight with fewer bits—usually 8-bit or 4-bit instead of 16-bit—you can shrink a model by half or three-quarters. Suddenly, an 8B model fits on a normal laptop, and a 70B model quantized to 4-bit (about 35 GB of weights) fits across two 24 GB GPUs.
 
 <Example>
 
-Suppose you have a 16 GB MacBook or a 12 GB graphics card. At 16-bit precision, an 8B model crashes with an out-of-memory error before it writes a single word. Quantized to 4-bit, its weights shrink to about 4 GB, leaving plenty of room for a long context window and fast replies.
+Suppose you have a 16 GB MacBook or a 12 GB graphics card. At 16-bit precision, the weights of an 8B model alone are 16 GB, so it typically either fails with an out-of-memory error or runs very slowly. Quantized to 4-bit, its weights shrink to about 4 GB, leaving plenty of room for a long context window and fast replies.
 
 </Example>
 
@@ -69,7 +69,7 @@ In practice, total memory is slightly higher than weights alone—often **15% to
 
 In [how LLM inference works](/modules/inference/t-inference-internals), you learned that the **decode** phase (generating tokens one by one) is **memory-bandwidth-bound**. The GPU spends most of its time hauling weights out of <Term>VRAM</Term> into the compute cores for every single token.
 
-If each weight is 4-bit instead of 16-bit, the chip moves **four times less data** per token. That directly increases your tokens per second, even on the exact same hardware.
+If each weight is 4-bit instead of 16-bit, the chip moves **four times less weight data** per token. That directly increases your tokens per second, even on the exact same hardware.
 
 ## Quantization formats: GGUF, AWQ, and GPTQ
 
@@ -107,7 +107,7 @@ When teams deploy models on cloud GPUs using serving engines like `vLLM` or Hugg
 - **GPTQ**: Quantizes a model layer by layer using a **calibration dataset** (a small sample of real text, such as `c4` or `wikitext2`, passed through the model so the quantizer can see how weights behave), adjusting the remaining weights in each layer to compensate for rounding errors. It supports 2, 3, 4, and 8 bits, and lets you either load pre-quantized checkpoints or quantize on the fly with `GPTQConfig`.
 
 ```python
-# pip install transformers torch accelerate
+# pip install transformers torch accelerate gptqmodel
 # Load a pre-quantized AWQ model on GPU (not run here)
 from transformers import AutoModelForCausalLM
 import torch
@@ -137,11 +137,11 @@ Quantization always trades three things against each other: **memory**, **speed*
 
 Here is one of the most useful rules of thumb in open-model engineering: **if you have a fixed memory budget, a larger model at 4-bit almost always beats a smaller model at 8-bit or 16-bit.**
 
-Researchers tested this across more than 35,000 experiments in a 2022 study on k-bit inference scaling laws. They found that 4-bit precision was usually the best size-versus-accuracy trade-off across their zero-shot tests (note that the study did not measure long reasoning tasks). For example, a 60B model at 4-bit uses roughly the same memory as a 30B model at 8-bit, yet the 60B 4-bit model scores consistently better. Doubling the number of parameters gives the model far more knowledge and reasoning power than keeping extra decimal places on a smaller model.
+Researchers tested this across more than 35,000 experiments in a 2022 study on k-bit inference scaling laws. They found that 4-bit precision was usually the best size-versus-accuracy trade-off across their zero-shot tests (note that the study did not measure long reasoning tasks). For example, a 60B model at 4-bit uses roughly the same memory as a 30B model at 8-bit, yet the 60B 4-bit model generally scores better. In those tests, having more parameters helped more than keeping extra precision on a smaller model.
 
 <Note>
 
-If you have 8 GB of VRAM, an **8B model at 4-bit** (~4.8 GB with headroom) will almost always outperform a **3B model at 16-bit** (~6 GB), even though both fit in the same card.
+If you have 8 GB of VRAM, an **8B model at 4-bit** (~4.8 GB with headroom) will almost always outperform a **3B model at 16-bit** (~7.2 GB with headroom), even though both fit in the same card.
 
 </Note>
 
@@ -162,7 +162,7 @@ In `llama.cpp`, engineers often check **perplexity** (how surprised the model is
 
 Instead, follow this four-step check before shipping a quantized model:
 
-1. Keep a fixed test set of 20 to 100 real examples from your app (just as you built in `/modules/metrics-eval/t-evals`).
+1. Keep a fixed test set of 20 to 100 real examples from your app (just as you built in [evals](/modules/metrics-eval/t-evals)).
 2. Run the **16-bit (or 8-bit) baseline** on that set and record your pass rate and latency.
 3. Run the **4-bit candidate** on the exact same set.
 4. Compare **quality score**, **memory used**, and **tokens per second**. Ship 4-bit only if it clears your quality bar.
@@ -199,7 +199,7 @@ First, let us quantize a real 64x128 weight matrix (8,192 weights) from 16-bit d
 
 <Code file="inference/quant_matrix" note="Every run uses a fixed seed (7) so the numbers match exactly." />
 
-Look at the trade-off in the output. At **8-bit**, memory drops from 16,384 bytes to 8,320 bytes (1.97x smaller), with an average error of `0.0022` and a largest error of `0.0063`. At **4-bit**, memory drops to 4,224 bytes (3.88x smaller), and the error jumps to `0.0389` on average (`0.116` at worst)—nearly 18 times larger than 8-bit.
+Look at the trade-off in the output. At **8-bit**, memory drops from 16,384 bytes to 8,320 bytes (1.97x smaller), with an average error of `0.0022` and a largest error of `0.0063`. At **4-bit**, estimated packed storage drops to 4,224 bytes (3.88x smaller; this demo keeps the unpacked integers in an `int8` array), and the error jumps to `0.0389` on average (`0.116` at worst)—nearly 18 times larger than 8-bit.
 
 Next, let us scale that math up to real model sizes—1B, 8B, and 70B parameters—to see what fits on a laptop or GPU, including a 20% headroom rule of thumb for the KV cache.
 
@@ -243,7 +243,7 @@ Try to answer each question before opening the answer.
 <Quiz>
 <Question q="You have one 16 GB GPU. Should you run a 3B model at 16-bit or an 8B model at 4-bit (Q4_K_M)?">
 
-Start by testing the **8B model at 4-bit**. Its weights take about 4 GB, leaving plenty of room for the KV cache, and a larger model at 4-bit almost always outperforms a smaller model at 16-bit. Still run your eval set on it to confirm quality meets your bar.
+Start by testing the **8B model at 4-bit**. Its weights take about 5 GB (`Q4_K_M` uses a bit more than 4 bits per weight), leaving plenty of room for the KV cache, and a larger model at 4-bit almost always outperforms a smaller model at 16-bit. Still run your eval set on it to confirm quality meets your bar.
 
 </Question>
 <Question q="What do the tags Q4_K_M and Q8_0 mean on a GGUF file?">

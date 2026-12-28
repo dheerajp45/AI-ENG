@@ -16,7 +16,7 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     # Reads from environment variables, or uses these defaults.
     app_name: str = "Mini AI Gateway"
-    # No default: the app refuses to start without a key.
+    # No default: Settings() fails if API_KEY is not set.
     api_key: str
     allowed_model: str = "mini"
 

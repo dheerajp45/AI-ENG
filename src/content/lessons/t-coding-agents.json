@@ -1,6 +1,6 @@
 {
   "lead": "How to work with coding agents: short instruction files, specs and checks, small verified steps, careful review, safe permissions, and what SWE-bench can and cannot tell you.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     {
       "title": "AGENTS.md",

@@ -209,6 +209,7 @@ A hand-rolled loop is often enough. It is one `while` loop, a few tools, a step 
 The examples use a pretend provider. Its answers are written in advance, so the output is fixed and needs no key and no internet. To make a real version, change these lines in each file:
 
 - Delete the `from fake_llm import (...)` block.
+- Add `from openai import OpenAI` at the top.
 - Delete the `FakeServer(...)` setup, including the scripted replies inside it, and the `tool_call_reply` and `text_reply` helpers.
 - Delete any line that reads `server.requests`. None of these three examples has one, but the file header says to check.
 - Replace `client = openai_client(server)` with `client = OpenAI()`.
@@ -241,7 +242,7 @@ The third example runs three specialists at the same time. It caps the number of
 
 About 15 minutes. You will change the supervisor example so it has a third specialist.
 
-1. Make a new folder. Copy `fake_llm.py` and `magent_supervisor.py` into it. Open a terminal in that folder and run `python -m pip install openai`.
+1. Make a new folder. Copy `fake_llm.py` and `magent_supervisor.py` into it. Open a terminal in that folder and run `python -m pip install openai httpx`.
 2. Run `python magent_supervisor.py` once. Save the output so you can compare it later.
 3. Add a third specialist called `ask_delivery`. Give it a short prompt and a short answer for a late parcel. Add it to the list of supervisor tools, and to the `SPECIALISTS` dictionary.
 4. In the `FakeServer` list, make the first reply ask for all three specialists. Then add one reply for the new specialist, placed after the two existing specialist replies and before the final reply. The replies are used in order, so the list order matters.

@@ -10,7 +10,7 @@ import httpx
 import openai
 
 # anthropic is imported only inside anthropic_client(), so the
-# OpenAI examples need just: pip install openai
+# OpenAI examples need: pip install openai httpx
 
 # Not a real key. The SDK wants some text here, and the fake
 # server never checks it. Real keys come from env variables.

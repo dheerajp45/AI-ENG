@@ -39,9 +39,11 @@ If you see older tutorials using `whisper-1` on OpenAI's API, watch out: OpenAI 
 
 <Term>Text-to-speech</Term> (**TTS**) does the reverse: it takes written text from your assistant and turns it into natural-sounding spoken audio.
 
-When you call a TTS API, you make two main choices:
+OpenAI's `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` models, used by its older speech endpoint, are deprecated and shut down on **6 January 2027**. For new code, OpenAI says to use the Realtime API, with `gpt-realtime-2.1-mini` as the replacement model. Many older tutorials still show the old way.
 
-1. **The voice.** Providers give you built-in voices with different tones, such as `alloy`, `coral`, `sage`, or `onyx`. Pick one that matches your app—warm and calm for a clinic, crisp and neutral for a bank. Some models also accept an `instructions` line, like *"Speak calmly and clearly"*.
+When you make speech, you make two main choices:
+
+1. **The voice.** Providers give you built-in voices with different tones, such as `alloy`, `coral`, `sage`, or `marin`. Pick one that matches your app—warm and calm for a clinic, crisp and neutral for a bank. Many models also accept an `instructions` line, like *"Speak calmly and clearly"*.
 2. **The audio format.** Different formats trade file size for speed and quality:
 
 | Format | What it is good for | Why you pick it |
@@ -51,25 +53,43 @@ When you call a TTS API, you make two main choices:
 | `wav` | Local processing and editing | Uncompressed audio, easy for Python's `wave` module |
 | `pcm` | Realtime voice pipelines | Raw audio numbers with zero header overhead |
 
-Here is how you stream speech to a file with the OpenAI SDK (not run here):
+Which formats you can choose depends on the API. OpenAI's Realtime API sends `pcm`, or the telephone formats `pcmu` and `pcma`.
+
+Here is how you turn text into speech with the Realtime API (not run here). `play_audio` stands for your own playback function:
 
 ```python
-from openai import OpenAI
+import base64
+from openai import AsyncOpenAI
 
-client = OpenAI()
-with client.audio.speech.with_streaming_response.create(
-    model="gpt-4o-mini-tts",
-    voice="coral",
-    input="Your appointment is confirmed for Tuesday at ten.",
-) as response:
-    response.stream_to_file("reply.mp3")
+async def speak(text):
+    async with AsyncOpenAI() as client:
+        async with client.realtime.connect(
+            model="gpt-realtime-2.1-mini"
+        ) as conn:
+            await conn.session.update(session={
+                "type": "realtime",
+                "instructions": "Read the user's text aloud.",
+                "output_modalities": ["audio"],
+                "audio": {"output": {"voice": "coral"}},
+            })
+            await conn.conversation.item.create(item={
+                "type": "message",
+                "role": "user",
+                "content": [{"type": "input_text", "text": text}],
+            })
+            await conn.response.create()
+            async for event in conn:
+                if event.type == "response.output_audio.delta":
+                    play_audio(base64.b64decode(event.delta))
+                elif event.type == "response.done":
+                    break
 ```
 
-Notice `with_streaming_response`. Instead of waiting for the entire audio file to finish generating, your app receives audio chunks as soon as they are ready.
+The audio arrives in small chunks, so your app can start playing before the whole sentence is ready. This is a conversation model, not a plain text reader, so check that it says your exact words.
 
 ## Two ways to build a voice agent
 
-When you connect speech to an AI assistant, you have two main designs to choose from.
+When you connect speech to an AI assistant, you have two main designs to choose from. (OpenAI also offers GPT-Live, which can listen and speak at the same time and hands reasoning and tool work to a separate backend.)
 
 ### 1. A chained voice pipeline (STT to LLM to TTS)
 
@@ -111,7 +131,7 @@ Suppose a caller says something that includes a credit card number or asks for a
 
 <Term>Latency</Term> is the delay between the user finishing a sentence and hearing the first sound of your agent's reply.
 
-In everyday human conversation, across cultures and languages, people leave a gap of only about **200 to 300 milliseconds** (a quarter of a second) between turns. As a common engineering rule of thumb, once a voice assistant takes more than **500 milliseconds** (half a second), callers start to feel the pause as awkward, robotic, or broken.
+In everyday human conversation, across cultures and languages, people leave a gap of only about **200 milliseconds** (a fifth of a second) on average between turns. That figure comes from a study of yes-or-no questions in ten languages. As a common engineering rule of thumb, once a voice assistant takes more than **500 milliseconds** (half a second), callers start to feel the pause as awkward, robotic, or broken.
 
 To hit that target, you budget time across every stage of your pipeline:
 
@@ -162,21 +182,27 @@ Here is how a server-side Python script opens a WebSocket session with OpenAI's 
 
 ```python
 import base64
+from openai import AsyncOpenAI
 
-async with client.realtime.connect(
-    model="gpt-realtime-2.1"
-) as conn:
-    await conn.session.update(session={
-        "type": "realtime",
-        "output_modalities": ["audio", "text"],
-        "audio": {"output": {"voice": "alloy"}},
-    })
-    await conn.response.create()
-    async for event in conn:
-        if event.type == "response.output_audio.delta":
-            audio_bytes = base64.b64decode(event.delta)
-            play_audio(audio_bytes)
+async def main():
+    async with AsyncOpenAI() as client:
+        async with client.realtime.connect(
+            model="gpt-realtime-2.1"
+        ) as conn:
+            await conn.session.update(session={
+                "type": "realtime",
+                "output_modalities": ["audio"],
+                "audio": {"output": {"voice": "alloy"}},
+            })
+            await conn.response.create()
+            async for event in conn:
+                if event.type == "response.output_audio.delta":
+                    play_audio(base64.b64decode(event.delta))
+                elif event.type == "response.done":
+                    break
 ```
+
+You ask for audio or for text, not both at once. With audio, you still receive a transcript of what the model said.
 
 ## Whisper, cost, and privacy
 
@@ -212,7 +238,7 @@ Audio is much heavier and more personal than text:
 
 ## See it in code
 
-The runnable examples below use `fake_llm.py`, a pretend AI provider whose replies are written in advance so you can run everything offline with no key. In real code, you only change `client = ...` to `client = OpenAI()` and set your `OPENAI_API_KEY`.
+The runnable examples below use `fake_llm.py`, a pretend AI provider whose replies are written in advance so you can run everything offline with no key. In real code, you create the client with `client = OpenAI()`, set your `OPENAI_API_KEY`, and delete the pretend parts: the `fake_llm` import, the `FakeServer(...)` lines and any lines that read `server.requests`.
 
 ### Measure your latency budget
 
@@ -253,12 +279,12 @@ This takes about 15 minutes. You will run the voice examples and build your own 
 1. Copy `fake_llm.py`, `voice_latency_budget.py`, `voice_wav_transcribe.py`, and `voice_barge_in.py` from `examples/coreai` into a new folder, and install the OpenAI SDK in your virtual environment:
 
 ```bash
-python -m pip install openai
+python -m pip install openai httpx
 ```
 
-2. Run `python voice_latency_budget.py`. Change `LLM_TTFT_MS` to `650` (simulating a slower reasoning model) and see what happens to the streaming total. Does it cross the 500 ms awkward line?
+2. Run `python voice_latency_budget.py`. Change `LLM_TTFT_MS` to `650` (simulating a slower reasoning model) and see what happens to the streaming total. How far above the 500 ms awkward line is it, before and after the change?
 3. Run `python voice_barge_in.py`. Try changing `SILENCE_LIMIT` from `3` to `5` and add two more `"silence"` frames to `mic_frames` so you see how a longer silence timeout delays the response.
-4. Run `python voice_wav_transcribe.py`. Try changing `secret_text` to `"Where is my shipping?"` and confirm the whole-word check lets it through without a false alarm.
+4. Run `python voice_wav_transcribe.py`. Add a second `text_reply("It ships today.")` to the `FakeServer` list, because one more model call will now happen. Then change `secret_text` to `"Where is my shipping?"` and confirm the whole-word check lets it through without a false alarm.
 5. In a short note, write down which architecture (chained or speech-to-speech) you would pick for a clinic appointment bot and why, and name the exact line in `voice_barge_in.py` where interruption happens.
 
 ## Check yourself
@@ -268,7 +294,7 @@ Try to answer each question before opening it.
 <Quiz>
 <Question q="Why is streaming even more important for voice than for a text chat app?">
 
-In a text app, the user can read the first words while the rest appear, and a one-second wait feels normal. In voice, humans expect a reply within about 200 to 300 milliseconds. If you wait for STT, the full LLM reply, and the full TTS audio before playing anything, the silence stretches past one or two seconds and the caller thinks the call dropped.
+In a text app, the user can read the first words while the rest appear, and a one-second wait feels normal. In voice, people usually reply to each other within about 200 milliseconds. If you wait for STT, the full LLM reply, and the full TTS audio before playing anything, the silence stretches past one or two seconds and the caller thinks the call dropped.
 
 </Question>
 <Question q="When would you choose a chained STT -> LLM -> TTS pipeline instead of a single speech-to-speech model?">

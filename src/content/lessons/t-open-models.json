@@ -35,7 +35,14 @@
       "by": "Google",
       "year": "2026",
       "url": "https://ai.google.dev/gemma/terms",
-      "usedFor": "Gemma redistribution notice and Prohibited Use Policy requirements."
+      "usedFor": "Redistribution notice and Prohibited Use Policy requirements for Gemma 3 and earlier."
+    },
+    {
+      "title": "Gemma 4 license (Apache License 2.0)",
+      "by": "Google",
+      "year": "2026",
+      "url": "https://ai.google.dev/gemma/docs/gemma_4_license",
+      "usedFor": "Gemma 4 is released under Apache 2.0, not the Gemma Terms of Use."
     },
     {
       "title": "Ollama Documentation",

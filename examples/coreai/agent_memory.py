@@ -5,9 +5,11 @@
 # facts that match a question by shared keywords.
 # The examples use a pretend provider whose answers are written
 # in advance, through the fake_llm file. For real code, delete
-# the fake_llm imports, the FakeServer setup and any line that
-# reads server.requests. Then use client = OpenAI(), with the
-# OPENAI_API_KEY environment variable set.
+# the fake_llm imports and the FakeServer setup, and add
+# `from openai import OpenAI`. Use OpenAI() in place of each
+# openai_client(...) call. Delete the lines that use .requests,
+# and the printing that depends on them. Set OPENAI_API_KEY in
+# your environment.
 import re
 import sqlite3
 

@@ -43,8 +43,9 @@ picture = make_png(8, 8)
 encoded = base64.b64encode(picture).decode("ascii")
 data_url = "data:image/png;base64," + encoded
 
-# The fake provider answers in advance. Real code needs only the
-# client line below, plus OPENAI_API_KEY set in your environment.
+# The fake provider answers in advance. Real code uses
+# client = OpenAI() with OPENAI_API_KEY set, and has no FakeServer,
+# no fake_llm import and no server.requests lines.
 server = FakeServer([
     text_reply("The left side is red and the right side is blue."),
 ])

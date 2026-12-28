@@ -1,6 +1,6 @@
 {
   "lead": "The code around the model — loop, tools, context, permissions, sandbox, memory, hooks, recovery and traces — and why it often matters more than which model you picked.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     {
       "title": "Effective harnesses for long-running agents",

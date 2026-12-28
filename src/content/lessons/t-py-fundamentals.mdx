@@ -2,7 +2,7 @@
 
 Imagine you join a team that builds an AI tool for a bank. Every morning, the tool reads thousands of payment records and writes a short report. Your manager asks you to change how one part of the report is made. You open the code and see a few hundred lines of Python. If you cannot read them, you cannot help.
 
-Python is the language that most AI tools are written in. The AI library you will use in this course is Python code. Parts of the AI look advanced, but most of the code around them is ordinary Python. It stores values, repeats steps, reads files and makes decisions.
+Many AI tools are written in Python. The AI library you will use in this course is Python code. Parts of the AI look advanced, but most of the code around them is ordinary Python. It stores values, repeats steps, reads files and makes decisions.
 
 This lesson is your first real step into code. You will not become a programmer in one sitting. By the end, you will be able to install Python, run a file, and read and change simple code. Each idea comes with a small example, and each example has a file you can run.
 
@@ -49,6 +49,8 @@ The words `Hello, world!` appear under the command. That is your first run.
 <Note>
 
 On Windows, typing only the file name can open a new window instead of running the file. The official Python guide suggests putting `py` first, like `py hello.py`. Use whichever command works on your computer.
+
+On macOS and Linux, the command is often `python3`, not `python`. If so, type `python3` wherever this lesson says `python`.
 
 </Note>
 
@@ -154,7 +156,7 @@ Python has four built-in ways to group several values. Each one fits a different
 | List | `["apple", "pear"]` | Yes | Yes | Items in a row, like a shopping list |
 | Tuple | `(4, 9)` | Yes | No | A fixed group, like an x and y point |
 | Set | `{"red", "blue"}` | No | Yes, but no repeats | A collection of unique items |
-| Dictionary | `{"tea": 2.25}` | Pairs | Yes | Looking up a value by its name |
+| Dictionary | `{"tea": 2.25}` | Yes | Yes | Looking up a value by its name |
 
 A **list** is the one you will use most. Its items are numbered from 0. So `fruits[0]` is the first item. `len(fruits)` counts the items. `fruits.append("kiwi")` adds one item at the end.
 

@@ -1,6 +1,6 @@
 {
   "lead": "How to turn speech into text, speak answers back, and keep a live voice conversation fast enough to feel natural.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     {
       "title": "Voice agents",
@@ -21,14 +21,14 @@
       "by": "OpenAI",
       "year": "2026",
       "url": "https://developers.openai.com/api/docs/guides/transcription",
-      "usedFor": "Recorded-file vs live transcription, supported formats, and the 25 MB limit."
+      "usedFor": "Recorded-file vs live transcription, the recommended models and the whisper-1 shutdown date."
     },
     {
       "title": "Text to speech",
       "by": "OpenAI",
       "year": "2026",
       "url": "https://developers.openai.com/api/docs/guides/text-to-speech",
-      "usedFor": "Built-in voices, audio output formats, and streaming speech responses."
+      "usedFor": "Built-in voices, audio output formats, and the January 6, 2027 shutdown of the older speech models."
     },
     {
       "title": "API pricing",
@@ -57,6 +57,34 @@
       "year": "2026",
       "url": "https://docs.python.org/3/library/wave.html",
       "usedFor": "Building and reading WAV audio clips with Python's standard library."
+    },
+    {
+      "title": "File transcription",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/speech-to-text",
+      "usedFor": "The 25 MB file limit and supported formats."
+    },
+    {
+      "title": "Deprecations",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "usedFor": "Shutdown dates of the older speech models and whisper-1, and their replacements."
+    },
+    {
+      "title": "Realtime conversations",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/realtime-conversations",
+      "usedFor": "Sending text and receiving audio, the voices and audio formats of the Realtime API."
+    },
+    {
+      "title": "Realtime client events",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/reference/resources/realtime/client-events",
+      "usedFor": "That a session asks for audio or text output, not both at once."
     }
   ]
 }

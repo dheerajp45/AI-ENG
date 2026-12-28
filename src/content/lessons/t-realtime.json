@@ -55,8 +55,29 @@
       "title": "Redis Pub/Sub",
       "by": "Redis",
       "year": "2026",
-      "url": "https://redis.io/docs/latest/develop/interact/pubsub/",
+      "url": "https://redis.io/docs/latest/develop/pubsub/",
       "usedFor": "Publish/subscribe channels as a backplane for scaling realtime servers."
+    },
+    {
+      "title": "Protocol upgrade mechanism",
+      "by": "MDN Web Docs",
+      "year": "2026",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Protocol_upgrade_mechanism",
+      "usedFor": "The Upgrade header and the 101 response that switches an HTTP connection to WebSocket."
+    },
+    {
+      "title": "Connection management in HTTP/1.x",
+      "by": "MDN Web Docs",
+      "year": "2026",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Connection_management_in_HTTP_1.x",
+      "usedFor": "HTTP connections can stay open and be reused after a reply."
+    },
+    {
+      "title": "Realtime API with WebRTC",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/realtime-webrtc",
+      "usedFor": "The advice to use WebRTC rather than WebSockets from browsers and mobile devices."
     }
   ]
 }

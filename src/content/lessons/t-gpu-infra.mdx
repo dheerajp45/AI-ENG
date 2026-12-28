@@ -85,7 +85,7 @@ The cache costs VRAM, and its size grows in three ways:
 - **More users at the same time.** Each active chat has its own cache.
 - **A bigger model shape.** More layers (stages in the network), more key and value heads (KV heads), or a bigger head size (how many numbers describe one token in one head) all add memory.
 
-NVIDIA's technical guide gives the formula for one token. The cache keeps a key and a value for every layer and every KV head. So the size per token is:
+NVIDIA's technical guide gives the formula for the cache. It counts attention heads. Some models store fewer heads in the cache, called KV heads, so we use that number here. The cache keeps a key and a value for every layer and every KV head. So the size per token is:
 
 ```python
 # Bytes of cache for ONE token:

@@ -11,7 +11,7 @@ sys.path.insert(
 from fake_llm import FakeServer, error_reply, openai_client
 from fake_llm import text_reply
 
-RETRYABLE_CODES = {429, 500, 502, 503, 504}
+RETRYABLE_CODES = {429, 500, 502, 503, 504, 529}
 MAX_WAIT = 8.0
 
 
@@ -120,7 +120,7 @@ def main():
         error_reply(500, "Server hiccup"),
         text_reply("Reset your password on the login page."),
     ])
-    c1 = openai_client(s1, max_retries=0)  # real: OpenAI()
+    c1 = openai_client(s1, max_retries=0)  # OpenAI(max_retries=0)
     c_ok = openai_client(FakeServer([]), max_retries=0)
     print("Case 1:", ask_resilient(
         "How do I reset?", c1, c_ok, cache,

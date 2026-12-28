@@ -175,6 +175,10 @@ def chat(client, question):
             results[call_id] = result
         print(f"  most running at once: {peak}")
 
+        # Reasoning models need their reasoning items sent back.
+        messages.extend(
+            i for i in response.output if i.type == "reasoning"
+        )
         for c in calls:
             messages.append({
                 "type": "function_call",

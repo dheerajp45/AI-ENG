@@ -1,6 +1,6 @@
 # Why train / validation / test splits prevent prompt overfitting.
-# In real code, replace the client line with:
-# client = OpenAI()
+# In real code, remove the fake_llm import and FakeServer,
+# and write: client = OpenAI()
 import pathlib
 import sys
 

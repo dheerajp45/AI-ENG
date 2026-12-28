@@ -1,6 +1,6 @@
 {
   "lead": "How to estimate the GPU memory a model needs, and how to turn a GPU's hourly price into a cost per million tokens.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     {
       "title": "NVIDIA H100 Tensor Core GPU",

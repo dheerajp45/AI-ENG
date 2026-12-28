@@ -1,11 +1,11 @@
 # Guardrails as pytest tests. Each guard becomes a test that runs
 # every time you change the code. When a bug shows up, add a test
 # with that exact input, so the bug cannot quietly come back.
-# In a terminal, you would run: python -m pytest -q
+# In a terminal, you would run: python -m pytest -q guard_tests.py
 # The main part of this file runs pytest on itself and prints one
 # short verdict, so the output stays the same every time.
-# The tests use the pretend provider from fake_llm. Real code only
-# changes the client line, as shown in the other guard files.
+# The tests use the pretend provider from fake_llm, so they need
+# no key and no internet.
 import json
 import logging
 

@@ -14,7 +14,7 @@
       "by": "OpenAI API reference",
       "year": "2026",
       "url": "https://developers.openai.com/api/reference/resources/embeddings/methods/create",
-      "usedFor": "The request fields (model and input), the response shape with index, and the limit of 2,048 inputs per request."
+      "usedFor": "The request fields (model and input), the response shape with index, and the limits of 2,048 inputs, 8,192 tokens per input and 300,000 tokens per request."
     },
     {
       "title": "Models",

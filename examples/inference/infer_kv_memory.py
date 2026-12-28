@@ -32,7 +32,8 @@ def main() -> None:
     )
     print("Example model config:")
     print(f"  {LAYERS} layers, {KV_HEADS} KV heads, "
-          f"{HEAD_SIZE} head size, {PRECISION_BYTES} bytes (FP16)")
+          f"{HEAD_SIZE} head size, {PRECISION_BYTES} bytes "
+          f"({PRECISION_BYTES * 8}-bit)")
     print(f"KV cache per token: {per_tok:,} bytes "
           f"({per_tok / 1024:.1f} KiB)")
     print(

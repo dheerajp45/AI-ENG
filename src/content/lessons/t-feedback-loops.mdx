@@ -31,7 +31,7 @@ The catch with explicit feedback is that most users never click anything. If you
 
 **Implicit signals** are clues hidden in how users behave right after they see an answer. Nobody has to click a feedback button for you to measure them:
 
-- **Retries and rephrases:** The user clicks "Regenerate" or asks the exact same question again in slightly different words. That almost always means the first answer missed the mark.
+- **Retries and rephrases:** The user clicks "Regenerate" or asks the exact same question again in slightly different words. That often means the first answer missed the mark.
 - **Copy or accept:** The user copies the answer to their clipboard, runs the suggested command, or clicks "Insert". That usually means the answer was useful.
 - **Abandonment:** The user closes the tab mid-conversation or stops replying right after a confusing answer.
 - **Time-to-accept:** How many seconds it takes from seeing the answer to using it. If a coding assistant takes 4 seconds to accept, the suggestion was clear; if the user stares at it for 45 seconds and deletes half of it, the answer needed work.
@@ -39,7 +39,7 @@ The catch with explicit feedback is that most users never click anything. If you
 | Signal type | Examples | Strengths | Blind spots |
 | --- | --- | --- | --- |
 | **Explicit** | Thumbs up/down, 1–5 stars, comments, user edits | Clear intent; edits give you the ideal answer | Low volume; mostly angry or thrilled users click |
-| **Implicit** | Retries, copy, abandonment, time-to-accept | Covers 100% of users automatically | Noisy; a user might copy an answer just to complain |
+| **Implicit** | Retries, copy, abandonment, time-to-accept | Can cover every user, with no clicks | Noisy; a user might copy an answer just to complain |
 
 <Note>
 
@@ -99,14 +99,14 @@ Do not "peek" at your A/B test dashboard every hour and stop the test the moment
 
 Sometimes you want to test a risky change—like switching to a new model or rewriting a complex agent prompt—without showing untested answers to *any* user first. Other times, your A/B test passed and you are ready to roll out, but you want a safety net in case live traffic breaks something.
 
-### Shadow deployment: zero-risk testing
+### Shadow deployment: testing without showing users
 
 In a <Term>Shadow deployment</Term>, your backend sends every real user request to **both** the live model and the new candidate model at the same time.
 
 - The **live model's** answer goes to the user as normal.
 - The **candidate model's** answer is never shown to the user. It is logged quietly to your database so you can compare it offline later.
 
-Shadow deployments let you test a new model on thousands of messy, real-world inputs with **zero risk** to users. The main cost is paying for double the model calls during the shadow run—and making sure the shadow copy never triggers real-world side effects like sending emails or charging cards!
+Shadow deployments let you test a new model on thousands of messy, real-world inputs without showing them any untested answer. It is not free of risk: the extra calls cost money (about double) and add load to your systems. You must also make sure the shadow copy never triggers real-world side effects like sending emails or charging cards!
 
 ### Canary rollouts and quick rollback
 
@@ -169,7 +169,7 @@ Each cycle makes your <Term>Test dataset</Term> closer to reality, your changes 
 
 ## See it in code
 
-Let's put all four pieces of the feedback loop into working Python scripts. The first three examples use Python's built-in `sqlite3` and `math` modules with no external services. The fourth example (`feedback_shadow_compare`) uses a pretend AI provider in `fake_llm.py` whose answers are written in advance so it runs with no key and no internet; in real code you only swap the `client = ...` line for `client = OpenAI()` with `OPENAI_API_KEY` set.
+Let's put all four pieces of the feedback loop into working Python scripts. The first three examples use only what comes with Python (such as the `sqlite3` and `math` modules) and no external services. The fourth example (`feedback_shadow_compare`) uses a pretend AI provider in `fake_llm.py` whose answers are written in advance so it runs with no key and no internet; in real code you remove the `fake_llm` import and the `FakeServer(...)` block with its scripted replies, then write `client = OpenAI()` with `OPENAI_API_KEY` set.
 
 ### 1. Logging feedback and mining evals
 
@@ -181,11 +181,11 @@ Notice how `tr_03` had **no** thumbs-down click, yet we still caught it because 
 
 ### 2. A/B test statistical sanity
 
-Next, let's write a two-proportion z-test using Python's `math` module to see why a 15-point jump from 50% to 65% on 20 users is noise, while a 6-point jump from 50% to 56% on 1,000 users is a real win—and estimate how many users we need before starting.
+Next, let's write a two-proportion z-test using Python's `math` module to see why a 15-point jump from 50% to 65% on 20 users per group is inconclusive, while a 6-point jump from 50% to 56% on 1,000 users per group passes the test—and estimate how many users we need before starting.
 
 <Code file="evals/feedback_ab_test" />
 
-The tiny sample had a `p`-value of `0.3373` (over a 33% chance of happening by luck), so `win=False`. The larger sample had a `p`-value of `0.0072` (less than 1% chance of luck), so `win=True`. Planning `1563` users per group up front keeps you from stopping early on noise.
+The tiny sample had a `p`-value of `0.3373`: if A and B were really the same, a gap at least this big would still appear about 34% of the time, so `win=False`. The larger sample had a `p`-value of `0.0072`: with no real difference, a gap that big would appear less than 1% of the time, so `win=True`. Planning `1563` users per group up front keeps you from stopping early on noise.
 
 ### 3. Canary rollout with automatic rollback
 
@@ -217,7 +217,7 @@ In this 15-minute exercise, you will run the feedback miner and shadow compariso
 
 1. Open a terminal in `examples/evals/` (the scripts already sit there and find `fake_llm.py` in `../coreai/` automatically—no import changes needed). Install the OpenAI SDK if needed:
    ```bash
-   python -m pip install openai
+   python -m pip install openai httpx
    ```
 2. Work on a copy of `feedback_logs_to_evals.py`, add this sixth tuple to `rows`, and run it:
    ```python
@@ -226,6 +226,7 @@ In this 15-minute exercise, you will run the feedback miner and shadow compariso
    You should see `Total traces logged: 6`, `Failures mined into evals: 4`, and a new `eval_tr_06` entry with `"source": "implicit"`.
 3. Run `python feedback_ab_test.py` and change `estimate_sample_size(0.50, 0.05)` to detect a smaller `+2%` lift (`0.02`). Notice how many more users you need to detect a smaller improvement!
 4. Run `python feedback_canary_rollout.py` and tighten `MAX_ERROR_RATE` to `0.006`. Watch which stage rolls back `prompt_v2_concise`.
+5. Run `python feedback_shadow_compare.py` and compare the live and candidate pass rates.
 
 ## Check yourself
 
@@ -242,7 +243,7 @@ With only 20 users per group, a 15-point gap can easily happen by random luck (a
 </Question>
 <Question q="When should you use a shadow deployment instead of a canary rollout?">
 
-Use a shadow deployment when you want zero risk to users—the candidate runs silently on mirrored requests and its answers are logged for offline comparison, never shown to users. Use a canary rollout (5% → 25% → 100%) when you are ready to expose a small slice of real users to the change and measure live behaviour with automatic rollback.
+Use a shadow deployment when you do not want any user to see untested answers—the candidate runs silently on mirrored requests and its answers are logged for offline comparison, never shown to users. Use a canary rollout (5% → 25% → 100%) when you are ready to expose a small slice of real users to the change and measure live behaviour with automatic rollback.
 
 </Question>
 <Question q="Your new prompt scores 95% on your offline eval set, up from 88%, but users in an A/B test retry more often than before. What should you do?">

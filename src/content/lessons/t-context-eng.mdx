@@ -116,7 +116,7 @@ When an agent gives a bad answer, beginners often blame the model. Most of the t
 | Failure mode | What happens | Example | How to fix it |
 | --- | --- | --- | --- |
 | **Poisoning** | A wrong guess or error enters the history and gets repeated as truth | An agent invents an API endpoint, logs it, and keeps trying to call it | Verify facts before saving; reset or edit bad state |
-| **Distraction** | History grows so long that the model copies old patterns instead of instructions | After 30 turns, the model ignores a JSON rule and mimics earlier prose | Prune old turns, compact history, offload to notes |
+| **Distraction** | History grows so long that the model leans on it and repeats past actions instead of making a new plan | After 30 turns, the model ignores a JSON rule and mimics earlier prose | Prune old turns, compact history, offload to notes |
 | **Confusion** | Irrelevant docs or too many tools pull the model off track | Giving 40 tools causes the model to pick the wrong one | Load only the tools and docs needed for this step |
 | **Clash** | Two parts of the context contradict each other | An old pinned note says "ship free" while a new policy says "$5 fee" | Remove outdated rules; define which source wins |
 
@@ -165,7 +165,7 @@ A reasoning model can think between tool calls—deciding which tool to run, ins
 
 ## See it in code
 
-The examples below use the real `openai` Python SDK pointed at a pretend provider in `fake_llm.py`, whose replies are written in advance so you can run everything offline with no key and no cost. In real code, you only change `client = OpenAI()` and set your `OPENAI_API_KEY` environment variable.
+The examples below use the real `openai` Python SDK pointed at a pretend provider in `fake_llm.py`, whose replies are written in advance so you can run everything offline with no key and no cost. In real code, you create the client with `client = OpenAI()`, set your `OPENAI_API_KEY` environment variable, and delete the pretend parts: the `fake_llm` import, the `FakeServer(...)` lines (with their scripted replies) and any lines that read `server.requests`. The token counter, `tiktoken`, needs the internet the first time, to download its word list.
 
 ### 1. Context assembler with a token budget
 
@@ -181,7 +181,7 @@ This script compares pre-loading all four policy files against loading only a sa
 
 <Code file="coreai/context_jit_notes" />
 
-Pre-loading sent 477 tokens of documents and question; just-in-time retrieval sent only 40 tokens (the saved notes, the question, and the one needed `refunds.txt` file), and wrote a new fact back to `notes.txt` for the next session.
+Pre-loading sent 477 tokens of documents and question; just-in-time retrieval needed only 40 tokens of text (the saved notes, the question, and the one needed `refunds.txt` file). Both counts leave out instructions and the tool definition, and a tool call means a second request that sends the notes and question again, so the real saving is smaller than it looks here. The script also wrote a new fact back to `notes.txt` for the next session.
 
 ### 3. Map-reduce summary with fact verification
 
@@ -189,7 +189,7 @@ When a text is too long for one pass, this script splits it into chunks, summari
 
 <Code file="coreai/context_map_reduce" />
 
-Notice that the substring check (`fact in final_summary`) is rough—for instance, `"14 Oct"` would miss `"14 October"`. Always read the final summary as well when accuracy matters.
+Notice that the substring check (`fact in final_summary`) is rough—for instance, `"14 October"` would miss `"14 Oct"`. Always read the final summary as well when accuracy matters.
 
 ### 4. Reasoning model with effort and usage tokens
 
@@ -211,13 +211,13 @@ Notice that at `"high"` effort, 520 of the 640 output tokens were hidden reasoni
 
 This exercise takes about 15 minutes.
 
-1. Create a new folder and copy `fake_llm.py` and `context_assembler.py` from `examples/coreai/` into it. In your terminal, install the two packages if needed:
+1. Create a new folder and copy `fake_llm.py`, `context_assembler.py` and `context_map_reduce.py` from `examples/coreai/` into it. In your terminal, install the three packages if needed:
    ```bash
-   python -m pip install openai tiktoken
+   python -m pip install openai httpx tiktoken
    ```
 2. Run `python context_assembler.py` and check that it prints `Tokens before: 269`, `Tokens after pruning: 95`, and `Tokens after compaction: 80`.
-3. Lower `budget` from `85` to `65` and add two more turns to `history`. Run it again and see how the assembler behaves.
-4. Change `prune_stale_tools` so it keeps `0` tool outputs instead of `1`, and check how many tokens that saves.
+3. Lower `budget` from `85` to `65` and add two more turns to `history`. Run it again. Does the final count fit the budget? The script compacts only once, so it may not.
+4. In `assemble_context`, change `keep_last=1` to `keep_last=0` and compare the token counts. Here the count goes up by 1, because the placeholder is longer than the short rule it replaces. Pruning helps only when the old output is long.
 5. Open `context_map_reduce.py`, add a fourth key fact (for example `"09:40"`) to `key_facts`, and verify whether your script reports `PASS` or `MISSING`.
 
 ## Check yourself

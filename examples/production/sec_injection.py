@@ -110,8 +110,8 @@ parsed = q_client.responses.parse(
 )
 summary = parsed.output_parsed
 
-# 2. Privileged model sees only the safe structured summary.
-#    It gets read-only tools by default. Any write action
+# 2. A privileged model (not shown here) would see only the
+#    structured summary. Any write action
 #    must pass a human confirmation gate and domain allowlist.
 ALLOWED_DOMAINS = {"company.example"}
 

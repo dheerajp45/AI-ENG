@@ -94,10 +94,10 @@ A header is a line of the form `Name: value`. It is like the writing on the outs
 
 Two headers matter most in this lesson.
 
-- **Content-Type** tells the receiver what kind of data the body holds. For JSON, the value is `application/json`. The MDN page on media types says that the receiver uses this header, not the file name, to decide how to read the body.
+- **Content-Type** tells the receiver what kind of data the body holds. For JSON, the value is `application/json`. The MDN page on media types says that browsers use this value, not the file name, to decide how to handle what they receive.
 - **Authorization** carries proof of who is calling. The most common form for AI APIs is `Authorization: Bearer` followed by a secret token. The word Bearer means "whoever holds this token is allowed in". Treat the token like a password.
 
-Headers are not case-sensitive by standard. `content-type` and `Content-Type` mean the same thing. Most libraries accept either.
+Header names are not case-sensitive by standard. `content-type` and `Content-Type` mean the same thing. Most libraries accept either.
 
 ## Path, query and body: three places for data
 
@@ -209,11 +209,11 @@ The second file builds a tiny FastAPI app. It has one resource, items, with a me
 
 <Code file="backend/http_app" />
 
-The third file uses that same app to show idempotency. It sends the same PUT twice and the item count stays at one. It sends the same POST twice and the count rises by two. After that, it shows a small retry function. The function retries a busy server (503) and does not retry a bad request (400).
+The third file uses that same app to show idempotency. It sends the same PUT twice and the item count stays at one. It sends the same POST twice and the count rises by two. After that, it shows a small retry function. The function retries a busy server (503). It does not retry a POST: in the example, the POST gets a bad request (400), and that reply is returned at once.
 
 <Code file="backend/http_retry" />
 
-Run each file with `python http_basics.py`, from the examples folder. The printed output in each file is exactly what you should see. The retry example imports the app from the second file, so keep the two files in the same folder.
+Run each file with `python http_basics.py`, from the `examples/backend` folder. The printed output in each file is exactly what you should see. The retry example imports the app from the second file, so keep the two files in the same folder.
 
 To run the real app on your own computer, you would use a server called uvicorn. This is not run in this lesson, so it is shown as text only:
 
@@ -238,7 +238,7 @@ This takes about 15 minutes. Use the first example file as your starting point, 
 1. Make a new folder, copy the three `http_*.py` example files into it, and install the libraries with `python -m pip install fastapi httpx uvicorn`. Then copy `http_basics.py` into a new file called `my_api.py`, in the same folder.
 2. Add a new fake route. When the method is GET and the path is `/items/2`, return status 200 with a JSON body that holds a name of your choice. At the end of the file, add `reply = client.get("/items/2")` and `print(reply.status_code, reply.json())`.
 3. Run `python my_api.py` and check that your new route prints the status you expected.
-4. Add `reply = client.get("/items/7")` and print its status. The fake server should print 404, because no route matches. Run the file and check the printed result.
+4. Add `reply = client.get("/items/7")` and print its status. It should print 404, because no route matches. Run the file and check the printed result.
 5. Write down, in one sentence, which status code you would send if the token were missing, and why.
 
 ## Check yourself

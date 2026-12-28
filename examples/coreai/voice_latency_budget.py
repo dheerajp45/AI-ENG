@@ -28,7 +28,7 @@ chained_stream = (
 # 3. Single speech-to-speech model: no text step in between.
 speech_to_speech = S2S_VAD_MS + S2S_MODEL_MS
 
-HUMAN_TARGET_MS = 300   # Typical human-to-human gap (~200-300 ms)
+HUMAN_TARGET_MS = 200   # Average human-to-human gap (about 200 ms)
 AWKWARD_MS = 500        # Gaps longer than this feel sluggish
 
 print("Example voice latency budgets (time to first audio):")
