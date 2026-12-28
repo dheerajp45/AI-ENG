@@ -1,0 +1,260 @@
+## Why it matters
+
+Imagine your team launches an AI question feature. Each customer company gets a key, like a hotel key card. One company, by mistake, sends ten thousand questions in one minute. Your bill goes up, and the service slows down for everyone. Then someone finds the API and asks for another company's private notes. Nobody checked who was asking, and nobody limited how often.
+
+As an AI engineer, you will often build the part that sits between the internet and the model. This part decides who may ask, how often they may ask, and what gets written down when something goes wrong. It also tells you whether the service is still healthy. This lesson teaches those four jobs.
+
+## Who are you, and what may you do?
+
+Two words sound alike, but they mean different things.
+
+**Authentication** asks: *who are you?* You prove your identity, for example with a password, a key or a token. If the proof is wrong or missing, the server answers with status 401.
+
+**Authorisation** asks: *are you allowed to do this?* A user may be known, and still not be allowed to open the admin page. The server answers with status 403.
+
+Think of an airport. The passport check is authentication. Whether you may enter the business lounge is authorisation. You cannot check the lounge rule until you know who is standing in front of you, so authentication always comes first.
+
+<Note>
+
+The name 401 Unauthorized is confusing. It really means "you have not proved who you are". A 403 means "I know who you are, and the answer is no".
+
+</Note>
+
+## API keys and tokens
+
+An <Term>API</Term> is a door that other programs use to talk to your code. Two common ways to lock that door are API keys and tokens.
+
+An **API key** is a long, random piece of text. The caller sends it with every request, usually in a header named `X-API-Key`. The server looks it up and learns who owns it. Keys are simple, but they are a fixed secret. If someone copies a key, they can use it until you cancel it.
+
+A **token** works differently. The user logs in once with a password. The server checks the password, then gives back a token, a short ticket. The client sends this ticket with each later request. It travels in a header, which is a labelled line sent with the request. The usual header is `Authorization`, with the word `Bearer` in front. Bearer means "whoever holds this ticket is allowed in". So a stolen token works like a stolen key, which is why tokens should expire, and why you must always use HTTPS (the encrypted version of HTTP).
+
+The most common token format is the **JSON Web Token**, or JWT. A JWT has three parts, separated by dots:
+
+- a header, which says how the token was signed,
+- a payload, which holds facts such as the user name and the expiry time,
+- a signature, which proves the server made the token and that nobody changed it.
+
+A JWT is signed, not hidden. Anyone who has the token can read the payload. So never put a password or a secret in it. The signature stops anyone from changing the payload, but it does not hide it.
+
+Tokens should stop working after a while. The payload has an `exp` field, short for expiry. The PyJWT library checks this field for you. If the time has passed, it raises an error.
+
+## Never store passwords as plain text
+
+Plain text means the password is written exactly as typed. If your database leaks, every user's password leaks too. Many people use the same password on many sites, so the damage spreads.
+
+The fix is hashing. A hash is a one-way scramble. You can turn a password into a hash, but you cannot turn the hash back into the password. To check a login, you scramble the typed password the same way and compare the two results.
+
+A simple hash is not enough, though. Computers are fast, so an attacker can try billions of guesses per second. So we use a **slow** hash made for passwords, and we add a **salt**. A salt is a random value, made new for each password, and stored next to the hash. It means that two users with the same password get different hashes. It also stops attackers from using one ready-made table of answers for every user.
+
+The OWASP password storage guide, written by a security community that publishes free guides, asks for slow hashing with a unique salt. It lists Argon2id, bcrypt and PBKDF2 as strong choices, and names scrypt as a fallback. Python's standard library includes scrypt and PBKDF2 in the `hashlib` module, so you need no extra package. Our example uses scrypt.
+
+```python
+import hashlib
+import secrets
+
+salt = secrets.token_bytes(16)  # a new random salt
+# OWASP's minimum: n=2**17, r=8, p=1.
+# maxmem raises Python's memory limit, which is too
+# small for these settings.
+key = hashlib.scrypt(b"my password", salt=salt,
+                     n=2**17, r=8, p=1, dklen=32,
+                     maxmem=256 * 1024 * 1024)
+```
+
+The numbers `n`, `r` and `p` set how much work the hash takes. More work makes guessing slower for an attacker, and slower for your server too. Pick a setting that takes a fraction of a second on your machine. Do not go below the OWASP minimum shown above. Our runnable example uses a smaller `n = 2**14` only so it finishes fast; real code should use the minimum or more.
+
+## Protecting routes with dependencies
+
+In FastAPI, a **dependency** is a function that runs before a **route**. A route is one address your API answers, such as `/ask`. You attach it with `Depends()`. If the dependency raises an error, the route never runs. If it returns a value, the route receives that value. You can reuse the same dependency on many routes.
+
+<Flow
+  steps={[
+    { title: "Request arrives", text: "It carries a token or a key in its headers" },
+    { title: "Who is this?", text: "The dependency checks the token or key" },
+    { title: "Is it allowed?", text: "A second check looks at the role or the rate limit" },
+    { title: "Route runs", text: "Only when every check has passed" },
+  ]}
+  caption="A protected route is a chain of checks. Any failed check stops the request."
+/>
+
+Logging in is also a route. In FastAPI, the official guide uses the **OAuth2 password flow**. This is a standard way for a client to send a username and a password to a login route and get a token back. The server checks them and returns a token. `OAuth2PasswordBearer` tells FastAPI where the login route is, and reads the bearer token from each request. The official guide sends the login as a form, the same format a web page uses for a login box. That form needs the `python-multipart` package. Our runnable demo sends JSON instead. The token part is the same. The official guide now also uses a helper package for hashing, but the idea is the same as ours.
+
+```python
+# Not run here: the form needs the python-multipart package.
+@app.post("/token")
+def login(form: Annotated[OAuth2PasswordRequestForm, Depends()]):
+    ...  # check the password, then return a token
+```
+
+After you know who is calling, use that identity to limit the data. This is called **scoping**. Never trust a user ID that the caller types into the body. Take it from the verified token. Our `/notes` route only returns notes whose owner matches the token.
+
+## Limiting how often each key can ask
+
+**Rate limiting** sets a rule such as "each key may ask 3 questions per minute". It protects your server, protects your budget (every AI call costs money), and protects other users from one heavy caller. Count per key, not per IP address. Many people in one office can share one IP address, so an IP limit would punish them together. Login routes need a limit too, counted per username, because an attacker can otherwise try thousands of passwords. Our demo `/login` has no limit, so treat it as a teaching example only.
+
+The simplest method is a **fixed window**. You count requests in slots of time, such as one minute. When a new minute starts, the count resets. It is easy to understand, but it has a weak spot. A caller can send 3 questions at second 59 and 3 more at second 61. That is 6 questions in two seconds, twice the limit.
+
+A **token bucket** works differently. Each key has a bucket that holds, for example, 10 tokens. Each request takes one token. Tokens drip back in at a steady rate. The bucket allows short bursts, but the average stays at the drip rate.
+
+| Method | Good at | Weak spot |
+| --- | --- | --- |
+| Fixed window | Very simple to build and explain | Bursts at the edge of a window |
+| Token bucket | Allows short bursts, then steady use | Slightly harder to understand |
+
+The example file `prod_ratelimit.py` builds both. It uses a fake clock, so you can move time forward by hand and always get the same result.
+
+<Mistake>
+
+Many beginners keep the counts in a Python dictionary and think that is enough. It works for one server on one run. But the counts live in that process's memory. If you run two servers, each keeps its own counts, so a key can get twice the limit. A restart clears everything. Real apps keep the counts in a shared store.
+
+</Mistake>
+
+That shared store is often Redis, a fast store that keeps data in memory and that all your servers can reach. Redis has an `INCR` command that adds one to a counter and returns the new value. An `EXPIRE` command deletes the counter after the window ends. Real code sends both commands in one **transaction**, a group of commands that run all together or not at all, so a crash between them cannot leave a counter that never expires. In the Python `redis` package, a pipeline with `transaction=True` does this.
+
+```python
+# Not run here: needs a Redis server.
+key = "ask:" + api_key
+pipe = r.pipeline(transaction=True)
+pipe.incr(key)
+pipe.expire(key, 60, nx=True)  # set only if no timer yet
+count, _ = pipe.execute()  # both run together
+```
+
+Because the counts now live outside any one server, every server sees the same numbers. This keeps each server a <Term>Stateless service</Term>, which means any server can handle any request.
+
+## Logs that help you find problems
+
+A **log** is a record of what your program did. A plain `print` line is hard to search. A **structured log** writes each line as a JSON object with named fields: the level, the message, the request ID, the owner. Log tools can then search by field, for example "show all errors for this owner".
+
+Python's `logging` module has three parts. A **logger** is what your code calls. A **handler** decides where the line goes, such as the screen or a file. A **formatter** decides the layout. Our `prod_logs.py` file writes each line as JSON.
+
+A **request ID** is a unique tag for each incoming request. Code that adds it runs for every request, before and after your route. That kind of code is called **middleware**. Every log line made while handling that request carries the same tag. When a user reports a bad answer, they send you the ID, and you pull every line for that one request. The API also sends the ID back in a response header, so the user can see it too.
+
+Here is the rule that matters most: **never log secrets or full user data**. Passwords, tokens, API keys, full questions and private notes do not belong in logs. Logs are copied to many places, and people read them who should not see private data. Log facts about the event instead, such as the owner name, the length of the question and the outcome. Our demo logs `question_length`, not the question, and it never writes the key.
+
+## Numbers about the service: metrics
+
+**Metrics** are numbers that summarise behaviour over time. Logs tell you about one event. Metrics tell you about the trend. Google's site reliability book names four key signals: **latency** (how long requests take), **traffic** (how many requests arrive), **errors** (how many fail) and **saturation** (how full your resources are).
+
+Two of these are easy to misread. The **error rate** is the share of requests that failed, for example 6 errors out of 100 requests is a 6% error rate. **Latency** is best read with percentiles, not averages. The **p50** is the middle value: half of requests are faster. The **p95** is the value that 95 out of 100 requests beat. An average can look fine while a few users wait a very long time. Suppose ten requests took 12, 15, 18, 20, 22, 25, 30, 41, 95 and 480 milliseconds. By the nearest-rank method our app uses, the p50 is 22 milliseconds, but the p95 is 480. (A textbook median of ten numbers would average the two middle ones, 22 and 25, to get 23.5. Both methods are common.) That slow tail is what your users remember.
+
+Our demo prints those two numbers for that exact list. It also keeps request and error counts, and only an admin may read them.
+
+<Example>
+
+An AI answer usually takes a few seconds, so people think the system is fine. Then the p95 climbs from 4 seconds to 40 seconds because one model provider slows down. The average barely moves. Only the p95 alarm tells you that one user in twenty is waiting far too long.
+
+</Example>
+
+## Following one request: tracing
+
+A **trace** follows one request as it moves through several services. Imagine your API calls a search service, which calls a database, and then a model service. A request ID shows that all those log lines belong together. A full trace goes further: it records each step as a **span**, with a start time and an end time. The spans together show where the time went. OpenTelemetry is the common open standard for producing logs, metrics and traces, and its primer calls a trace "one or more spans".
+
+Our example does not build full traces. It only uses a request ID. But the idea is the same. When one answer is wrong, a trace shows what the model saw, which tool it called, and how long each step took. That is why tracing matters so much for AI systems.
+
+## Health and readiness checks
+
+A **health check** is a simple route that other systems call to see whether your service is alive. A **process** is one running copy of your program.
+
+- A **liveness** check answers: is the process running and able to answer? Our `/health` route does this. If it fails, systems like Kubernetes restart the container, which is a sealed package that holds your app and its settings.
+- A **readiness** check answers: is the service ready for real traffic? It may check that the database and the model connection work. Our `/ready` route only reads a flag that the app sets when it is ready. A real app would also check the database and the model connection here. If it fails, the system stops sending traffic to that copy, but it does not restart it. The copy may only be busy loading data.
+
+Keep the two apart. A liveness check that also calls the model can restart a healthy app just because the model is slow.
+
+## Errors and alerts
+
+**Error handling** means choosing what the caller sees when something goes wrong. Expected problems, such as a missing key or a wrong password, use `HTTPException` with the right status code. FastAPI's error handling guide shows this pattern. Our app goes one step further. It turns every error raised with `HTTPException` into the same JSON shape, with the request ID inside. Errors from bad input (status 422) still use FastAPI's default shape, so they do not include the request ID. The user gets a short, safe message. You, the engineer, get the request ID to search for.
+
+Unexpected errors need a different path. The user should see a plain message, not a stack trace (the list of code lines that led to the crash), because a trace can reveal file names and secrets. You need the full details, so you log them.
+
+**Error monitoring** tools collect these unexpected errors for you. Sentry, for example, reports uncaught exceptions automatically. An **alert** is a rule that tells a person when a number goes wrong, such as "error rate above 5% for 5 minutes". Good alerts wake someone only when action is needed.
+
+```python
+# Not run here: needs a Sentry account and a DSN (project address).
+import sentry_sdk
+sentry_sdk.init(dsn="https://<key>@<host>/<project>")
+```
+
+## Browsers and CORS
+
+Browsers protect users with a rule called the **same-origin policy**. A web page from one site cannot read responses from another site by default. **CORS** (cross-origin resource sharing) is how your API says which other sites may read its responses. In FastAPI, `CORSMiddleware` holds that list. An origin is the mix of protocol, domain and port, so `https://ai-notes.example` is one origin.
+
+Two details matter. CORS protects browser users only. A script on a server can call your API without any CORS check, so CORS does not replace authentication. Also, never allow every origin with `*` when you send cookies or credentials. List the sites you trust.
+
+## See it in code
+
+The example files are in `examples/backend`. Each one runs by itself and prints fixed output. The first file stores passwords and tokens safely. The second file shows two rate limiters. The third writes JSON logs with request IDs. The last file joins them into a small FastAPI app for a `/ask` endpoint.
+
+<Code file="backend/prod_security" />
+
+This file hashes a password with scrypt and checks it again. It signs a token with PyJWT, then rejects an expired token and a forged token. It keeps only hashes of API keys. Notice that the output never shows the password or the key.
+
+<Code file="backend/prod_ratelimit" />
+
+The fixed window lets three calls per window, then says no until the next window. The token bucket starts full, spends one token per call, and refills by one each second. Both keep separate counts for each key, so Bob is not blocked by Alice.
+
+<Code file="backend/prod_logs" />
+
+Each log line is one JSON object. The request ID is stored in a context variable. This is a Python value (from the `contextvars` module) that keeps a separate copy for each request, even when several requests run at the same time. The last line is a reminder. No log line holds the key itself.
+
+<Code file="backend/prod_app" />
+
+This is the main app. Read the dependencies first: `current_user`, `api_key_owner` and `ask_limit` are small checks, and the routes list them in their signatures. The middleware sets the request ID and records metrics. The demo at the bottom sends requests in order and prints what happens. Watch the fourth call by Alice, printed as `4.4`: it gets 429 and a `Retry-After` header, whose value is printed on the next line. Request 12 shows what a model outage looks like to a user.
+
+To run the real server, you would use a command like this. It is not run here, because this lesson's examples must finish by themselves. The command is for development on your own computer only (`--reload` restarts the server when you save a file). Before a real server, replace the demo secret, users and API keys, and load the token secret from an environment variable, never from the code.
+
+```text
+# Not run here: starts a real server on your machine.
+uvicorn prod_app:app --reload
+```
+
+## Common mistakes
+
+- **"Hashing is the same as encrypting."** Encryption can be reversed with a key. A password hash cannot be reversed. Use a slow password hash with a salt, not a fast one.
+- **"A JWT is secret, so I can put private data in it."** A JWT is signed, not hidden. Anyone can read the payload. Keep private data on the server.
+- **"Printing the whole request is the easiest way to debug."** Requests hold passwords, tokens and private text. Log facts about the event, and never log secrets.
+- **"A list of counts in memory is enough for a rate limit."** Each server keeps its own list, and restarts erase it. Use a shared store when you run more than one server.
+- **"If the health check says OK, the app works."** A liveness check only proves the process is running. Add a readiness check for the database and the model.
+- **"My CORS list stops other programs from calling my API."** CORS only applies inside browsers. Scripts and servers ignore it. Check the token or the key on every route.
+
+## Try it yourself
+
+This takes about 15 minutes. You need Python, the example files, and three packages: run `python -m pip install fastapi pyjwt httpx` first.
+
+1. Open a terminal in the `examples/backend` folder. Run `prod_ratelimit.py` and write down its output.
+2. Open `prod_ratelimit.py` in a text editor. In the token bucket demo, change `capacity=2` to `capacity=3`. Before you run it again, predict the line that starts with `Bucket, second 0`. Then run it and check your guess.
+3. Run `prod_app.py`. Find the line that starts with `4.4 Alice asks` and write down its status code. Then find the `Retry-After` line just below it and write down that value.
+4. Find one log line that has `"request_id": "demo-5"`. Write down which fields it has.
+5. Write one sentence. Which would you choose for a public AI API: a fixed window or a token bucket? Why?
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="A user sends a request to /notes with no token at all. Which status code should the server return, 401 or 403?">
+
+401. The server does not know who the user is, so authentication has failed. A 403 is for a user who is known but not allowed to do the action.
+
+</Question>
+<Question q="Why does the password hash store a random salt next to it?">
+
+The salt is different for each password. So two users with the same password get different hashes, and an attacker cannot use one ready-made list of answers for everyone.
+
+</Question>
+<Question q="A limit of 60 requests per minute uses a fixed window. What is the worst case a caller can send around a minute boundary?">
+
+Up to 120 requests in a few seconds. The caller can use all 60 at the very end of one window, then all 60 at the very start of the next. This is the weak spot of a fixed window.
+
+</Question>
+<Question q="A readiness check fails, but the process is still running. What happens?">
+
+The system stops sending new traffic to that copy, but it does not restart it. A failed liveness check is the one that restarts the container.
+
+</Question>
+<Question q="Two log lines, from two different routes, both carry the same request ID. What does that tell you?">
+
+Both lines were written while handling the same incoming request. The ID is how you collect every log line for one request.
+
+</Question>
+</Quiz>

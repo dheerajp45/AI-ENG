@@ -1,0 +1,8 @@
+PASS test_bad_environment_value_is_rejected
+PASS test_health_says_ok
+PASS test_no_key_set_means_no_writes
+PASS test_post_needs_api_key
+PASS test_post_then_count
+PASS test_ready_checks_database
+PASS test_settings_read_environment
+7 tests passed

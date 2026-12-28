@@ -1,0 +1,7 @@
+Fixed window, second 0: [True, True, True, False]
+Fixed window, second 59: False
+Fixed window, second 60 (new window): True
+Bob has his own count: True
+Bucket, second 0: [True, True, False]
+Bucket, one second later: True
+Bucket, same moment again: False

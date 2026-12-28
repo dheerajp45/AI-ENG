@@ -1,0 +1,3 @@
+{"level": "INFO", "message": "question received", "owner": "alice", "question_length": 12, "request_id": "demo-req-1"}
+{"level": "WARNING", "message": "api key rejected", "reason": "unknown key", "request_id": "demo-req-1"}
+The key itself is never written to the log.

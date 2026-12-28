@@ -1,0 +1,317 @@
+## Why it matters
+
+Imagine you built a chat assistant for your company. It works on your laptop. Your manager asks you to put it on the internet, so that 500 coworkers can use it from their own computers. Your first question is: *"It works for me. Why would it break on the server?"*
+
+This is a very common problem. Your laptop has one version of Python, certain packages, and a certain setting for a database. The server may have different ones. The app then fails in a way you never saw while testing.
+
+This lesson shows the normal fix. You pack the app with everything it needs, test it automatically, send it to a cloud computer, and run enough copies to handle many users. You do not need to be an expert in servers. You need to know the main steps, and why each one exists.
+
+## What a container is
+
+A <Term of="Docker / container">container</Term> is a box that holds one app together with everything it needs to run. That includes the right Python, the packages, and the files. The box keeps the app apart from the computer around it. Think of a lunch box. The food inside is always the same, whether the box sits on your desk or in a school bag.
+
+Containers are often compared with virtual machines. A virtual machine copies a whole computer, including its own operating system. That is heavy, and it can take minutes to start. A container shares the operating system of the machine it runs on. It only packs the app and its helpers. So it is small and starts in seconds.
+
+| | Virtual machine | Container |
+| --- | --- | --- |
+| What it copies | A whole computer, with its own operating system | The app and its packages |
+| Size | Often gigabytes | Often tens or hundreds of megabytes |
+| Start time | Minutes | Seconds |
+| Shares the host's system | No | Yes, the kernel |
+
+### Images and containers
+
+Two words cause confusion. An **image** is a read-only package. It is the recipe with all the parts already in the box, ready to use. A **container** is a running copy made from an image. One image can start many containers, just as one cookie cutter can make many cookies.
+
+You build an image once. You can then start one container on your laptop, another on a test server, and five on a cloud host. Each container starts from the same image, so each one behaves the same way.
+
+## Writing a Dockerfile
+
+A **Dockerfile** is a plain text file with steps. Docker reads it from top to bottom and builds an image. Each line is an instruction in capital letters, such as `FROM`, `COPY` or `RUN`. The official reference lists every instruction and what it does.
+
+Here is a Dockerfile for a FastAPI app. It is longer than a small snippet, so it is shown in full. The `# syntax` line must stay at the very top.
+
+**Dockerfile (not run here):**
+
+```dockerfile
+# syntax=docker/dockerfile:1
+# Stage 1: install the packages in a builder image.
+FROM python:3.13-slim AS builder
+WORKDIR /build
+COPY requirements.txt .
+RUN python -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
+
+# Stage 2: a clean image with only the venv and the app.
+FROM python:3.13-slim
+ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1
+RUN useradd --create-home appuser
+WORKDIR /app
+COPY --from=builder /opt/venv /opt/venv
+COPY . .
+USER appuser
+EXPOSE 8000
+CMD ["uvicorn", "deploy_app:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
+Read it as a list of steps. `FROM` picks a starting image. `WORKDIR` sets the folder inside the box. `COPY` puts files from your project into the image. `RUN` runs a command while the image is built. `EXPOSE` notes which door the app listens on. It is only a note: it does not open the door, so you still need `-p` in `docker run` or `ports` in compose. And `CMD` says what to run when the container starts.
+
+### Multi-stage builds
+
+The Dockerfile above has two `FROM` lines. This is a **multi-stage build**. The first stage has the tools needed to install packages. The second stage starts clean and copies in only the finished packages with `COPY --from=builder`. The build tools never reach the final image. That makes the image smaller, and it has less that could go wrong or be attacked.
+
+### The .dockerignore file
+
+When you build, Docker first sends your project folder to the builder. That folder is called the **build context**. Without care, it also sends junk, such as a local `.venv` folder, cache files and, worst of all, a `.env` file with passwords. A `.dockerignore` file lists paths to leave out. Files that match are removed before anything is sent.
+
+**.dockerignore (not run here):**
+
+```text
+.venv
+__pycache__/
+*.pyc
+.pytest_cache
+.git
+.env
+```
+
+## Running a container with docker run
+
+You build the image with one command, and start a container with another. The command `docker build` makes the image from the Dockerfile. The `-t` flag gives it a name, and the final dot says the Dockerfile is in the current folder.
+
+**Terminal commands (not run here):**
+
+```bash
+docker build -t my-ai-api .
+docker run --rm -p 8000:8000 -e APP_ENV=prod -e API_KEY \
+  -v appdata:/app/data my-ai-api
+```
+
+The `docker run` command has three flags you need to know:
+
+- **`-p 8000:8000`** publishes a port. The left number is the door on your computer, and the right number is the door inside the container. Without it, nothing outside the box can reach the app.
+- **`-e NAME=value`** sets an environment variable inside the container. The app reads it as a setting. With only `-e API_KEY` and no value, Docker copies the value from your own terminal, so the secret is not typed into the command. More on this below.
+- **`-v appdata:/app/data`** mounts a volume. A volume is storage that lives outside the container. A container can be deleted and recreated, and its files are lost. A volume keeps files, but only files the app writes into that folder (here `/app/data`). Our example app keeps its items in the database named by `DATABASE_URL`, not in files, so to keep them you point `DATABASE_URL` at a database that uses a volume, as the compose file below does for Postgres.
+
+The `--rm` flag removes the container when it stops, so you do not fill your computer with old copies.
+
+## Running everything together with Docker Compose
+
+A real AI service rarely runs alone. It needs a database, and often a cache. Starting three containers with three long commands is error-prone. **Docker Compose** reads one file, called `compose.yaml`, and starts all the services together. Each service is one container, and you start them all with one command, `docker compose up`.
+
+Here is a compose file for the app, a Postgres database and a Redis cache. Redis is a fast store for short-lived data. Postgres is a full database. Your app will use the database. Redis starts here too, but this app does not use it yet; you can remove it until you need it. To talk to Postgres, the app needs the `psycopg` package, so it must be in `requirements.txt`.
+
+**compose.yaml (not run here):**
+
+```yaml
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: postgresql+psycopg://app:${DB_PASSWORD:?set DB_PASSWORD}@db:5432/app
+      API_KEY: ${API_KEY:?set API_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      POSTGRES_DB: app
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7
+volumes:
+  db_data:
+```
+
+Notice the service name `db` in the `DATABASE_URL`. Inside the Compose network, each service is reached by its name. So the app connects to `db`, not to `localhost`. This is a common surprise. `localhost` always means "this container itself".
+
+The `depends_on` block with `condition: service_healthy` tells Compose to wait until the database says it is ready. Postgres takes a few seconds to start. The `healthcheck` on the database runs `pg_isready`, a small Postgres tool, every few seconds. The official Compose guide describes this condition as waiting for a dependency to be "healthy". The image tags such as `17` and `7` are examples. Check the official image page for the current version before you use one.
+
+The `${DB_PASSWORD:?set DB_PASSWORD}` form means: read the value from your shell or a `.env` file, and stop with an error message if it is missing. The Compose interpolation reference documents this form. It stops you from starting the app with a blank password by accident.
+
+## Settings, environment variables and secrets
+
+A **setting** is a value that changes between places. Examples are the database address, the log level, and the name of the environment. Hard-coded values in your code are a problem, because you would need to edit and rebuild the code for each place. The twelve-factor app guide, a well-known set of rules for cloud apps, says config belongs in environment variables, not in code.
+
+An **environment variable** is a named value that the operating system passes to a program when it starts. Your app reads them with `os.environ`. A better way is a settings class. The `pydantic-settings` package, built on <Term>Pydantic</Term>, reads each setting from the environment, checks its type, and gives you clear errors. You will see this in the example files.
+
+A **secret** is a setting that must stay private, such as a database password or an API key. Secrets need extra care:
+
+- Never write them into the Dockerfile. Anything in an image can be read by anyone who gets the image. The OWASP secrets guide says secrets should not be placed in Docker `ENV` or `ARG` lines.
+- Keep them out of Git. Put `.env` in `.dockerignore` and in `.gitignore`.
+- Store them in your cloud host's secret store, or in GitHub's encrypted secrets. In GitHub, you add them under the repository settings, and the workflow reads them as `${{ secrets.NAME }}`.
+- Do not print them. A good settings class hides secret values when it is printed.
+
+## Continuous integration with CI/CD
+
+<Term of="CI/CD">CI/CD</Term> means automation that runs on every change. **CI** (continuous integration) runs your tests each time someone pushes code. **CD** (continuous delivery or deployment) sends the tested code to the server. Without this, someone has to remember to run the tests, and sometimes they forget.
+
+GitHub Actions is the CI system built into GitHub. You describe the work in a YAML file stored in the `.github/workflows` folder of your repository. The GitHub guide explains the parts. A **workflow** is the whole process. A **job** is a group of steps. A **step** is one command. A **runner** is the computer that runs the job.
+
+The workflow below runs your pytest tests on every push and pull request. It then deploys only when code is merged into `main`. The `needs: test` line means the deploy job starts only if the tests pass. The deploy step sends a request to a deploy hook URL, which many cloud hosts provide. That URL is a secret.
+
+**.github/workflows/ci.yml (not run here):**
+
+```yaml
+name: tests and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run tests
+        run: pytest
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the cloud host to deploy
+        run: curl --fail -X POST "$DEPLOY_HOOK_URL"
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+```
+
+The `uses:` lines call ready-made actions. `actions/checkout` copies your code onto the runner. `actions/setup-python` installs Python. The version numbers come from the GitHub Actions Python guide. They change over time, so check that page before you copy them. The `if:` line stops the deploy job from running on a pull request. Note that any push to `main` deploys once the tests pass, so protect `main` with branch rules that require a reviewed pull request. The `permissions:` line gives the workflow's token read-only access to your code, the smallest power it needs.
+
+## Deploying to a cloud host
+
+A **cloud host** is a company that runs your container on its computers, in its data centres, and connects it to the internet. You pay for the time and resources it uses. Many hosts have a simple path. You connect your GitHub repository, point the host at your Dockerfile, set the secrets, and it builds and runs the image. Each new push can trigger a new build.
+
+Whatever host you pick, the steps are the same. The host builds your image, stores it, starts containers from it, gives them a public address, and restarts them if they crash. Your job is to supply the image, the settings and the secrets. You do not manage the physical machines.
+
+Check the host's own guide for the exact button names. The steps change often, but the ideas here stay the same.
+
+## Settings in practice
+
+Every deploy should use the same image with different settings. A staging server and a production server get the same image. Only their environment variables differ, for example `APP_ENV=prod` and a different database address. This is the rule from the twelve-factor guide: one build, many deploys. If you rebuild the image for production, you may ship code you never tested.
+
+## Scaling: more machines, stateless apps
+
+**Scaling** means handling more work. There are two ways. **Vertical scaling** gives one machine more power: more memory and more processor cores. It is simple, but one machine has a limit, and it is a single point of failure. **Horizontal scaling** adds more machines or containers that run the same app. Wikipedia describes horizontal scaling as adding new nodes to a computing cluster, and vertical scaling as adding resources to existing nodes.
+
+Horizontal scaling only works well for a <Term of="Stateless service">stateless</Term> app. A stateless service keeps no memory of one user's visit between requests. Any copy can answer any request, because every request carries what it needs. A stateful service stores things in its own memory, such as a shopping cart in a Python list. If the next request lands on a different copy, the cart is gone.
+
+Here is the rule. Put state in a shared place, such as the database, Redis or object storage. Keep the app containers themselves empty. Then you can start ten copies, or stop one, and nothing is lost. Your `/items` endpoint in the example writes to the database named in `DATABASE_URL` for exactly this reason. The default is an in-memory SQLite database, which belongs to one running copy only, so for several copies you set `DATABASE_URL` to a shared database, such as the Postgres service in the compose file. A file on the container's disk would not be shared with the other copies.
+
+## Load balancers and health checks
+
+When you run several copies, something must decide which copy gets each request. That is a **load balancer**. It stands at the front and spreads incoming traffic across the copies. AWS describes load balancing as distributing network traffic across a pool of resources that support an application.
+
+A load balancer needs to know which copies are healthy. It asks each copy with a **health check**, usually a request to a fixed address such as `/health`. If a copy does not answer, the balancer stops sending traffic to it. Good apps use two kinds of check:
+
+- **Liveness** asks: is the process alive? The `/health` endpoint answers this. It should not call the database, so a slow database does not make the host restart a healthy app.
+- **Readiness** asks: can this copy do real work now? The `/ready` endpoint checks the database. A copy that is not ready gets no traffic until it is.
+
+Docker Compose uses the same idea on the database service, as you saw above.
+
+## Zero-downtime deploys and rollbacks
+
+A **deploy** is the act of replacing the running version with a new one. The simple way stops the old version, then starts the new one. Users see errors during the gap. A **zero-downtime deploy** starts the new copies first, waits until their health checks pass, moves traffic over, and only then stops the old copies. Most cloud hosts do this for you when you run more than one copy.
+
+A **rollback** means going back to the last working version. Because every version is a named image, a rollback is just starting the previous image again. This is why you tag images with a version number, and why you never overwrite an image that is already running. If a new deploy breaks something, you roll back in minutes and fix the code later.
+
+## What it costs
+
+Cloud resources cost money while they run, even when no one uses them. Three things drive the bill: how many copies run, how much memory and processor each copy gets, and how much data moves in and out. A forgotten test server that runs all month can cost more than the production app.
+
+A few habits keep the bill sane. Start with one small copy and add more only when your health checks and measurements show you need them. Turn off test environments you do not use. Check the host's price page and its usage view every week while you learn. Cost awareness is part of the job, not an extra.
+
+## See it in code
+
+The three example files below run on your own computer, with no Docker and no internet. First install the packages: `python -m pip install fastapi sqlalchemy pydantic-settings httpx pytest`. The Dockerfile and the CI file read a `requirements.txt` that lists the same packages one per line, plus `uvicorn` and `psycopg[binary]`. The first file, `deploy_config.py`, reads settings from environment variables with pydantic-settings. The second, `deploy_app.py`, is the FastAPI app with a database, a `/health` endpoint, a `/ready` endpoint, and a key check on writes. If `API_KEY` is empty, the app refuses every write with status 503, so writes are never open to everyone. The third, `deploy_app_test.py`, holds the tests. Pytest finds and runs them. The bottom of that file also runs them directly, so you can see the results with `python deploy_app_test.py`. Pytest must still be installed, because the file imports it.
+
+The settings file comes first, because the app reads it. It stops at the wrong value for `APP_ENV`, which is the same check a bad deploy would hit at startup.
+
+<Code file="backend/deploy_config" />
+
+The app file uses `TestClient`, which calls the app in memory without starting a server. It creates the database table when the app starts. The endpoints are the ones a load balancer would call.
+
+<Code file="backend/deploy_app" />
+
+The test file calls the same app. Each test gets a fresh app with its own empty database, so one test cannot break another.
+
+<Code file="backend/deploy_app_test" />
+
+To start the real server, run `uvicorn deploy_app:app --port 8000` in the folder with these files. The Dockerfile runs the same command with `--host 0.0.0.0` added, so traffic from outside the container can reach the app. Set `API_KEY` first if you want to try writes. The tests do not need a server at all.
+
+## Common mistakes
+
+- **"It works on my laptop, so it will work on the server."** The server has a different Python, different settings and a different network. Build a container and test that same container.
+- **"I will put the password in the Dockerfile. It is only for me."** Anyone who gets the image gets the password. Pass secrets at run time or through the host's secret store.
+- **"One copy of the app is enough, so I do not need to think about state."** The day you add a second copy, data stored in one copy's memory will vanish for some users. Store state in the database.
+- **"Using `localhost` in the compose file will reach the database."** Inside a container, `localhost` is that container. Use the service name, such as `db`.
+- **"A health check should check everything, including the database."** Then a short database hiccup makes the host restart every copy at once. Keep liveness simple, and put the database check in readiness.
+
+## Try it yourself
+
+This takes about 15 minutes. Use the example files in the backend folder.
+
+1. Open a terminal in the folder with `deploy_app_test.py`. Run `python deploy_app_test.py`. Count the tests that pass.
+2. Open `deploy_config.py`. Add a new setting called `log_level`, with the value `"info"` as the default. Use the type `str`.
+3. Run `python deploy_config.py` again. The output should not change, because the demo does not print the new setting. Add a line to print `settings.log_level`, then run it again.
+4. Add a test named `test_default_log_level` to `deploy_app_test.py`. It should check that `Settings().log_level` is `"info"` when `LOG_LEVEL` is not set. Run the test file again.
+5. Write one sentence in your notes: why should a deploy use the same image for staging and production, and only change the settings?
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="What is the difference between an image and a container?">
+
+An image is a read-only package, like a recipe with all the parts. A container is a running copy started from that image. One image can start many containers.
+
+</Question>
+<Question q="Why does the Dockerfile use two FROM lines?">
+
+It is a multi-stage build. The first stage installs the packages with build tools. The second stage starts clean and copies in only the finished packages. The build tools never reach the final image, so it is smaller.
+
+</Question>
+<Question q="Your app runs in three copies. A user adds items to a list stored in one copy's memory, then sends the next request, which goes to a different copy. What goes wrong, and how do you fix it?">
+
+The list is missing on the other copies, because the app is stateful. Fix it by storing the data in a shared place, such as the database, so every copy sees the same data. This makes the service stateless.
+
+</Question>
+<Question q="Why should a liveness check not call the database?">
+
+If the database is slow or down, the check fails, and the host may restart a healthy app over and over. Liveness only asks whether the process is alive. The database check belongs in readiness, which decides whether a copy should get traffic.
+
+</Question>
+<Question q="A GitHub workflow has a deploy job with needs: test. What does that line do?">
+
+It makes the deploy job wait for the test job. If any test fails, the deploy job does not start, so broken code is not sent to the server.
+
+</Question>
+</Quiz>

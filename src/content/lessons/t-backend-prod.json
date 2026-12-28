@@ -1,0 +1,21 @@
+{
+  "lead": "How to check who is calling your AI API, limit how often each caller may ask, and write logs and numbers that show what your service is doing.",
+  "checked": "2026-12-28",
+  "sources": [
+    { "title": "OAuth2 with Password (and hashing), Bearer with JWT tokens", "by": "FastAPI", "year": "2026", "url": "https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/", "usedFor": "OAuth2PasswordBearer, the login route, JWT expiry, and decoding tokens." },
+    { "title": "Dependencies", "by": "FastAPI", "year": "2026", "url": "https://fastapi.tiangolo.com/tutorial/dependencies/", "usedFor": "Depends(), reusing checks across routes, and auth checks as dependencies." },
+    { "title": "CORS (Cross-Origin Resource Sharing)", "by": "FastAPI", "year": "2026", "url": "https://fastapi.tiangolo.com/tutorial/cors/", "usedFor": "Origins, CORSMiddleware with allow_origins, and why * cannot be used with credentials." },
+    { "title": "Handling Errors", "by": "FastAPI", "year": "2026", "url": "https://fastapi.tiangolo.com/tutorial/handling-errors/", "usedFor": "Raising HTTPException with a status code and detail, and custom exception handlers." },
+    { "title": "Usage: encoding and decoding JWTs", "by": "PyJWT", "year": "2026", "url": "https://pyjwt.readthedocs.io/en/stable/usage.html", "usedFor": "jwt.encode and jwt.decode, the algorithms argument, and ExpiredSignatureError." },
+    { "title": "hashlib: Secure hashes and message digests (scrypt, pbkdf2_hmac)", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/hashlib.html", "usedFor": "The scrypt parameters n, r, p and dklen, and pbkdf2_hmac in the standard library." },
+    { "title": "Password Storage Cheat Sheet", "by": "OWASP", "year": "2026", "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html", "usedFor": "Never store plain text, use a unique salt, and choose slow hashes such as Argon2id, bcrypt, PBKDF2 or scrypt." },
+    { "title": "Logging HOWTO", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/howto/logging.html", "usedFor": "Log levels, and loggers, handlers and formatters." },
+    { "title": "429 Too Many Requests", "by": "MDN Web Docs (Mozilla)", "year": "2026", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429", "usedFor": "The meaning of status 429 and the Retry-After header." },
+    { "title": "INCR", "by": "Redis", "year": "2026", "url": "https://redis.io/commands/incr/", "usedFor": "How INCR creates a counter at 0, and the rate limiter pattern that pairs INCR with EXPIRE in one transaction." },
+    { "title": "Token bucket", "by": "Wikipedia", "year": "2026", "url": "https://en.wikipedia.org/wiki/Token_bucket", "usedFor": "Tokens added at a fixed rate, and a bucket with a maximum capacity." },
+    { "title": "Monitoring Distributed Systems", "by": "Google, Site Reliability Engineering book", "year": "2026", "url": "https://sre.google/sre-book/monitoring-distributed-systems/", "usedFor": "The four golden signals: latency, traffic, errors and saturation." },
+    { "title": "Observability Primer", "by": "OpenTelemetry", "year": "2026", "url": "https://opentelemetry.io/docs/concepts/observability-primer/", "usedFor": "Logs, metrics and traces, and a trace made of spans that follows a request." },
+    { "title": "Liveness, Readiness and Startup Probes", "by": "Kubernetes", "year": "2026", "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/", "usedFor": "Liveness probes restart a container. Readiness probes say when a container can accept traffic." },
+    { "title": "Python (platform guide)", "by": "Sentry", "year": "2026", "url": "https://docs.sentry.io/platforms/python/", "usedFor": "Sentry as error monitoring that reports uncaught exceptions automatically." }
+  ]
+}

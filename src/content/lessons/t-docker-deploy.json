@@ -1,0 +1,21 @@
+{
+  "lead": "How to pack a FastAPI app into a container, test it automatically, deploy it, and run enough copies to handle many users.",
+  "checked": "2026-12-28",
+  "sources": [
+    { "title": "Docker overview", "by": "Docker, Inc.", "year": "2026", "url": "https://docs.docker.com/get-started/docker-overview/", "usedFor": "What an image is, what a container is, and how containers differ from virtual machines." },
+    { "title": "Dockerfile reference", "by": "Docker, Inc.", "year": "2026", "url": "https://docs.docker.com/reference/dockerfile/", "usedFor": "FROM, COPY, RUN, USER, EXPOSE, ENV and CMD instructions, the exec form of CMD, and the syntax parser line." },
+    { "title": "Multi-stage builds", "by": "Docker, Inc.", "year": "2026", "url": "https://docs.docker.com/build/building/multi-stage/", "usedFor": "Naming build stages with AS and copying files between them with COPY --from." },
+    { "title": "Build context and .dockerignore", "by": "Docker, Inc.", "year": "2026", "url": "https://docs.docker.com/build/concepts/context/", "usedFor": "What the build context is, and that files matching .dockerignore are removed before the build is sent." },
+    { "title": "docker container run", "by": "Docker, Inc.", "year": "2026", "url": "https://docs.docker.com/reference/cli/docker/container/run/", "usedFor": "The -p, -v and -e flags of docker run." },
+    { "title": "Control startup order in Compose", "by": "Docker, Inc.", "year": "2026", "url": "https://docs.docker.com/compose/how-tos/startup-order/", "usedFor": "depends_on with condition service_healthy, and a healthcheck using pg_isready on the database." },
+    { "title": "Interpolation (Compose file reference)", "by": "Docker, Inc.", "year": "2026", "url": "https://docs.docker.com/reference/compose-file/interpolation/", "usedFor": "Reading ${VAR} values, and the ${VAR:?error} form that stops when a value is missing." },
+    { "title": "Building and testing Python (GitHub Actions)", "by": "GitHub", "year": "2026", "url": "https://docs.github.com/en/actions/tutorials/build-and-test-code/python", "usedFor": "Example workflow steps: actions/checkout, actions/setup-python, and running pytest in CI." },
+    { "title": "Using secrets in GitHub Actions", "by": "GitHub", "year": "2026", "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets", "usedFor": "Creating repository secrets in settings and reading them as secrets.NAME in a workflow." },
+    { "title": "Settings management (Pydantic Settings)", "by": "Pydantic", "year": "2026", "url": "https://pydantic.dev/docs/validation/latest/concepts/pydantic_settings/", "usedFor": "BaseSettings reading environment variables, SettingsConfigDict, and init arguments overriding the environment." },
+    { "title": "The Twelve-Factor App: Config", "by": "Adam Wiggins and contributors", "year": "2017", "url": "https://12factor.net/config", "usedFor": "Keeping config in environment variables rather than code, and why config differs between deploys." },
+    { "title": "Secrets Management Cheat Sheet", "by": "OWASP", "year": "2026", "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html", "usedFor": "Not hard-coding secrets, and not placing them in Docker ENV or ARG lines." },
+    { "title": "What is load balancing?", "by": "Amazon Web Services", "year": "2026", "url": "https://aws.amazon.com/what-is/load-balancing/", "usedFor": "Load balancing as spreading traffic across a pool of resources, and load balancers running health checks." },
+    { "title": "Scalability", "by": "Wikipedia contributors", "year": "2026", "url": "https://en.wikipedia.org/wiki/Scalability", "usedFor": "Definitions of horizontal scaling (adding nodes) and vertical scaling (adding resources to a node)." },
+    { "title": "Stateless protocol", "by": "Wikipedia contributors", "year": "2026", "url": "https://en.wikipedia.org/wiki/Stateless_protocol", "usedFor": "A stateless server keeping no session state between requests." }
+  ]
+}

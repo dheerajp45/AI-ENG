@@ -1,0 +1,274 @@
+## Why it matters
+
+Imagine your team builds a chat assistant for a shop. The phone app asks your server a question. Your server asks an AI model for an answer. Then the server saves the chat to a database and sends the answer back to the phone. At each step, one program asks another program for something, and waits for a reply.
+
+Your manager asks: *"Why did the app show an error for one customer?"* You look at the logs and see a line that says "429". Is that a bug in your code, a busy AI service, or a user who sent too many messages? To answer, you need to read the conversation between the programs. That conversation uses a set of rules called HTTP, and this lesson teaches you to read it.
+
+As an AI engineer, you will both build these conversations and call them. Your AI service will offer endpoints for other apps to use. An endpoint is one address on your server, such as `/items`, that answers one kind of request. And every AI provider you pay for, such as OpenAI or Anthropic, is itself a web <Term>API</Term> that your code calls over HTTP.
+
+## Two programs talking
+
+HTTP stands for HyperText Transfer Protocol. A protocol is a set of rules that two programs agree to follow, like the rules of a phone call: who speaks first, and how each side knows the other has finished.
+
+HTTP works in a simple pattern. One program is the **client**. It asks for something. The other program is the **server**. It answers. The client is usually a phone app, a web page, or a Python script. The server is a program running on another computer, waiting for requests.
+
+Think of a restaurant. You are the client. You read the menu, then give your order to the waiter. The kitchen is the server. It makes the dish and sends it back through the waiter. You never walk into the kitchen yourself.
+
+<Flow
+  steps={[
+    { title: "Client asks", text: "The phone app sends a request: get item 5." },
+    { title: "Server works", text: "The server looks in its database for item 5." },
+    { title: "Server answers", text: "It sends a response: here is item 5, status 200." },
+    { title: "Client uses it", text: "The app shows the item on the screen." },
+  ]}
+  caption="Every web conversation follows this pattern: one request, then one response."
+/>
+
+Every HTTP request has the same parts:
+
+- a **method**, which says what to do (read, create, change, delete),
+- an **address**, the URL that says which thing to act on,
+- optional **headers**, which are short labels with extra facts, such as the type of data being sent,
+- an optional **body**, which holds the data itself.
+
+Every response also has parts: a **status code**, a number that says what happened, optional headers, and an optional body. A body is the main content of a message. For an API, the body is often data written in JSON.
+
+The conversation is one request and one response. The server does not remember the last request by itself. Each request must carry what the server needs to answer it. We call this idea **stateless**, and it is why the same server can answer many clients at once.
+
+## Methods: what you want to do
+
+A method is a single word at the start of a request. It tells the server the kind of action you want. Here are the five methods you will meet most often in AI work.
+
+| Method | Plain meaning | Example |
+| --- | --- | --- |
+| **GET** | Read something. Change nothing. | Show item 5 |
+| **POST** | Create something new, or run an action. | Add a new chat message |
+| **PUT** | Replace a whole item with the new version you send. | Save the full new profile |
+| **PATCH** | Change only some fields of an item. | Change only the name |
+| **DELETE** | Remove an item. | Delete chat number 9 |
+
+Two words describe methods more exactly. A method is **safe** if it only reads, so it changes nothing on the server. GET is safe. A method is **idempotent** if sending the same request several times gives the same final result as sending it once. You will see why this matters for retries later in this lesson. The HTTP standard, RFC 9110, lists GET, PUT and DELETE as idempotent. POST is neither safe nor idempotent, because each POST usually creates something new.
+
+<Note>
+
+Methods are a convention. Nothing stops a badly written server from using GET to delete data. But anyone reading your API expects GET to be safe, so follow the convention.
+
+</Note>
+
+## Status codes: what happened
+
+Every response starts with a number from 100 to 599. This is the **status code**. It is the server's short answer to "how did it go?" The first digit tells you the big group.
+
+- **2xx** means success. The request worked.
+- **4xx** means the client made a mistake, or does not have permission. Fixing the request is your job.
+- **5xx** means the server failed, even though the request may have been fine. The server owner has to fix something.
+
+Here are the codes that come up most often. You do not need to memorise every one, but you should know these.
+
+| Code | Name | What it tells you |
+| --- | --- | --- |
+| 200 | OK | The request worked, and here is the result. |
+| 201 | Created | A new item was made. Usually after a POST. |
+| 204 | No Content | It worked, and there is nothing to send back. Common after a DELETE. |
+| 400 | Bad Request | The request is not well formed. |
+| 401 | Unauthorized | You did not prove who you are. Send a valid login or token. |
+| 404 | Not Found | No item lives at this address. |
+| 422 | Unprocessable Content | The address and method are fine, but the data inside is wrong. |
+| 429 | Too Many Requests | You sent too many requests in a short time. Slow down. |
+| 500 | Internal Server Error | The server hit a problem it did not expect. |
+| 503 | Service Unavailable | The server is busy or down for now. Try again later. |
+
+The difference between 401 and 403 is worth knowing. 401 means "I do not know who you are". 403 means "I know who you are, and you may not do this".
+
+The code 429 is very common with AI services. Providers limit how many requests each account can send in a minute or a day. The name for this limit is <Term>Rate limiting</Term>. When you hit it, the server may send a header called `Retry-After`, which says how long to wait. It is usually a number of seconds, but it can also be a date and time. The MDN web docs say this header tells the client how long to wait before it tries again.
+
+<Mistake>
+
+A status code of 200 does not always mean the work is done correctly. Some poorly built APIs return 200 with an error message inside the body. Read the body too, and do not trust the number alone.
+
+</Mistake>
+
+## Headers: labels on the envelope
+
+A header is a line of the form `Name: value`. It is like the writing on the outside of an envelope. It does not hold the letter, but it tells the post office and the receiver important facts: who sent it, what kind of paper is inside, and what the receiver should do with it.
+
+Two headers matter most in this lesson.
+
+- **Content-Type** tells the receiver what kind of data the body holds. For JSON, the value is `application/json`. The MDN page on media types says that the receiver uses this header, not the file name, to decide how to read the body.
+- **Authorization** carries proof of who is calling. The most common form for AI APIs is `Authorization: Bearer` followed by a secret token. The word Bearer means "whoever holds this token is allowed in". Treat the token like a password.
+
+Headers are not case-sensitive by standard. `content-type` and `Content-Type` mean the same thing. Most libraries accept either.
+
+## Path, query and body: three places for data
+
+A request can carry data in three places. Beginners often mix them up, so here is a simple way to remember them.
+
+- **Path** is part of the address itself. In `/items/5`, the path is `/items/5`, and the 5 is the item number. Use the path to name which thing you mean.
+- **Query** is extra text after a question mark. In `/items?limit=10`, the query is `limit=10`. Use it for options that change how the list looks, such as how many items to show, or a filter. Several query parts are joined with `&`, as in `?limit=10&sort=price`.
+- **Body** is the data sent inside the request. Use it for the content you want to save, such as the name and price of a new item. GET requests normally have no body.
+
+<Example>
+
+A shop has a list of items. `GET /items/5` reads item number 5, which is in the path. `GET /items?limit=10` reads the first ten items, where the limit is in the query. `POST /items` with a JSON body creates a new item, and the new name and price are in the body.
+
+</Example>
+
+When you write the code for an API, each of these places becomes a function parameter. FastAPI is a Python library for building web APIs, and you will learn it in the next lesson. Its documentation explains that a parameter named in the path is read from the path, and any other simple parameter becomes a query parameter. You will see this in the code examples.
+
+## JSON: the shared language of APIs
+
+JSON stands for JavaScript Object Notation. It is a plain text format for structured data. It looks like this:
+
+```json
+{"id": 5, "name": "Coffee", "price": 2.5}
+```
+
+JSON has only a few types: text in double quotes, numbers, true or false, null, lists in square brackets, and objects in curly braces. Almost every web API sends and receives JSON. Python turns it into dictionaries and lists, and back again.
+
+Because JSON is plain text, any program in any language can read it. That is why your Python server can talk to a phone app written in another language. The header `Content-Type: application/json` tells both sides that the body is JSON.
+
+## REST: organising URLs around things
+
+REST is a style for designing an API. It stands for Representational State Transfer. Do not worry about the long name. The key ideas are simple.
+
+The most important idea is to think about **resources**. A resource is a thing your API keeps track of: an item, a customer, a chat, a file. Each resource gets its own URL, and the URL names a noun, not an action. Write `/items/5`, not `/getItem?id=5`. Use the method to say what to do with it: `GET /items/5` reads it, and `DELETE /items/5` removes it.
+
+Use plural nouns for collections, such as `/items`, and add an id for one item, such as `/items/5`. Keep the list of nouns small and clear. A customer's orders could be at `/customers/12/orders`, which reads like a sentence.
+
+Leonard Richardson made a model with four levels to measure how REST an API is. Martin Fowler explains it in his article. Level 0 uses one address for everything. Level 1 gives each resource its own URL. Level 2 uses the methods and status codes as HTTP intends. Level 3 adds links in the reply that show the next steps. Level 2 is a good target for your first projects.
+
+REST is a style, not a law. Many useful APIs do not follow every rule. What matters is that your URLs are predictable, and that a reader can guess what each one does.
+
+## Idempotency: what happens when you try again
+
+Now the most important idea for this lesson. Networks are not perfect. Your request may reach the server, but the answer gets lost on the way back. Your app then waits, times out, and wants to try again. This is called a **retry**. Is it safe to send the same request again?
+
+**Idempotency** answers that question. A request is idempotent if sending it several times has the same effect on the server as sending it once. In plain words: doing it again does no extra harm.
+
+Look at two requests. Suppose you send each one twice.
+
+- `PUT /items/5` with the price 3.0 sets item 5 to a price of 3.0. Send it again and item 5 still has the price 3.0. Same result. This request is idempotent.
+- `POST /items` with a new juice creates a new item. Send it again and you get a second juice. Two items now exist, and you wanted one. This request is not idempotent.
+
+This matters a lot for AI services. Suppose your server calls an AI model, which costs money, and the answer is lost on the way back. If your app retries a POST that creates a charge or a saved record, the customer may be charged twice. Designers protect against this with an **idempotency key**: a unique label that the client sends, so the server can spot a repeat and skip the second action. That is a more advanced topic, but you should know it exists.
+
+Retrying is still a good idea, with care. Retry only when the server is busy or broken, meaning code 429 (too many requests) or a 5xx code. Do not retry other 4xx codes such as 400 or 404. Those mean the request itself is wrong, and sending it again gives the same wrong answer. Retry only requests that are safe to repeat, such as GET, PUT and DELETE. Retry a POST only if you send an idempotency key. Wait a little longer before each new try. The example below skips the waiting to stay short, but real code should wait. Engineers call this <Term>Retry with backoff</Term>.
+
+<Flow
+  steps={[
+    { title: "Send", text: "Ask the server for something." },
+    { title: "Check", text: "Look at the status code. 200 or 201 means done." },
+    { title: "Retry", text: "On 429 or 5xx, wait a bit and send again." },
+    { title: "Stop", text: "Give up after a set number of tries, and show an error." },
+  ]}
+  caption="A simple retry loop. Stop trying after a fixed number of attempts, so you do not wait forever."
+/>
+
+## Calling an API from Python
+
+You can call any web API from Python with a library. The two most common are `requests` and `httpx`. This course uses `httpx`, because it works the same way with normal code and with async code. You will use it again when you build AI services in later lessons.
+
+The most useful piece is the client object, `httpx.Client`. You create one, give it a base address, a token and some default headers, and reuse it for many calls. Each call returns a response object. It holds the status code, the headers, and the body. For JSON bodies, `response.json()` turns the text into a Python dictionary or list.
+
+Here is the basic pattern. It is shown here only to explain the idea. It is not run, because it would need the internet.
+
+```python
+import httpx
+
+client = httpx.Client(base_url="https://api.example.com")
+reply = client.get("/items/5")
+print(reply.status_code, reply.json())
+```
+
+Some calls can fail without a status code at all, for example when the network is down. httpx raises an error in that case. The examples here do not catch it, to stay short. In real code, wrap the call in `try:` and `except httpx.HTTPError:`.
+
+For testing, you do not need the internet at all. Python's httpx library includes `httpx.MockTransport`. You give it a function that acts as the server. The function reads each request and returns a fake reply. Your client code does not know the difference, so you can test every branch: the success, the 404, the 429. Two examples in this lesson use this trick. The FastAPI documentation also shows a `TestClient`, which runs a whole FastAPI app in memory, without starting a server.
+
+## Reading API documentation and sending a key
+
+Every API should come with documentation. It tells you the base address, the list of endpoints, the methods, the fields in each JSON body, the status codes it can return, and how to log in. Read it before you write any code. Look for three things first: the example requests, the list of error codes, and the section on authentication.
+
+Authentication is how the server checks who you are. Two common styles appear in AI work.
+
+- An **API key** is a long secret string that identifies your account. Some APIs want it in a header, for example `x-api-key: your-key`. Others want it in `Authorization`.
+- A **bearer token** is a secret that you send after the word `Bearer` in the `Authorization` header. The token may be a key, or a short-lived token that you get by logging in.
+
+Whichever style you meet, follow the docs exactly. Never paste a key into a public file, a chat message, or a web page. Store it in an environment variable and read it from there. A leaked key can let a stranger run up your bill.
+
+If you forget the key or send it wrong, the server replies 401. If the key is valid but your account is not allowed to use that resource, it replies 403.
+
+## See it in code
+
+The three example files below are small, complete programs. Each one runs by itself, prints its results, and finishes. None of them starts a server or needs the internet.
+
+The first file talks to a fake server. It uses `httpx.MockTransport` to show the methods, status codes, query parameters, JSON bodies and the Authorization header. Read the comments first, then the code.
+
+<Code file="backend/http_basics" />
+
+The second file builds a tiny FastAPI app. It has one resource, items, with a method for each action. `TestClient` comes with FastAPI. It calls the app in memory, so no server and no internet are needed. Notice the 422 response: the price was the text "abc", so FastAPI rejected the body before our code ran. FastAPI checks each field with Pydantic, a Python library that checks data against the types you declare. It writes the reason in a list.
+
+<Code file="backend/http_app" />
+
+The third file uses that same app to show idempotency. It sends the same PUT twice and the item count stays at one. It sends the same POST twice and the count rises by two. After that, it shows a small retry function. The function retries a busy server (503) and does not retry a bad request (400).
+
+<Code file="backend/http_retry" />
+
+Run each file with `python http_basics.py`, from the examples folder. The printed output in each file is exactly what you should see. The retry example imports the app from the second file, so keep the two files in the same folder.
+
+To run the real app on your own computer, you would use a server called uvicorn. This is not run in this lesson, so it is shown as text only:
+
+```text
+Not run here. Start the real server in a terminal:
+uvicorn http_app:app --reload
+Then open http://127.0.0.1:8000/docs in a browser.
+```
+
+## Common mistakes
+
+- **"POST and PUT do the same thing."** They do not. PUT sets an item to the version you send, and sending it again changes nothing new. POST usually creates a new item each time, so a retry can make duplicates.
+- **"If the status is 200, everything is fine."** Read the body as well. A broken API can return 200 with an error inside.
+- **"I should retry every error."** Retry only 429 and 5xx. A 400 or 404 will fail again in the same way.
+- **"I can put my API key in the code to make it work."** Anyone who reads or shares that file has your key. Keep keys in environment variables, out of your files.
+- **"Query and path are the same, so I can use either."** They are not. Use the path to name the thing, such as `/items/5`, and use the query for options, such as `?limit=10`.
+
+## Try it yourself
+
+This takes about 15 minutes. Use the first example file as your starting point, and do not use the internet.
+
+1. Make a new folder, copy the three `http_*.py` example files into it, and install the libraries with `python -m pip install fastapi httpx uvicorn`. Then copy `http_basics.py` into a new file called `my_api.py`, in the same folder.
+2. Add a new fake route. When the method is GET and the path is `/items/2`, return status 200 with a JSON body that holds a name of your choice. At the end of the file, add `reply = client.get("/items/2")` and `print(reply.status_code, reply.json())`.
+3. Run `python my_api.py` and check that your new route prints the status you expected.
+4. Add `reply = client.get("/items/7")` and print its status. The fake server should print 404, because no route matches. Run the file and check the printed result.
+5. Write down, in one sentence, which status code you would send if the token were missing, and why.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="A customer's app sends the same request twice, and the server stores two orders. Which kind of method was it most likely, and why was that a problem?">
+
+Probably a POST. POST usually creates something new each time, so it is not idempotent. The second send made a second order. A safer design for retries would use an idempotency key, or a PUT that sets a fixed value.
+
+</Question>
+<Question q="Your AI service returns 429 Too Many Requests. Should your code retry, and what should it do first?">
+
+Yes, a retry can be right for 429, because the limit may reset soon. Wait a little first, longer each time, and use the Retry-After header if the server sends one. Do not retry at once in a tight loop.
+
+</Question>
+<Question q="You send a request with a wrong JSON body and get back 422. Whose job is it to fix it?">
+
+Your client's job. A 422 is a 4xx code, which means the request was wrong. Check the fields and types in the body against the API docs, then send it again with the fix.
+
+</Question>
+<Question q="Which part of a request would you use to pick the second page of results, such as ?page=2?">
+
+The query. The query comes after the question mark, and it changes how the list looks, not which item is named. The path would name a single thing, such as /items/2.
+
+</Question>
+<Question q="Why should you not put your API key directly in a Python file that you share on GitHub?">
+
+Anyone who can read the file can copy the key and use your account, which may cost you money. Store the key in an environment variable instead, and read it from there in your code.
+
+</Question>
+</Quiz>

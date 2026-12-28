@@ -1,0 +1,19 @@
+{
+  "lead": "How programs talk over HTTP: requests, responses, methods, status codes, headers, JSON, REST URLs, and safe retries.",
+  "checked": "2026-12-28",
+  "sources": [
+    { "title": "Overview of HTTP", "by": "MDN Web Docs (Mozilla)", "year": "2026", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview", "usedFor": "HTTP as a client-server protocol of requests and responses." },
+    { "title": "HTTP request methods", "by": "MDN Web Docs (Mozilla)", "year": "2026", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods", "usedFor": "GET, POST, PUT, PATCH and DELETE, and which methods are safe and idempotent." },
+    { "title": "HTTP response status codes", "by": "MDN Web Docs (Mozilla)", "year": "2026", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status", "usedFor": "The meaning of the 2xx, 4xx and 5xx groups, and codes 200, 201 and 401." },
+    { "title": "Idempotent (glossary)", "by": "MDN Web Docs (Mozilla)", "year": "2026", "url": "https://developer.mozilla.org/en-US/docs/Glossary/Idempotent", "usedFor": "The definition of idempotent for HTTP requests." },
+    { "title": "HTTP Semantics (RFC 9110)", "by": "IETF", "year": "2022", "url": "https://datatracker.ietf.org/doc/html/rfc9110", "usedFor": "The standard for methods and status codes, and the section on idempotent methods." },
+    { "title": "429 Too Many Requests", "by": "MDN Web Docs (Mozilla)", "year": "2026", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429", "usedFor": "Rate limiting, and the Retry-After header that says how long to wait." },
+    { "title": "Media types (MIME types)", "by": "MDN Web Docs (Mozilla)", "year": "2026", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/MIME_types", "usedFor": "The Content-Type header and the application/json value." },
+    { "title": "HTTP authentication", "by": "MDN Web Docs (Mozilla)", "year": "2026", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Authentication", "usedFor": "The Authorization header and the Bearer scheme." },
+    { "title": "Richardson Maturity Model", "by": "Martin Fowler", "year": "2010", "url": "https://martinfowler.com/articles/richardsonMaturityModel.html", "usedFor": "The four levels of REST, from one endpoint to resource URLs and verbs." },
+    { "title": "Query Parameters", "by": "FastAPI documentation", "year": "2026", "url": "https://fastapi.tiangolo.com/tutorial/query-params/", "usedFor": "Function parameters that are not in the path become query parameters." },
+    { "title": "Testing", "by": "FastAPI documentation", "year": "2026", "url": "https://fastapi.tiangolo.com/tutorial/testing/", "usedFor": "Calling a FastAPI app with TestClient, with no server running." },
+    { "title": "Quickstart", "by": "HTTPX documentation", "year": "2026", "url": "https://www.python-httpx.org/quickstart/", "usedFor": "Sending GET and POST, reading status_code, and response.json()." },
+    { "title": "Transports", "by": "HTTPX documentation", "year": "2026", "url": "https://www.python-httpx.org/advanced/transports/", "usedFor": "MockTransport, which returns fake replies without a network call." }
+  ]
+}

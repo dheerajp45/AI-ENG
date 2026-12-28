@@ -1,0 +1,9 @@
+GET /items/1 -> 200
+body: {'id': 1, 'name': 'Coffee'}
+GET /items?limit=5 -> 200 {'shown': 5}
+POST /items -> 201 Created
+created: {'id': 2, 'name': 'Tea', 'price': 1.5}
+content type: application/json
+no token -> 401
+GET /nothing-here -> 404
+error caught for status: 404

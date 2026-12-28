@@ -1,0 +1,384 @@
+## Why it matters
+
+You built a chat endpoint with FastAPI. It works on your laptop. Then real users arrive, and three problems appear together.
+
+- **It forgets.** Restart the server and every conversation is gone.
+- **It repeats work.** A popular question gets asked hundreds of times a day, and each time your code waits for the model to write almost the same answer again. That adds <Term>Latency</Term> and cost.
+- **It stalls.** Someone uploads a long PDF and asks for a summary. The request takes a minute, and the browser gives up.
+
+Each problem has a classic tool: a **database** keeps data after the program stops, a **cache** keeps a short-lived copy of expensive results, and a **queue** moves slow work out of the request for a worker to do later. Almost every real AI backend is built on these three.
+
+## The relational model
+
+A relational database stores data in **tables**: grids like a spreadsheet, but with strict rules.
+
+- A **column** is a named field with a type, shared by every row. In a `messages` table, `content` holds text and `tokens` holds a whole number.
+- A **row** is one record: one message, one user, one order.
+- A **primary key** uniquely names each row, usually an `id` column, like a student ID number.
+- A **foreign key** points to the primary key of another table. In `messages`, `user_id` points to `users.id`. It records who wrote the message and stops a message from belonging to nobody.
+
+The `users` table has rows `(1, Ada)` and `(2, Ben)`. The `messages` table looks like this:
+
+| id | user_id | role | content | tokens |
+| --- | --- | --- | --- | --- |
+| 1 | 1 | user | What is SQL? | 3 |
+| 2 | 1 | assistant | A language for asking data. | 6 |
+| 3 | 2 | user | What is an index? | 4 |
+| 4 | 2 | user | And a cache? | 3 |
+
+One user has many messages. That link is why these databases are called *relational*: tables are related through keys. Postgres can also store embeddings (lists of numbers that stand for the meaning of a text) through an extension called pgvector, so a <Term of="Vector database">vector database</Term> can live beside your normal tables.
+
+## Core SQL
+
+SQL (Structured Query Language) is the language for relational databases. You write what you want, and the database decides how to get it. Four commands do most of the daily work:
+
+| Command | Job | Example |
+| --- | --- | --- |
+| `SELECT` | read rows | `SELECT name FROM users WHERE id = 1;` |
+| `INSERT` | add a row | `INSERT INTO users (name) VALUES ('Ada');` |
+| `UPDATE` | change rows | `UPDATE users SET name = 'Ada L.' WHERE id = 1;` |
+| `DELETE` | remove rows | `DELETE FROM users WHERE id = 2;` |
+
+`WHERE` filters rows. Most useful queries combine a few building blocks:
+
+```sql
+SELECT users.name, SUM(messages.tokens)
+FROM messages
+JOIN users ON messages.user_id = users.id
+GROUP BY users.name;
+```
+
+`JOIN` glues rows from two tables together wherever `messages.user_id` matches a `users.id`, so each message gets its author's name. `GROUP BY users.name` folds all rows with the same name into one row per user, and `SUM(messages.tokens)` adds up that user's tokens.
+
+An **index** is a lookup structure on one column: `CREATE INDEX idx_messages_user_id ON messages (user_id);`. We see why it matters next.
+
+<Mistake>
+
+Never glue user text into a SQL string: a clever user can type text that changes the query (SQL injection). Use placeholders instead. With `sqlite3` the placeholder is `?`: `conn.execute("SELECT * FROM users WHERE name = ?", (name,))`. With psycopg it is `%s`. The database treats the value as data, never as SQL.
+
+</Mistake>
+
+## Indexes and slow queries
+
+Imagine a 500-page book with no index. To find every mention of "cache", you would read every page. A book index lists words in order with page numbers, so you jump straight to the right pages.
+
+A database index works the same way: a sorted lookup structure for one column. Without one, the database does a **full table scan**, checking every row. With 20 rows nobody notices. With 20 million rows, requests become slow.
+
+`db_indexes.py` fills a table with 20,000 messages and asks SQLite how it plans to run a query:
+
+```text
+SCAN messages
+SEARCH messages USING INDEX idx_messages_user_id (user_id=?)
+```
+
+`EXPLAIN QUERY PLAN` prints this plan. `SCAN` means reading the whole table. `SEARCH ... USING INDEX` means jumping through the index to matching rows only. Postgres has the same idea with `EXPLAIN` and `EXPLAIN ANALYZE`.
+
+To read a slow query: find it in the logs, ask for its plan, look for a full scan on a big table, add an index on the column used in `WHERE` or `JOIN`, then check the plan again.
+
+Indexes are not free: they take disk space, and every `INSERT`, `UPDATE` or `DELETE` must update them too. Index the columns you filter and join on, not every column. Faster reads also raise <Term>Throughput</Term>: the server answers more requests per second.
+
+## Postgres and connecting from Python
+
+SQLite and Postgres both speak SQL, but they are built for different jobs.
+
+| | SQLite | Postgres |
+| --- | --- | --- |
+| Where it lives | one file, or memory | a server process |
+| Good for | learning, tests, small local apps | real multi-user services |
+| Who connects | one program at a time | many apps over a network |
+
+SQLite needs no setup: `sqlite3.connect(":memory:")` gives a private database that disappears when the connection closes. Postgres is the default for real services: a free, open-source server database that handles many connections and enforces transactions (groups of changes that succeed or fail together, explained below) and access rules. In development it often runs in a <Term of="Docker / container">Docker container</Term>, so every teammate has the same version.
+
+From Python you usually reach Postgres in one of three ways:
+
+- **psycopg** is the low-level driver: you send SQL and get rows back. Its placeholders are `%s`: `cur.execute("SELECT * FROM users WHERE name = %s", (name,))`.
+- **SQLAlchemy** builds SQL from Python and adds an ORM layer that maps classes to tables. Its URL names the database and driver: `postgresql+psycopg://app:secret@localhost/app`, or `sqlite://` for SQLite in memory. The password here is a placeholder. Never write a real password in code: read the URL from an environment variable such as `DATABASE_URL`, and keep `.env` files out of Git.
+- **SQLModel**, by the author of FastAPI, combines SQLAlchemy and Pydantic. One class is both a Pydantic model and a database table.
+
+The examples here run on SQLite. The blocks below are not run here: the first two need a Postgres server, and the SQLModel block needs the `sqlmodel` package.
+
+```python
+import psycopg
+
+with psycopg.connect("dbname=app user=app host=localhost") as conn:
+    rows = conn.execute("SELECT name FROM users").fetchall()
+    print(rows)
+```
+
+```python
+from sqlalchemy import create_engine
+
+engine = create_engine(
+    "postgresql+psycopg://app:secret@localhost/app"
+)
+```
+
+```python
+from sqlmodel import Field, SQLModel
+
+class Message(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    content: str
+```
+
+## ORMs vs raw SQL
+
+An ORM (Object-Relational Mapper) turns table rows into Python objects and back. You write a class for each table:
+
+```python
+class Message(Base):
+    __tablename__ = "messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    content: Mapped[str]
+```
+
+Each instance is a row, and each attribute is a column. A relationship like `user.messages` gives related objects without writing a `JOIN`. You ask for rows with `select(Message).where(Message.role == "user")`, and the ORM writes the SQL. `db_sqlalchemy_orm.py` does this.
+
+| | Raw SQL | ORM |
+| --- | --- | --- |
+| Best when | the query is complex or important | you work with objects and simple queries |
+| What you see | the exact SQL | Python code; SQL is generated |
+| Everyday effort | more typing | less repeated code |
+| Main risk | typos and injection | surprising or extra queries |
+
+The trade-off is control. With raw SQL you always know which query runs, and reports with several joins are often clearer. With an ORM, everyday code is shorter and typed, but generated SQL can be inefficient. The N+1 trap: load 100 users, then read `user.messages` for each one, and the ORM sends one extra query per user, so 101 queries instead of 2.
+
+Learn SQL first, then use an ORM for convenience. When a page is slow, read the queries the ORM generates.
+
+<More title="SQLModel or SQLAlchemy?">
+
+SQLModel is built on SQLAlchemy and Pydantic. In a FastAPI app, one class can be the request model, the response model and the database table. Plain SQLAlchemy is lower-level and has more features. Many teams start with SQLModel and switch to SQLAlchemy for finer control.
+
+</More>
+
+## Migrations
+
+Your Python classes describe the tables you want, but a real database already holds data. Next month you add a `summary` column to `messages`. Recreating the table would delete every conversation, and editing the live database by hand makes your laptop, your teammate's laptop and production drift apart.
+
+A **migration** is a numbered script that changes the schema from one version to the next, recorded in the database. Schema means the shape of the database: tables, columns, types, indexes and rules. Migrations run in order like steps in a recipe, and the database remembers which ones it has applied.
+
+**Alembic**, made by the SQLAlchemy team, stores the current version in a table called `alembic_version`. Each revision is a Python file with an `upgrade()` function and a `downgrade()` function. The usual commands, not run here because they need Alembic and a database:
+
+```bash
+alembic init migrations
+alembic revision --autogenerate -m "add summary column"
+alembic upgrade head
+```
+
+`--autogenerate` compares your models with the database and writes a first draft. Read every draft before applying it: automatic detection is a helper, not a guarantee. Never edit a shared database by hand, and back up data before a migration that drops a column or table.
+
+## Connection pooling
+
+Opening a Postgres connection takes time: a network handshake, a password check and server memory. A fresh connection per request wastes time and can use up the database's limited slots under load.
+
+A connection pool keeps a few open connections ready. Each request borrows one, runs its queries and returns it. A library desk works the same way: lending a book from the shelf takes a moment, while buying a new copy for every reader would empty your wallet.
+
+<Mistake>
+
+Calling `create_engine(...)` inside a route function is a common slip: every request builds its own pool, so pooling never happens. Create the engine once when the app starts and share it.
+
+</Mistake>
+
+SQLAlchemy engines include a pool. For Postgres the default is `QueuePool`: it keeps up to `pool_size` connections open (5 by default) and allows `max_overflow` extra ones (10 by default) in a rush. When all are busy, the next request waits. In-memory SQLite picks a simpler pool, because each new connection would get a different empty database.
+
+A bigger pool does not fix slow queries: if each query takes half a second, more connections help only until the database itself is busy. Size the pool from measurements, and keep the total across all workers below the database's connection limit.
+
+## Caching with Redis
+
+Some work is expensive: calling a large model, running a heavy search, building a report. <Term>Caching</Term> means keeping a copy of a result in fast storage, so later requests take the copy instead of repeating the work.
+
+**Redis** (Remote Dictionary Server) is a popular cache server. It keeps data in memory and stores it as keys mapped to values: a key like `answer:what is a cache` points to the answer text. You set a value with `SET` and read it with `GET`.
+
+Cache entries should almost always have a **TTL** (time to live): a deadline after which Redis deletes the key. `SET key value EX 60` keeps it for 60 seconds. Here is how that looks with `redis-py`; the block is not run here because it needs a Redis server and the `redis` package.
+
+```python
+import redis
+r = redis.Redis(host="localhost", port=6379, db=0,
+                decode_responses=True)
+key = "answer:What is a cache?"
+r.set(key, "A fast temporary store", ex=60)
+print(r.get(key))
+print(r.ttl(key))  # seconds left before Redis deletes the key
+```
+
+With a cache, the application follows a pattern called **cache-aside**: it checks the cache first, and only after a miss goes to the slow source.
+
+<Flow
+  steps={[
+    { title: "1. Request arrives", text: "The app needs an answer for a question." },
+    { title: "2. Check Redis", text: "Look up the key: answer: plus the question." },
+    { title: "3. Hit", text: "Value found? Return it at once. No model call." },
+    { title: "4. Miss", text: "Missing or expired? Compute the answer from the source." },
+    { title: "5. Save and return", text: "Store it with a TTL, such as 60 seconds, then return it." },
+  ]}
+  caption="Cache-aside: the cache sits beside the normal path, not in front of it."
+/>
+
+`db_cache_and_jobs.py` shows this with a tiny in-memory cache and a fake clock, so expiry happens instantly. A real service uses Redis instead.
+
+<Note>
+
+Setting the same key again replaces both the value and its time limit, so each fresh answer gets a fresh deadline.
+
+</Note>
+
+## What to cache, and when stale data bites
+
+Not every value belongs in a cache. Good candidates are expensive, often repeated, and rarely change:
+
+- repeated identical questions to a model, such as "what are your opening hours?";
+- results of slow reports that change daily;
+- things many users share: a model list or a price table.
+
+Bad candidates:
+
+- **Personal data.** If two users share a key, one can see the other's answer. Put the user id in the key, or do not cache private results.
+- **Fast-changing facts.** Stock prices and account balances are wrong quickly.
+- **Writes.** Save a new order in the database, then update or delete the cached copy.
+
+The main risk is **stale data**: the cache holds an old value after the true value changed. If a cached answer says "the shop opens at 9:00" for a day and the hours change at noon, users see the old answer until tomorrow. Shorter TTLs mean fresher data but more misses. When the underlying data changes, delete or update the key too.
+
+Keys must be specific: include everything that changes the answer, such as the question, the model name and version, and important settings. Otherwise an old model's answer can be served as if it came from the new one. Our example key is only the question, to keep it short; a real service builds it from the question, the model name and version, and the user id when answers are personal.
+
+<Example>
+
+A support bot caches "how do I reset my password?" for an hour, because the steps rarely change. It reads a user's current plan from the database every time, because billing must be right.
+
+</Example>
+
+## Background jobs and queues
+
+The last problem is time. Summarising a report or calling a slow model can take minutes. Keeping the request open lets the browser time out and ties up a worker (a process that takes jobs and does them).
+
+**FastAPI BackgroundTasks** is the simplest fix. Add the function to a `BackgroundTasks` parameter, and FastAPI runs it after the response is sent. `db_cache_and_jobs.py` uses it to log each question after the answer goes out.
+
+```python
+@app.post("/ask")
+def ask(body: AskBody, background: BackgroundTasks):
+    # ... build the answer ...
+    background.add_task(log_usage, body.question)
+    return {"answer": answer}
+```
+
+This suits light, non-critical tasks and needs no extra service. It is not a real job system: heavy work slows the same web process, and if the process restarts, the task is lost with no retries.
+
+A <Term>Queue</Term> (job queue) fixes that. The web app, the producer, puts a job on the queue and gets back a job id at once: "accepted, job 42". Separate worker processes take jobs and run them. The user checks progress at `GET /jobs/42`, and the result is saved in the database at the end.
+
+<Flow
+  steps={[
+    { title: "1. Request", text: "The API saves a job row and puts job 42 on the queue." },
+    { title: "2. Reply", text: "The API returns at once: job 42 accepted." },
+    { title: "3. Worker", text: "A separate worker takes job 42 and does the slow work." },
+    { title: "4. Finish", text: "The worker saves the result and marks the job done." },
+    { title: "5. Collect", text: "The client asks for the result, or gets a notification." },
+  ]}
+  caption="A queue moves slow work out of the request path."
+/>
+
+Two well-known Python tools:
+
+| Tool | Needs | Best for |
+| --- | --- | --- |
+| **Celery** | a broker (a program that holds the job messages, such as RabbitMQ or Redis) and workers | larger apps needing retries, schedules and monitoring |
+| **RQ (Redis Queue)** | Redis and workers | smaller apps that want a simple queue |
+
+With Celery, your app calls a task with `.delay(...)`, and a worker runs it; the broker carries job messages between them. RQ is simpler: jobs live in Redis, you call `queue.enqueue(function, argument)`, and workers start with `rq worker`. An RQ sketch, not run here (it needs Redis, the `rq` package and a worker):
+
+```python
+from redis import Redis
+from rq import Queue
+
+queue = Queue(connection=Redis())
+job = queue.enqueue(summarise, "report.pdf")
+```
+
+Jobs should be small and safe to repeat: a worker can crash after doing the work but before marking the job done, so the same job may run again. Store status (waiting, running, done, failed) in your database, and make each job idempotent, as the next section explains.
+
+## Transactions and data integrity
+
+Picture a bank transfer: take 100 from account A, then add 100 to account B. If the program crashes between the steps, the money has vanished. A **transaction** makes the steps one unit: both changes are saved together, or both undone. You finish with `COMMIT` to keep them or `ROLLBACK` to undo them.
+
+In Python, the `with` block handles this. With psycopg, leaving the `with` block commits; an exception rolls back. In `sqlite3`, `with conn:` commits at the end and rolls back on an error. `db_sqlite_basics.py` inserts a user called Cleo, then tries to insert a message for user 99, who does not exist. The foreign key rejects it, and the rollback also removes Cleo. (The example commits its earlier update and delete first, so the rollback undoes only this block.)
+
+A close cousin is <Term>Idempotency</Term>: an action is idempotent when doing it twice has the same effect as doing it once. "Set the summary of document 7 to this text" is idempotent; "add 100 to the balance" is not. Jobs may run again after a crash, so make a second run harmless: check whether the work is done, or give each job a unique id.
+
+Rules that protect data are called **constraints**, and together they give you data integrity: primary keys (no duplicate ids), `NOT NULL` (a required value), `UNIQUE`, correct types, and foreign keys (no orphan rows, meaning rows that point to a parent that does not exist). Enforce them in the database, not only in Python, because other programs touch the same data. SQLite checks foreign keys only when `PRAGMA foreign_keys = ON` is set, as the example does. It also does not enforce column types unless the table is declared `STRICT`; Postgres always does.
+
+## See it in code
+
+The four example files build up the tools from this lesson. Run each with `python <file>.py` from `examples/backend`. Install the packages first with `python -m pip install sqlalchemy fastapi httpx`. The SQLite-only examples need nothing extra.
+
+The first file creates an in-memory chat database with two linked tables, then runs every core SQL statement.
+
+<Code file="backend/db_sqlite_basics" />
+
+The output shows filtered messages, a join with user names, per-user totals, an update, a delete and a failed transaction. After the failed insert, 0 users are named Cleo, so the rollback worked. Nothing is left on disk: the database vanishes when the connection closes.
+
+The second file stores the same kind of data through SQLAlchemy's ORM, with classes, a relationship and `select` queries.
+
+<Code file="backend/db_sqlalchemy_orm" />
+
+Its output shows the same kind of totals and a delete, for different sample data, but Python objects and `session.commit()` replace SQL strings.
+
+The third file fills a table with 20,000 messages and compares SQLite's plan before and after an index.
+
+<Code file="backend/db_indexes" />
+
+Before the index, the plan says `SCAN messages`: every row is checked. After it, `SEARCH ... USING INDEX`: SQLite jumps to the 100 matching rows, and the answer is still 700 tokens. Wording varies between SQLite releases; the switch from `SCAN` to `SEARCH` is what matters.
+
+The last file puts a small cache and a background task around a FastAPI `/ask` endpoint. A fake clock moves time by hand, so the 60 second TTL expires instantly.
+
+<Code file="backend/db_cache_and_jobs" />
+
+The first ask misses and calls the fake model. The second ask hits: the answer comes from the cache, and the model is not called. After 61 seconds the key has expired, so the third ask misses and calls the model again. The background task has written three rows to `usage_log`, and six messages are stored. In a real service, Redis and Celery or RQ replace the toy cache and `BackgroundTasks`.
+
+## Common mistakes
+
+- **"SQLite is all I need for production."** SQLite is great for learning, tests and small tools. A public multi-user service usually needs a server database such as Postgres, with pooling, backups and access control.
+- **"An index on every column makes every query fast."** Each index takes space and slows writes, which must update it too. Index the columns you filter and join on, and check the query plan.
+- **"With an ORM I never need to know SQL."** An ORM writes SQL for you, and you still have to debug it. When a page is slow, read the generated queries or write SQL by hand.
+- **"A cached value can stay until the data changes, whenever that is."** Without a TTL or an explicit delete, old answers can stay for a long time. Give every key a TTL and delete it when the source changes.
+- **"BackgroundTasks is a job queue, so a 10-minute job can go there."** BackgroundTasks runs in the web process after the response, with no retries and no protection if the process restarts. Long or important work belongs in Celery or RQ.
+- **"If each SQL statement works on its own, the group of changes is safe."** Without a transaction, a crash halfway leaves earlier changes saved. Wrap related steps in one transaction, and let the database enforce keys and other rules.
+
+## Try it yourself
+
+This takes about 15 minutes. You will change the cache example and watch the TTL do its job.
+
+1. Copy `db_cache_and_jobs.py` into a new file called `my_cache.py` in the same folder. Run `python my_cache.py` and check that the printed output matches the example.
+2. Predict what happens if the clock moves 59 seconds instead of 61. Change `clock.advance(61)` to `clock.advance(59)` and run again. Is the third ask a hit or a miss? Why?
+3. Change the cache TTL from 60 to 30 in `cache = TTLCache(ttl=60, now=clock.now)`, keep `clock.advance(59)`, and run again. What changes?
+4. Add one more request for a different question, `"What is SQL?"`, just before the `db.close()` line at the bottom of the file. Does it hit or miss? How many model calls do you see now?
+5. Bonus: open `db_sqlite_basics.py`, add a third user and one message for that user, then print every message with its user name. Which part of the SQL do you need to change?
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="In a messages table, the column user_id points to the id column in users. What kind of column is this, and what does it stop?">
+
+It is a foreign key. When foreign keys are enforced, it stops a message from pointing to a user who does not exist, so there are no orphan messages.
+
+</Question>
+<Question q="You want one row per user showing the user's name and the total tokens they used across all messages. Which two SQL keywords do you need?">
+
+JOIN, to match each message with its user, and GROUP BY, to fold each user's rows together so SUM can add their tokens.
+
+</Question>
+<Question q="A query plan changes from SCAN messages to SEARCH messages USING INDEX after you add an index. Explain the difference in plain words.">
+
+Before the index, the database checked every row in the table. After it, the database uses the index to jump to the matching rows only, so it reads far fewer rows on a large table.
+
+</Question>
+<Question q="In the cache-aside pattern, what does the application do when the key is in the cache, and what does it do when the key is missing?">
+
+When the key is there, it returns the cached value and skips the slow work. When the key is missing, it computes or fetches the value from the source, stores it in the cache with a TTL, and returns it.
+
+</Question>
+<Question q="Why does a backend keep a pool of database connections instead of opening a new connection for every request?">
+
+Opening a connection takes time and uses a slot on the database server. A pool reuses a small set of ready connections, so requests start their queries sooner and the database is not flooded when traffic rises.
+
+</Question>
+</Quiz>

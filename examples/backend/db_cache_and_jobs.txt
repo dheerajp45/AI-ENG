@@ -1,0 +1,12 @@
+First ask served_from: miss
+  answer: Answer 1 to: What is a cache?
+  model calls so far: 1
+Same question served_from: hit
+  answer: Answer 1 to: What is a cache?
+  model calls so far: 1
+61 seconds later served_from: miss
+  answer: Answer 2 to: What is a cache?
+  model calls so far: 2
+Background usage log rows: 3
+Messages saved: 6
+Cache hits: 1 misses: 2

@@ -1,0 +1,348 @@
+## Why it matters
+
+You have written a Python function that takes a user's question, calls an LLM, and returns an answer with token counts. Right now, it only runs on your own laptop when you type a command in the terminal.
+
+Your teammate builds a web page or a mobile app, and asks: *"How can my app send a question to your Python code and get the answer back?"*
+
+You need a web API—a program that listens for HTTP requests over the network (an HTTP request is a message one program sends another, as you saw in the last lesson), checks the incoming data, runs your Python logic, and sends back a JSON response (JSON is a plain-text format for data, with names and values like a Python dictionary). In Python, the standard tool for building that backend is <Term>FastAPI</Term>, paired with Pydantic for checking data. Many Python AI services—from simple chatbots to retrieval systems—use this pair.
+
+## Installing and running your first app
+
+FastAPI is the web framework that routes HTTP requests to your Python functions. **Uvicorn** is the server program that actually listens on a network port and passes each incoming request to FastAPI. Think of FastAPI as the kitchen that prepares each order, and Uvicorn as the front door that takes orders from the street and hands back the food.
+
+Install both in your virtual environment with `pip`:
+
+```bash
+pip install fastapi uvicorn pydantic-settings httpx
+```
+
+Inside a file named `main.py`, you create one `FastAPI()` object—often called `app`—and attach functions to it:
+
+```python
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}
+```
+
+To start the development server, run Uvicorn from your terminal:
+
+```bash
+uvicorn main:app --reload
+```
+
+Here is what each part of that command means:
+
+- `main` is the Python file name (`main.py`).
+- `app` is the `FastAPI()` variable inside that file.
+- `--reload` tells Uvicorn to restart automatically whenever you save a change to your code. That saves you from stopping and starting the server by hand while you build.
+
+Once it is running, opening `http://127.0.0.1:8000/health` in your browser returns `{"status": "ok"}`.
+
+## Path operations, path parameters, and query parameters
+
+In HTTP, a request has a **method** (such as `GET` to read data or `POST` to send data) and a **path** (such as `/health` or `/ask`). FastAPI calls each endpoint a **path operation**. You create one by placing a decorator above a Python function. A decorator is a line that starts with `@`. It wraps the function below it and, here, tells FastAPI which method and path should call that function:
+
+- `@app.get("/models")` handles a `GET` request.
+- `@app.post("/ask")` handles a `POST` request.
+- `@app.put(...)`, `@app.patch(...)`, and `@app.delete(...)` handle updates and deletions.
+
+Often the URL itself carries extra information. FastAPI gives you two ways to read values from the URL: **path parameters** and **query parameters**.
+
+| Kind | Where it lives in the URL | When to use it |
+| --- | --- | --- |
+| **Path parameter** | Inside the path, like `/models/mini` | To name a specific thing, such as a model ID or user ID |
+| **Query parameter** | After `?`, like `/models?detail=true` | For optional filters, flags, or page limits |
+
+You declare a path parameter by wrapping its name in curly braces in the decorator and adding the same name to your function's arguments:
+
+```python
+@app.get("/models/{model_id}")
+def get_model(model_id: str, detail: bool = False):
+    return {"model_id": model_id, "detail": detail}
+```
+
+Any function argument that is *not* in the path string becomes a query parameter automatically. Because `detail: bool = False` has a default value of `False`, the caller can leave it out. If they visit `/models/mini?detail=true`, FastAPI converts `"true"` into the Python boolean `True` for you.
+
+Notice one small rule: if you have both a fixed path like `/models/default` and a variable path like `/models/{model_id}`, put the fixed one *first* in your file. FastAPI checks paths from top to bottom and stops at the first match.
+
+## Pydantic models for request and response bodies
+
+When a user sends a question to an AI endpoint, the question does not belong in the URL. URLs are short, get saved in browser history, and are awkward for long text. Instead, the client sends a `POST` request with a JSON **request body**.
+
+To describe what that JSON must look like, you write a **<Term>Pydantic</Term> model**. A Pydantic model is a Python class that inherits from `BaseModel` and lists each field with a normal Python type hint:
+
+```python
+from pydantic import BaseModel
+
+class AskRequest(BaseModel):
+    question: str
+    max_tokens: int = 100
+```
+
+When you use `AskRequest` as a parameter in `@app.post("/ask")`, FastAPI reads the incoming JSON, hands it to Pydantic, and passes a clean, typed `AskRequest` object into your function.
+
+<Flow
+  steps={[
+    { title: "1. JSON arrives", text: "Client sends a POST body to /ask" },
+    { title: "2. Pydantic checks", text: "Types, defaults, and rules are checked" },
+    { title: "3. Your function runs", text: "Receives a typed AskRequest object" },
+    { title: "4. Response filtered", text: "response_model strips extra fields" },
+  ]}
+  caption="How FastAPI and Pydantic handle a request from start to finish."
+/>
+
+You can also set a **response model** on the decorator with `response_model=AskResponse`. This does two helpful jobs:
+
+1. **It guarantees the output shape.** Every response from that endpoint is checked against `AskResponse` before it leaves your server.
+2. **It hides internal fields.** Suppose your function builds a dictionary that includes `"internal_cost_cents": 0.02` or a user's database password hash for internal logging. If `AskResponse` does not list `internal_cost_cents`, FastAPI removes it automatically before sending the JSON to the client. You never leak private fields by accident.
+
+<Mistake>
+
+Do not return a raw database object or internal dictionary without a `response_model`. One day someone adds a secret field like `api_key` or `password_hash` to that object, and your API starts sending it to every user. Always declare a response model that lists only what the caller should see.
+
+</Mistake>
+
+## Automatic validation and interactive /docs
+
+What happens when a caller sends bad data—for example, `max_tokens: "hello"` instead of a number, or leaves out `question` completely?
+
+Without FastAPI, you would have to write dozens of `if` checks by hand. With FastAPI and Pydantic, you write none. FastAPI stops the request before your function even runs and sends back HTTP status **422 Unprocessable Content** with a clear JSON message naming the exact field that failed and why.
+
+Even better, FastAPI reads all your type hints and Pydantic models to build an interactive website at `/docs` (powered by **Swagger UI**) and another at `/redoc`. When your server is running, you can open `http://127.0.0.1:8000/docs` in a browser, see every endpoint, inspect the expected JSON fields, and click **Try it out** to send real test requests without writing any frontend code.
+
+<Note>
+
+Remember this shortcut: your Python type hints do three jobs at once. They give you editor autocomplete, they validate incoming and outgoing data at runtime, and they write your `/docs` page automatically.
+
+</Note>
+
+## Deeper with Pydantic: fields, validators, nested models, and Settings
+
+Simple type hints like `str` and `int` are a great start, but real AI apps need tighter rules. A `question` should not be empty, and `max_tokens` should not be `-5` or `1000000`.
+
+### Field constraints and defaults
+
+Pydantic's `Field()` lets you attach rules and default values to any attribute:
+
+- `min_length=3` and `max_length=200` bound the length of a string.
+- `ge=10` (greater than or equal to 10) and `le=500` (less than or equal to 500) bound a number.
+- `default=50` sets a fallback when the caller leaves the field out.
+
+### Custom validators
+
+Sometimes built-in bounds are not enough. For example, `"   "` has length 3, so `min_length=3` would let it pass even though it is blank! You can add a `@field_validator` method to clean and check the value:
+
+```python
+@field_validator("question")
+@classmethod
+def must_not_be_blank(cls, value: str) -> str:
+    cleaned = value.strip()
+    if len(cleaned) < 3:
+        raise ValueError("Question is too short.")
+    return cleaned
+```
+
+If the validator raises `ValueError`, Pydantic turns it into a clean 422 validation error for the caller.
+
+### Nested models
+
+Real responses are rarely flat. Just as an LLM API returns an answer alongside a `usage` object holding token counts, you can nest one `BaseModel` inside another:
+
+```python
+class TokenUsage(BaseModel):
+    input_tokens: int
+    output_tokens: int
+    total_tokens: int
+
+class AskResponse(BaseModel):
+    question: str
+    answer: str
+    usage: TokenUsage
+```
+
+Pydantic checks both the outer `AskResponse` and the inner `TokenUsage` automatically.
+
+### Settings for configuration
+
+Every backend needs settings such as an API key, an app name, or a default model name. Hard-coding secrets inside your Python files is unsafe, especially if you push code to Git.
+
+The `pydantic-settings` package gives you `BaseSettings`. It looks just like `BaseModel`, except it automatically reads values from **environment variables** (or a `.env` file) and checks their types when you create the settings object. If a required setting is missing or has the wrong type, creating `Settings()` fails at once with a clear error, instead of a crash hours later when a user hits an endpoint. Create it once when the app starts, and a bad setting stops the app before it serves anyone. To read a `.env` file, you must say so: add `model_config = SettingsConfigDict(env_file=".env")` inside the class. In our example, `api_key` has no default, so the app cannot run without the `API_KEY` environment variable. The example sets that variable itself only so the file runs alone; in real use you set it in your shell.
+
+## Dependency injection with Depends
+
+As your API grows, many endpoints need the same helper work:
+
+- Reading the app's `Settings` object.
+- Checking an `x-api-key` header to see who is calling.
+- Opening a database session for the request and closing it when the request finishes.
+
+Copy-pasting that code into every endpoint is messy and easy to get wrong. FastAPI solves this with **dependency injection** using `Depends`.
+
+"Dependency injection" sounds grand, but the idea is simple: instead of your endpoint creating its own tools, you declare what it needs as a parameter with `Depends(...)`, and FastAPI runs the helper function first and hands the result to your endpoint.
+
+```python
+@router.post("/chat")
+async def chat(
+    body: ChatIn,
+    settings: Settings = Depends(get_settings),
+    _key: str = Depends(verify_key),
+):
+    ...
+```
+
+Here, before `chat` runs, FastAPI calls `get_settings()` and `verify_key()`. If `verify_key()` raises an error because the key is wrong, `chat` never runs at all. Dependencies can even depend on *other* dependencies—for instance, `verify_key` can itself use `Depends(get_settings)` to read the expected key. And when you write tests later, you can swap out a real database or auth dependency with a fake one in one line.
+
+## Async endpoints and calling external APIs
+
+In Module 2, you learned that calling an outside AI service is **I/O-bound**: your code sends a prompt over the network and spends most of its time waiting for the reply.
+
+FastAPI supports both normal `def` functions and `async def` functions:
+
+- Use `async def` when your endpoint uses `await`—for example, calling an external LLM API with an async HTTP client like `httpx.AsyncClient`, or querying an async database. While one request is waiting on the LLM, Uvicorn's event loop can handle other incoming requests. The event loop is the part of Python's `asyncio` that switches between tasks whenever one of them is waiting.
+- Use plain `def` when your endpoint only runs normal, blocking Python code. FastAPI automatically runs plain `def` endpoints in a separate thread pool (a small group of worker threads kept ready for this job) so they do not freeze the event loop.
+
+<Example>
+
+Suppose your `/chat` endpoint calls an AI provider that takes 2 seconds to reply. With `async def` and `await client.post(...)`, 50 users asking questions at the same time can all wait concurrently. With a blocking `time.sleep` or blocking network call inside an `async def`, all 49 other users would be stuck waiting in line.
+
+</Example>
+
+## Error handling with HTTPException and custom responses
+
+Validation errors (422) happen automatically, but your own code will also hit problems: a requested model does not exist, a user's quota is empty, or an API key is invalid.
+
+To stop immediately and send a clean HTTP error, raise `HTTPException`:
+
+```python
+from fastapi import HTTPException
+
+raise HTTPException(status_code=404, detail="Unknown model")
+```
+
+FastAPI catches `HTTPException`, sets the HTTP status code (such as `401` for unauthorized or `404` for not found), and sends `{"detail": "Unknown model"}` as JSON.
+
+If you want every occurrence of a certain Python error to return your own custom JSON format—for instance, adding an `"error_code"` field—you can register a handler with `@app.exception_handler(MyError)`. That keeps error formatting in one place instead of repeating `try / except` blocks in every route.
+
+## Splitting a growing app with routers
+
+Putting two endpoints in `main.py` is fine. Putting forty endpoints—for chat, documents, users, and billing—into one giant file quickly becomes hard to read.
+
+FastAPI gives you `APIRouter`. Think of an `APIRouter` as a mini `FastAPI` app for one topic, kept in its own Python file (for example, `routers/chat.py`):
+
+```python
+from fastapi import APIRouter
+
+router = APIRouter(prefix="/v1")
+```
+
+You attach endpoints to `@router.post("/chat")` instead of `@app.post(...)`. Then, in `main.py`, you plug each router into your main app with `app.include_router(router)`. Every route in that router automatically gets the `/v1` prefix, and you can even attach shared dependencies (like `verify_key`) to the whole router at once.
+
+## Streaming responses for token streaming
+
+LLMs write answers one <Term of="Token">token</Term> at a time. Waiting 8 seconds for the whole paragraph to finish before showing anything makes an app feel broken. Instead, AI backends stream words to the user as soon as they arrive.
+
+In FastAPI, you do this with `StreamingResponse`:
+
+```python
+return StreamingResponse(
+    fake_token_stream(question),
+    media_type="text/event-stream",
+)
+```
+
+You pass it an `async def` generator function that uses `yield` to send one chunk at a time. Setting `media_type="text/event-stream"` uses **Server-Sent Events (SSE)**—a simple text format where each message starts with `data: ` and ends with two newlines (`\n\n`). Many AI client libraries read SSE streams. In a browser, `EventSource` reads SSE but only sends GET requests, so for a POST like ours you read the stream with `fetch()`. The [real-time lesson](/modules/backend/t-realtime) explains why.
+
+## CORS and middleware basics
+
+**Middleware** is code that wraps around *every* request before it reaches your endpoint and around *every* response before it goes back out. Common uses include timing requests, logging, and **CORS** (Cross-Origin Resource Sharing).
+
+If your frontend web page runs at `http://localhost:3000` and tries to call your FastAPI backend at `http://localhost:8000`, the browser blocks the request by default for security. The port numbers differ, so the browser treats them as two different **origins**.
+
+To allow your frontend to talk to your backend, add `CORSMiddleware` to your FastAPI app and list the allowed origins:
+
+```python
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+```
+
+In production, list only the exact website addresses you own—never leave `allow_origins=["*"]` with `allow_credentials=True`, because that lets any website on the internet make authenticated requests to your API.
+
+## See it in code
+
+Each example below uses FastAPI's `TestClient` (built on `httpx`) to call the app directly in memory, with no separate server needed. Read the comments from top to bottom.
+
+### 1. Endpoints, Pydantic models, validation, and /docs
+
+This first file builds a tiny AI helper API with a `GET` endpoint (using path and query parameters) and a `POST /ask` endpoint. Notice how `AskResponse` hides `internal_cost_cents` from the caller, and how sending a 2-letter question triggers an automatic 422 validation error.
+
+<Code file="backend/fastapi_basics" />
+
+### 2. Settings, Depends, async endpoints, errors, and routers
+
+The second file puts `BaseSettings`, `Depends`, `APIRouter`, `HTTPException`, and `async def` together. Calling `/v1/chat` with a bad API key returns `401`, asking for an unknown model returns `404`, and a valid request waits asynchronously and returns the reply.
+
+<Code file="backend/fastapi_depends_async" />
+
+### 3. Streaming tokens and CORS middleware
+
+The third file shows how to stream words one by one with `StreamingResponse` in SSE format, and how `CORSMiddleware` adds the `access-control-allow-origin` header when a request arrives from `http://localhost:3000`.
+
+<Code file="backend/fastapi_streaming_cors" />
+
+## Common mistakes
+
+- **"Putting `async def` on a function makes blocking code non-blocking."** If you call `time.sleep` or a blocking HTTP library inside `async def`, the whole event loop freezes. Use `await` with async libraries, or use plain `def` so FastAPI runs it in a worker thread.
+- **"Returning a dict or database model directly is fine."** Without `response_model`, internal or sensitive fields can leak to callers. Always define a response model with only the public fields.
+- **"Defining `/models/{model_id}` before `/models/default`."** FastAPI matches routes from top to bottom, so `/models/{model_id}` will swallow `"default"` as a `model_id`. Put fixed paths first.
+- **"Hard-coding API keys in `main.py`."** Secrets in source code end up in Git history. Use `BaseSettings` from `pydantic-settings` to load them from environment variables or a `.env` file.
+- **"Using `allow_origins=['*']` in production without thinking."** Wide-open CORS lets any site call your API from a user's browser. List only the specific frontend origins you trust.
+
+## Try it yourself
+
+This takes about 15 minutes. Start from `fastapi_basics.py` and run it with your Python interpreter.
+
+1. Make a new folder, install the libraries with `pip install fastapi uvicorn pydantic-settings httpx`, and copy `fastapi_basics.py` into a new file called `my_notes_api.py` there.
+2. Add a `NoteIn` Pydantic model with `title: str` (at least 2 characters) and `text: str` (at least 5 characters), plus a `NoteOut` model that hides an internal field called `secret_tag`.
+3. Add a `POST /notes` endpoint that stores notes in a Python list, and a `GET /notes/{note_id}` endpoint that raises `HTTPException(status_code=404, detail="Note not found")` if the ID does not exist.
+4. Use `TestClient(app)` at the bottom of the file to create a note, read it back, test a missing note ID (expect 404), and test a 1-character title (expect 422).
+5. Run the file with `python my_notes_api.py` and check that all four responses match what you expected. (If you also want to see `/docs` in a browser, run `uvicorn my_notes_api:app --reload` and open `http://127.0.0.1:8000/docs`.)
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Why does FastAPI use Pydantic models for request and response bodies instead of plain dictionaries?">
+
+Pydantic checks field types, defaults, and custom rules automatically, returning a clear 422 error on bad input. On the way out, a `response_model` guarantees the response shape and strips out any internal fields you did not list.
+
+</Question>
+<Question q="What is the difference between a path parameter and a query parameter?">
+
+A path parameter is part of the URL path itself, such as `/models/mini`, and usually identifies a specific item. A query parameter comes after `?`, such as `/models?detail=true`, and is used for optional filters or flags.
+
+</Question>
+<Question q="Why do we use Depends instead of calling helper functions directly inside every endpoint?">
+
+`Depends` lets you declare shared logic—such as checking an API key, loading settings, or opening a database session—in one place. FastAPI runs it before your endpoint, can chain dependencies together, and lets you swap it out easily in tests.
+
+</Question>
+<Question q="When should an endpoint be `async def` rather than plain `def`?">
+
+Use `async def` when the endpoint uses `await` to wait on I/O, such as calling an external LLM API with an async client. Use plain `def` for normal blocking Python code so FastAPI can run it in a worker thread without freezing the event loop.
+
+</Question>
+<Question q="What happens when you send an invalid JSON body to a FastAPI endpoint, and where can you test endpoints in a browser?">
+
+FastAPI rejects the invalid body before your function runs and returns HTTP status 422 with details about which field failed. You can inspect and test all endpoints in a browser using the auto-generated Swagger UI at `/docs`.
+
+</Question>
+</Quiz>

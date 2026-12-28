@@ -1,0 +1,4 @@
+Client got: Echo: hello
+Client got: Echo: how are you?
+server: client connected
+server: client disconnected cleanly
