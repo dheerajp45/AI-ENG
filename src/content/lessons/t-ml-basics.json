@@ -1,0 +1,17 @@
+{
+  "lead": "The few machine learning ideas you need to test any AI feature: training and test data, overfitting, baselines, and the numbers that show if a model is really good.",
+  "checked": "2026-12-28",
+  "sources": [
+    { "title": "What is Machine Learning?", "by": "Google for Developers", "year": "2026", "url": "https://developers.google.com/machine-learning/intro-to-ml/what-is-ml", "usedFor": "Learning from examples instead of writing rules." },
+    { "title": "Supervised Learning", "by": "Google for Developers", "year": "2026", "url": "https://developers.google.com/machine-learning/intro-to-ml/supervised", "usedFor": "Labels, and supervised learning." },
+    { "title": "Datasets: Dividing the original dataset", "by": "Google Machine Learning Crash Course", "year": "2026", "url": "https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets", "usedFor": "Training, validation and test sets, and why test sets wear out." },
+    { "title": "Overfitting", "by": "Google Machine Learning Crash Course", "year": "2026", "url": "https://developers.google.com/machine-learning/crash-course/overfitting/overfitting", "usedFor": "Overfitting, and the sick-trees example." },
+    { "title": "Thresholds and the confusion matrix", "by": "Google Machine Learning Crash Course", "year": "2026", "url": "https://developers.google.com/machine-learning/crash-course/classification/thresholding", "usedFor": "True and false positives and negatives." },
+    { "title": "Classification: Accuracy, recall, precision, and related metrics", "by": "Google Machine Learning Crash Course", "year": "2026", "url": "https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall", "usedFor": "Accuracy, precision, recall, F1, and imbalanced data." },
+    { "title": "Metrics and scoring: quantifying the quality of predictions", "by": "scikit-learn", "year": "2026", "url": "https://scikit-learn.org/stable/modules/model_evaluation.html", "usedFor": "Checking the definitions and the F1 formula." },
+    { "title": "Cross-validation: evaluating estimator performance", "by": "scikit-learn", "year": "2026", "url": "https://scikit-learn.org/stable/modules/cross_validation.html", "usedFor": "Why you never test on the training data." },
+    { "title": "Precision and recall", "by": "Wikipedia", "year": "2026", "url": "https://en.wikipedia.org/wiki/Precision_and_recall", "usedFor": "The trade-off between precision and recall." },
+    { "title": "Your AI Product Needs Evals", "by": "Hamel Husain", "year": "2024", "url": "https://hamel.dev/blog/posts/evals/index.html", "usedFor": "Why LLM features need test sets and numbers." },
+    { "title": "Evaluation best practices", "by": "OpenAI", "year": "2026", "url": "https://developers.openai.com/api/docs/guides/evaluation-best-practices", "usedFor": "Testing LLM features on examples you keep apart." }
+  ]
+}

@@ -1,0 +1,6 @@
+accuracy  94%
+precision 80%
+recall    89%
+F1        0.84
+lazy filter accuracy 82%
+lazy filter recall 0%
