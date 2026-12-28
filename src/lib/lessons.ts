@@ -29,7 +29,9 @@ export function hasFullLesson(id: string) {
 export function getLessonInfo(id: string): LessonInfo {
   const text = readFileSync(path.join(DIR, `${id}.mdx`), "utf8");
   const { lead, checked, sources } = JSON.parse(readFileSync(path.join(DIR, `${id}.json`), "utf8"));
-  const sections = [...text.matchAll(/^## (.+)$/gm)].map((m) => ({ id: headingId(m[1]), label: m[1].trim() }));
+  // Skip "## " lines inside fenced code blocks: they are not page headings.
+  const prose = text.replace(/^(```|~~~)[\s\S]*?^\1/gm, "");
+  const sections = [...prose.matchAll(/^## (.+)$/gm)].map((m) => ({ id: headingId(m[1]), label: m[1].trim() }));
   const words = text
     .replace(/^(import|export) .*$/gm, "")
     .replace(/<[^>]+>/g, " ")

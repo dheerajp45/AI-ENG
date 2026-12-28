@@ -1,0 +1,90 @@
+{
+  "lead": "How to explain core AI concepts, reason about latency, cost, and quality, design systems on a whiteboard, and walk through your flagship project.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Retrieval",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/retrieval",
+      "usedFor": "How RAG retrieves relevant chunks from private documents."
+    },
+    {
+      "title": "Evaluation",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/evals",
+      "usedFor": "Building eval datasets and catching regressions before shipping."
+    },
+    {
+      "title": "API pricing",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/pricing",
+      "usedFor": "Input vs output token billing, prompt caching, and batching."
+    },
+    {
+      "title": "Pricing",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "usedFor": "Token pricing levers, prompt caching, and batch discounts."
+    },
+    {
+      "title": "Building effective agents",
+      "by": "Anthropic",
+      "year": "2024",
+      "url": "https://www.anthropic.com/research/building-effective-agents",
+      "usedFor": "When to use single agents vs multi-agent systems, and agent loop design."
+    },
+    {
+      "title": "Effective context engineering for AI agents",
+      "by": "Anthropic",
+      "year": "2025",
+      "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+      "usedFor": "Context compaction, subagent isolation, and managing long agent traces."
+    },
+    {
+      "title": "LLM01:2025 Prompt Injection",
+      "by": "OWASP",
+      "year": "2025",
+      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "usedFor": "Direct and indirect prompt injection risks and layered defences."
+    },
+    {
+      "title": "The System Design Primer",
+      "by": "Donne Martin, GitHub",
+      "year": "2026",
+      "url": "https://github.com/donnemartin/system-design-primer",
+      "usedFor": "Core backend scaling, caching, and reliability patterns."
+    },
+    {
+      "title": "What are Forward Deployed Engineers, and why are they so in demand?",
+      "by": "Gergely Orosz, The Pragmatic Engineer",
+      "year": "2025",
+      "url": "https://newsletter.pragmaticengineer.com/p/forward-deployed-engineers",
+      "usedFor": "Origins of the FDE role and why AI companies hire for customer-facing engineering."
+    },
+    {
+      "title": "OpenAI Careers",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://openai.com/careers/",
+      "usedFor": "Forward Deployed Engineer responsibilities in scoping and deploying production AI."
+    },
+    {
+      "title": "Anthropic Careers",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://www.anthropic.com/careers/jobs",
+      "usedFor": "Applied AI Forward Deployed Engineer expectations for customer integrations."
+    },
+    {
+      "title": "Palantir Careers",
+      "by": "Palantir",
+      "year": "2026",
+      "url": "https://www.palantir.com/careers/",
+      "usedFor": "Forward Deployed Software Engineer (Delta) focus on problem decomposition and customer delivery."
+    }
+  ]
+}

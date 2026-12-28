@@ -1,0 +1,13 @@
+| | p95 latency (ms) | Cost (example $) | Score (0-1) |
+|---|---|---|---|
+| Before | 920 | 0.012 | 0.82 |
+| After | 505 | 0.0047 | 0.79 |
+| Change | -45.1% | -60.8% | -3.7% |
+| Sample size | 500 runs | 500 runs | 40 runs (small sample) |
+
+p95 latency (ms): load test, same 500 prompts.
+  Trade-off: cache uses extra memory.
+Cost (example $): token counts x example prices.
+  Trade-off: shorter prompt may drop detail.
+Score (0-1): hand-scored by me, 40 questions.
+  Trade-off: small quality drop.
