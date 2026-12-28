@@ -1,0 +1,8 @@
+7 tokens: The sun rises in the east.
+4 tokens: Unbelievable!
+3 tokens: strawberry
+10 tokens: सूरज पूर्व में उगता है।
+2265 'Un'
+9880 'bel'
+45794 'ievable'
+0 '!'

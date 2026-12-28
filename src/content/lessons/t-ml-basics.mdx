@@ -1,0 +1,233 @@
+## Why it matters
+
+Imagine your company adds an AI feature that reads support emails and marks the angry ones, so a person can answer them first. Your manager asks: *"Is it good enough to switch on?"*
+
+You cannot answer with "it looked fine when I tried it". You need numbers. And the numbers you need were invented long before chatbots, in a field called <Term of="Machine Learning">machine learning</Term>.
+
+As an AI engineer, you will almost never train a model yourself. But you will test models all the time. Testing is how you decide which model to use, whether a change made things better, and whether a feature is safe to ship. This lesson teaches the few machine learning ideas that make testing possible. There is no hard maths. You only need to divide one number by another.
+
+## Rules or examples
+
+There are two ways to make a computer do a task.
+
+**Write rules.** A programmer writes every step. *"If the email contains 'free money', mark it as spam."* This works well when the rules are clear. But spam keeps changing, and nobody can write rules for every new trick.
+
+**Learn from examples.** You show the computer thousands of emails that people have already marked as *spam* or *not spam*. It finds the patterns on its own. This is machine learning.
+
+<Flow
+  steps={[
+    { title: "Examples", text: "10,000 emails, each marked spam or not spam" },
+    { title: "Training", text: "The model adjusts its numbers to match the marks" },
+    { title: "Model", text: "Can mark emails it has never seen" },
+  ]}
+  caption="Machine learning: the model learns the rules from examples, instead of a person writing them."
+/>
+
+The mark on each example is called a **label**. It is the right answer, written by a person.
+
+### Supervised and unsupervised
+
+- **Supervised learning** uses examples *with* labels. The labels act like a teacher who says right or wrong. Spam filters, and most of what you will test as an AI engineer, work like this.
+- **Unsupervised learning** uses examples *without* labels. The model looks for groups or patterns by itself. For example, it can sort thousands of customer messages into groups of similar ones, without being told what the groups are.
+
+You met a third kind in the last lesson. An LLM learns by guessing the next token (a small piece of text), and the text itself holds the right answer. No person has to write labels. This is often called **self-supervised** learning.
+
+## Never test on the training examples
+
+A student gets the exam questions a week before the exam. They learn the answers by heart and score 100%. Did they learn the subject? You cannot tell. You only find out with new questions they have never seen.
+
+Models are the same. So before training, you split your labelled examples into three groups. This is called a <Term of="Train/test split">train / validation / test split</Term>:
+
+<Flow
+  steps={[
+    { title: "Training set", text: "About 70–80%. The model learns from these." },
+    { title: "Validation set", text: "About 10–15%. You check your progress and choose settings." },
+    { title: "Test set", text: "About 10–15%. Used once, at the end, for the final score." },
+  ]}
+  caption="The exact shares vary. What matters is that the test set stays hidden until the end."
+/>
+
+Why a separate validation set? While you work, you will look at scores many times and change things to make them better. Slowly, your choices start to fit those particular examples. Google's machine learning course warns that a test set becomes less useful each time you check it again. Keeping the test set apart, and using it only at the end, gives you one honest score.
+
+<Mistake>
+
+The same thing happens with LLM features. You write a prompt, try it on ten questions, fix it until all ten work, and then report "10 out of 10". Those ten questions are now your training set. Keep a separate set of questions that you never look at while you improve the prompt.
+
+</Mistake>
+
+## Overfitting and underfitting
+
+<Term>Overfitting</Term> is the student who learned the answers by heart. The model fits its training examples very well, including small random details that do not matter, but it does badly on new examples.
+
+**Underfitting** is the opposite. The model is too simple to learn the pattern at all, so it does badly everywhere.
+
+You spot them by comparing two scores:
+
+| What you see | Training score | Test score | What it means |
+| --- | --- | --- | --- |
+| Overfitting | Very high | Much lower | It memorised instead of learning |
+| Underfitting | Low | Low | It did not learn the pattern |
+| Good fit | High | Almost as high | It learned something that works on new data |
+
+<Example>
+
+A model learns to spot sick trees from photos. On the training photos it is almost perfect. On new photos it is often wrong. It had learned details of those particular photos, not what a sick tree looks like. Google's machine learning course uses this example to explain overfitting.
+
+</Example>
+
+## Always start with a baseline
+
+A **baseline** is the score of the simplest possible solution. Before you celebrate a result, ask: *what would a lazy method score?*
+
+- For a spam filter: say "not spam" to every email.
+- For a chatbot feature: the old version, or a simple keyword search.
+- For a new expensive model: the cheap model you already use.
+
+A model that scores 85% sounds good. But if the lazy method scores 82%, the model is only slightly better. A number only means something next to its baseline. You will see a lazy baseline in the code example below.
+
+## Accuracy, and why it can lie
+
+**Accuracy** is the share of answers that were right. It is the first number everyone looks at, and it is easy to understand.
+
+But it can fool you when one answer is much more common than the other. Imagine a bank checks 1,000 payments, and 10 of them are fraud. A model that says "not fraud" every time is right 990 times. Its accuracy is **99%**, and it has not caught a single fraud. It is useless, and the 99% hides that.
+
+When one kind of answer is rare, the rare kind is usually the one you care about. So you need numbers that look at it directly.
+
+## The confusion matrix
+
+To see *how* a model is wrong, sort every answer into four boxes. This table is called a <Term>confusion matrix</Term>. Here it is for a spam filter that checked 510 emails:
+
+| | It said **spam** | It said **not spam** |
+| --- | --- | --- |
+| **Really spam** (90) | 80 — right (true positive) | 10 — missed (false negative) |
+| **Really not spam** (420) | 20 — false alarm (false positive) | 400 — right (true negative) |
+
+The words sound complicated, but they are simple:
+
+- **Positive** means the model said "yes, this is the thing" (here: spam). **Negative** means it said "no".
+- **True** means it was right. **False** means it was wrong.
+
+So a *false positive* is a false alarm: a normal email thrown into spam. A *false negative* is a miss: spam that got through.
+
+The two mistakes are rarely equally bad. A missed spam email is a small annoyance. An important email from your boss lost in the spam folder is a bigger problem. The confusion matrix lets you count each mistake on its own.
+
+## Precision and recall
+
+These two numbers look at the rare thing from two sides.
+
+<Term>Precision</Term> asks: **when the model said yes, how often was it right?**
+The filter said "spam" 100 times (80 + 20). It was right 80 times. Precision is 80 ÷ 100 = **80%**.
+
+<Term>Recall</Term> asks: **of all the real cases, how many did the model find?**
+There were 90 real spam emails (80 + 10). It found 80. Recall is 80 ÷ 90 = **89%**.
+
+| | Starts from | For our filter |
+| --- | --- | --- |
+| **Precision** | What the model said | It said spam 100 times. 80 were really spam: **80%** |
+| **Recall** | What was really there | There were 90 real spam emails. It found 80: **89%** |
+
+You usually cannot have both at 100%. A filter that marks almost everything as spam finds all the spam, so recall is high, but it makes many false alarms, so precision is low. A very careful filter makes few false alarms but misses more.
+
+Which one matters more depends on the cost of each mistake:
+
+| Task | Worse mistake | Care most about |
+| --- | --- | --- |
+| Spam filter | Losing a real email | Precision |
+| Screening for a serious illness | Missing a sick person | Recall |
+| Flagging fraud for a person to check | Missing fraud | Recall |
+| Auto-blocking user accounts | Blocking an innocent user | Precision |
+
+<Note>
+
+A simple way to remember them: **p**recision is about the **p**redictions it made. **R**ecall is about how many of the **r**eal cases it **r**emembered to find.
+
+</Note>
+
+### F1: one number for both
+
+Sometimes you need a single number, for example to compare two models. The <Term>F1</Term> score combines precision and recall. It is a kind of average that punishes a big gap between them: if either one is low, F1 is low too.
+
+For our filter, F1 is **0.84**. You do not need the formula to use it. Remember that F1 is high only when both precision and recall are high.
+
+<More title="The formula, if you want it">
+
+F1 = 2 × precision × recall ÷ (precision + recall)
+
+For our filter: 2 × 0.80 × 0.89 ÷ (0.80 + 0.89) ≈ 0.84.
+
+A normal average of 0.80 and 0.89 would be 0.845, almost the same. But try precision 1.0 and recall 0.1: the normal average is 0.55, while F1 is only 0.18. That is the point of F1. A model that is great on one side and terrible on the other does not get a good score.
+
+</More>
+
+## Where you will use this as an AI engineer
+
+These numbers come back again and again in this course.
+
+- **Testing an LLM feature.** You build a set of example questions with the right answers, which is a test set. Then you run your feature on it and count. This is called an <Term>eval</Term>. If your feature sorts emails into "angry" and "not angry", you report precision and recall, exactly like the spam filter.
+- **Search, and RAG (looking things up before answering).** In Module 4 you will build systems that find documents before answering. Recall asks *did it find the right document?* Precision asks *how much of what it found was useful?*
+- **Comparing models or prompts.** You compare scores on the same test set, next to a baseline, before you switch.
+- **Reading other people's claims.** When a company says "our model is 95% accurate", you now know to ask: on what data, compared with what baseline, and what are the precision and recall?
+
+<Example>
+
+You build a feature that flags angry customer emails. On 200 labelled emails, it flags 40. Of those, 30 are really angry, so precision is 75%. But there were 50 angry emails in total, so recall is 60%: it missed 20 angry customers. Now you can decide. Is missing 2 angry customers out of every 5 acceptable? If not, change the prompt and test again on the same 200 emails.
+
+</Example>
+
+## See it in code
+
+This program does the sums for the spam filter above. It needs only Python or Node.js, with no extra packages. Read the comments first: they are the lines that start with `#` or `//`.
+
+<Code file="foundations/score-spam-filter" />
+
+Look at the last two lines. The lazy filter, which never says "spam", still scores 82% accuracy, because most emails are not spam. Its recall is 0%. So accuracy alone makes the gap look small: 94% against 82%. Recall shows the real difference: the filter finds 89% of the spam, and the lazy one finds none.
+
+## Common mistakes
+
+- **Testing on the examples you used to build it.** The score will look great and mean little. Keep test examples apart.
+- **Trusting accuracy alone.** When one answer is rare, check precision and recall for that answer.
+- **No baseline.** "85%" means nothing until you know what a simple method scores.
+- **Too few test examples.** With 10 examples, one mistake changes the score by 10 points. Use as many as you can afford to label well.
+- **Changing the test set between versions.** To compare two versions, test both on exactly the same examples.
+
+## Try it yourself
+
+This takes about 15 minutes, with pen and paper.
+
+1. Think of 20 messages you received this week. Mark each one: *needs a reply today*, or *can wait*. These are your labels.
+2. Now pretend to be a "model". Without looking at your labels, use one simple rule: *a message needs a reply today if it contains a question mark.* Mark all 20 again with this rule.
+3. Fill in a confusion matrix: how many were true positives, false positives, false negatives and true negatives?
+4. Work out accuracy, precision and recall.
+5. Write one sentence: is this rule good enough for you? Which mistake would annoy you more, a false alarm or a miss?
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="A model gets 99% accuracy on finding a rare disease. Why might it still be useless?">
+
+If only 1% of people have the disease, a model that always says "healthy" also gets 99%. Accuracy hides that it never finds a sick person. Look at recall: of the people who really were sick, how many did it find?
+
+</Question>
+<Question q="Your training score is 98%, but your test score is 71%. What is the most likely problem?">
+
+Overfitting. The model fits its training examples very well, but it did not learn something that works on new examples. If both scores were low, it would be underfitting.
+
+</Question>
+<Question q="A fraud checker flagged 50 payments. 40 were really fraud. There were 80 fraud payments in total. What are its precision and recall?">
+
+Precision is 40 ÷ 50 = 80%: when it said fraud, it was right 80% of the time. Recall is 40 ÷ 80 = 50%: it found only half of all the fraud.
+
+</Question>
+<Question q="For a smoke alarm, which matters more, precision or recall? Why?">
+
+Recall. Missing a real fire is far worse than a false alarm from burnt toast. You accept more false alarms so that you almost never miss a fire.
+
+</Question>
+<Question q="You improved a prompt until it answered all 15 of your test questions correctly. Why should you not report 100%?">
+
+You changed the prompt while looking at those 15 questions, so they became your training examples. The prompt may only work on them. Test it on new questions that you did not look at while you were improving it.
+
+</Question>
+</Quiz>

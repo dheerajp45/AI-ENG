@@ -1,0 +1,4 @@
+numbers per text: 384
+0.77  My bicycle is missing.
+0.56  Where can I buy a bike?
+0.02  The soup is hot.

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Read } from "@/components/Read";
 import { Topic } from "@/components/Topic";
+import { FullLesson } from "@/components/lesson/FullLesson";
 import { getLesson, modules } from "@/lib/content";
+import { getLessonInfo, hasFullLesson } from "@/lib/lessons";
 
 type Props = { params: Promise<{ slug: string; lesson: string }> };
 
@@ -21,5 +23,10 @@ export default async function LessonPage({ params }: Props) {
   const found = getLesson(slug, lesson);
   if (!found) notFound();
 
-  return found.lesson.type === "read" ? <Read {...found} /> : <Topic {...found} />;
+  const { lesson: item } = found;
+  if (item.type === "read") return <Read {...found} />;
+  if (!hasFullLesson(item.id)) return <Topic {...found} />;
+
+  const { default: Body } = await import(`@/content/lessons/${item.id}.mdx`);
+  return <FullLesson {...found} info={getLessonInfo(item.id)} Body={Body} />;
 }

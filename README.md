@@ -24,3 +24,10 @@ Open [http://localhost:3000](http://localhost:3000).
 Checklist ticks are saved as `lessonId::index`, so add new checklist items at the end of a list and never reorder them.
 
 Progress uses the same `localStorage` keys as the old HTML file (`aieng_roadmap_progress_v1`).
+
+## Writing a full lesson
+
+A full lesson is `src/content/lessons/<lesson id>.mdx` plus a `.json` file with its intro line, sources and the date they were checked. Lessons without these files show the older link-based page.
+
+- Mark a glossary word once per section with `<Term>`. The build fails if the word is not in `glossary.json`.
+- Show code with `<Code file="folder/name" />`. It reads `examples/folder/name.py`, `.mjs` and the saved output in `.txt`, so readers see the code that was tested. Versions are pinned in `examples/requirements.txt` and `examples/package.json`.
