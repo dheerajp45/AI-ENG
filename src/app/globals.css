@@ -329,8 +329,30 @@ a[data-current="true"] > .num { background: var(--mark); color: var(--ink); }
 .nav-lessons .status { width: 1rem; height: 1rem; margin: 0.15rem 0.0625rem 0; }
 .nav-lessons .icon[data-icon="build"] { width: 1.125rem; height: 1.125rem; margin-top: 0.1rem; }
 
-.rail { position: sticky; top: calc(var(--topbar) + var(--s6)); align-self: start; font-size: 0.9375rem; line-height: 1.35; }
-.rail p { margin-bottom: var(--s2); font-weight: 650; }
+.rail {
+  position: sticky;
+  top: var(--topbar);
+  max-height: calc(100dvh - var(--topbar));
+  align-self: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: calc(var(--s6) * -1);
+  margin-left: calc(var(--s1) * -1);
+  padding: 0 var(--s2) var(--s7) var(--s1);
+  scroll-padding-top: 5rem;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.rail p {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--s6) 0 var(--s2);
+  background: var(--bg);
+  font-weight: 650;
+}
 .rail a { display: block; padding: 0.3rem 0; color: var(--ink-faint); text-decoration: none; }
 .rail a:hover { color: var(--ink); }
 .rail a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 0.3em; text-underline-offset: 0.12em; text-decoration-skip-ink: none; }
