@@ -1,0 +1,35 @@
+Summary of the numbers (describe):
+       input_tokens  output_tokens  cost_usd
+count      10.00000       10.00000  10.00000
+mean      709.50000      214.50000   0.00642
+std       455.18281      182.64188   0.00836
+min       260.00000       70.00000   0.00030
+25%       302.50000       82.50000   0.00035
+50%       610.00000      112.50000   0.00046
+75%      1032.50000      327.50000   0.01255
+max      1500.00000      600.00000   0.02280
+
+Calls per model (value_counts):
+model
+fast-mini    6
+pro-large    4
+Name: count, dtype: int64
+
+Expensive calls (over $0.01):
+    call_id      model  cost_usd
+2         3  pro-large    0.0152
+4         5  pro-large    0.0131
+7         7  pro-large    0.0228
+10       10  pro-large    0.0109
+
+Summary per model (groupby):
+           calls  avg_cost  median_latency
+model                                     
+fast-mini      6   0.00037           700.0
+pro-large      4   0.01550          2200.0
+
+pro-large costs about 41.7 times fast-mini per call
+
+Start of the JSON text:
+[{"call_id":1,"model":"fast-mini","input_tokens":420,"output_tokens":130,"latency":850.0,"cost_usd":
+Rows read back from JSON: 10

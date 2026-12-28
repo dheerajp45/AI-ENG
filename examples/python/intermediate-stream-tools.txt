@@ -1,0 +1,11 @@
+start: make_answer
+end: make_answer
+full answer: Your order will arrive on Friday.
+type: generator
+streamed: Your order will arrive on Friday. 
+open order-1042
+working in order-1042
+close order-1042
+1. user: Hi
+2. assistant: Hello! How can I help?
+3. user: Where is my order?

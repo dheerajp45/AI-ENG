@@ -1,0 +1,2 @@
+Saved chart to data-latency-chart.png
+Latency values drawn: 9

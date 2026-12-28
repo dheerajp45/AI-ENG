@@ -1,0 +1,16 @@
+Array: [ 420  310 1050  275  980]
+Shape (length of each dimension): (5,)
+Number of dimensions: 1
+Number of items: 5
+
+Total tokens per call: [ 550  405 1120  355 1330]
+
+Loop gives the same answer: True
+
+Total input tokens: 3035
+Average input tokens: 607.0
+Biggest call: 1050
+
+[[0 1 2]
+ [3 4 5]]
+Column sums: [3 5 7]

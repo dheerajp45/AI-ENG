@@ -1,0 +1,359 @@
+## Why it matters
+
+Imagine you build a small AI app that answers questions from your company's manuals. It works on your laptop. You send the folder to a colleague, and on her computer it crashes at once. The reason: she has a different version of one library, and a function your app uses was renamed in that version. Two weeks later you update a library on your own laptop, and the app breaks there too, even though you changed nothing in the code.
+
+This happens all the time in real AI work. A real service runs on a server, often inside a <Term of="Docker / container">Docker</Term> box. Many teams also run a robot that checks every change before it goes live. That robot is called a CI/CD pipeline. Both need the same packages, every time, and both need a quick check that nothing broke.
+
+This lesson teaches four habits that prevent these problems. Keep each project in its own space. Pin the exact versions of your packages. Lay out your project in a tidy way. Write automatic tests. None of this is AI work by itself, but AI engineers use it every day.
+
+## Keep each project in its own space
+
+A computer has one main copy of Python, and one copy of each library can be installed into it. If project A needs version 1 of a library and project B needs version 2, one of them will break. You cannot have both in the same place.
+
+The fix is a virtual environment, usually called a **venv**. A venv is a folder with its own copy of Python and its own packages. When you *activate* it, your terminal uses only the packages in that folder. Each project gets its own venv, so the projects never fight.
+
+<Flow
+  steps={[
+    { title: "Create", text: "Run the create command. It makes a folder called .venv, which holds its own Python program and starts with no extra packages." },
+    { title: "Activate", text: "Turn it on for this terminal window." },
+    { title: "Install", text: "Packages go into .venv, not into the main Python." },
+    { title: "Run", text: "Your code sees only the packages in .venv." },
+  ]}
+  caption="The four steps. You do the first two once per project. Then you install and run as usual."
+/>
+
+The commands are slightly different on each system:
+
+| Your computer | Create the venv | Activate it |
+| --- | --- | --- |
+| Windows, PowerShell | `python -m venv .venv` | `.venv\Scripts\Activate.ps1` |
+| Windows, cmd | `python -m venv .venv` | `.venv\Scripts\activate.bat` |
+| macOS or Linux | `python3 -m venv .venv` | `source .venv/bin/activate` |
+
+On macOS and Linux, use `python3` to create the venv. On Windows, if `python` is not found or opens the Microsoft Store, use `py -m venv .venv` instead. After you activate the venv, `python` works on every system. When the venv is active, your terminal line starts with `(.venv)`. To leave it, type `deactivate`.
+
+<More title="If PowerShell says the script cannot run">
+
+Windows can block scripts by default. The Python documentation suggests this command, which allows scripts only for your own user account:
+
+`Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`
+
+You only need to run it once.
+
+</More>
+
+A venv is disposable. If it gets messy, delete the folder and make a new one. Never copy a venv from one computer to another. Make a new one on each computer, and install the packages again from a list. You will learn how to make that list in the next section.
+
+### uv: a newer, faster tool
+
+Many AI engineers now use a tool called uv instead. It is made by a company called Astral, and it does three jobs at once. It makes the venv, installs packages, and runs your code inside the venv. You do not need to activate anything.
+
+Astral changes its install command from time to time, so check the current one on the official site, docs.astral.sh/uv. The main commands look like this:
+
+- `uv init example` makes a new project folder called example, with a settings file inside.
+- `uv add ruff` adds a package to the project and saves it in the settings file.
+- `uv sync` makes the venv match the settings file.
+- `uv run example.py` runs your file inside the venv.
+
+The classic way and the uv way do the same jobs:
+
+| Job | Classic way | uv way |
+| --- | --- | --- |
+| Make the environment | `python -m venv .venv`, then activate | `uv sync` |
+| Add a package | `python -m pip install ruff` | `uv add ruff` |
+| Run your code | activate, then `python file.py` | `uv run file.py` |
+
+Both are good. The classic way works everywhere Python does, so it is the one this lesson shows first. Learn it, and uv will make sense quickly.
+
+## Install packages and pin their versions
+
+A package is code that someone else wrote and shared, so you do not have to write it yourself. A package is like a tool you borrow from a shop. The shop for Python packages is called PyPI, the Python Package Index. You install packages with a tool called **pip**. Pip comes with Python.
+
+Here is how to install pytest, the testing tool we use later:
+
+```bash
+python -m pip install pytest==9.2.0
+```
+
+The part `==9.2.0` is a **pin**. A pin says: install exactly this version. Without it, pip installs the newest version it can find. That may be a different version next week, and your code might stop working. A pin is a promise that everyone gets the same code.
+
+### requirements.txt: a list of pins
+
+A file called `requirements.txt` is a plain list of packages and their pinned versions. It is the shopping list for a project. Each line looks like this:
+
+```text
+pytest==9.2.0
+```
+
+To make the list from your venv, run this command while the venv is active:
+
+```bash
+python -m pip freeze > requirements.txt
+```
+
+The word *freeze* means "write down exactly what is installed now". The list also includes small helper packages that pytest needs, such as `iniconfig` and `pluggy`. That is fine. Pinning all of them means every copy matches exactly.
+
+On a new computer, make a new venv, activate it, and run this:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+The `-r` means "read the list from this file". Now both computers have the same versions.
+
+### pyproject.toml: the project's settings file
+
+A newer, more complete way to describe a project is a file called `pyproject.toml`. It is the project's settings file. Packaging tools, linters and other tools read it. The `[project]` part holds the basics:
+
+```toml
+[project]
+name = "my-ai-tools"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "httpx",
+]
+```
+
+The `name` is the project's name. The `requires-python` line says the oldest Python version your code supports. The `dependencies` list says which packages the project needs to run. It does not pin exact versions. uv writes the exact versions into a lock file called `uv.lock`, and `uv add` and `uv sync` keep it up to date. Test tools such as pytest go in a separate list for development. With uv, you add one with `uv add --dev pytest`.
+
+You do not have to write this file by hand. `uv init` makes it for you, and `uv add` keeps it up to date.
+
+## Lay out your project in a tidy way
+
+A project is more than one file. A simple, clear layout makes it easier for you and for the next person. Here is one common layout, called the **src layout**:
+
+```text
+my-ai-tools/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── my_ai_tools/
+│       ├── __init__.py
+│       └── prices.py
+└── tests/
+    └── test_prices.py
+```
+
+The main code lives in `src/`, inside a folder with the package name. The tests live in `tests/`, outside the main code. For the tests to import your package, install it once: with uv, `uv sync` does it; with pip, run `python -m pip install -e .` from the top folder with the venv active. The settings file and the README sit at the top.
+
+Why put the code inside `src/`? Python looks for modules in the current folder first. If your code sits right next to the top-level files, you can import the copy in your folder by mistake, and not the version you installed. Putting the code one level down avoids that trap. The Python packaging guide explains this in more detail.
+
+Two words in this section need a short explanation. A **module** is one Python file, such as `prices.py`. A **package** is a folder of modules with an `__init__.py` file. An **entry point** is where your program starts. It can be a file, such as `main.py`, or a function that you run from the command line.
+
+The example files in this lesson are simpler. They are two loose files in one folder, because they are short. For a real project, use the layout above.
+
+## Keep secrets out of your code
+
+An API key is a password that lets your code call a paid service, such as an LLM. Never type a key into your code. If you do, anyone who sees the file can use your account and run up a bill. Also, you will forget to change it when you move the code somewhere else.
+
+Store settings outside the code, in **environment variables**. An environment variable is a named value that your computer keeps for programs to read. Python reads one with `os.getenv`:
+
+```python
+import os
+
+api_key = os.getenv("MY_API_KEY")
+model = os.getenv("MODEL_NAME", "small-model")
+```
+
+The first argument is the name of the variable. If it does not exist, `getenv` returns `None`. The second argument is a default. If `MODEL_NAME` is not set, the code uses `small-model`.
+
+A **.env file** is a plain text file with lines like `MY_API_KEY=abc123`. It is a handy place to keep your local settings. The package python-dotenv can load it for you: install it with `python -m pip install python-dotenv`, then write `from dotenv import load_dotenv` and `load_dotenv()` at the top of your program. After that, `os.getenv` can read the values.
+
+<Note>
+
+Add `.env` to a file called `.gitignore`. Git is a tool that saves the history of your code and can share it online. A `.gitignore` file lists files that Git must never upload. Without this line, your secret key could be published to the internet by mistake.
+
+</Note>
+
+## Use logging instead of print
+
+When you want to see what your program is doing, the first tool most beginners use is `print`. It works, but it has limits. You cannot turn off some messages without deleting the lines. You cannot save messages to a file. And every message looks the same.
+
+For a quick check, `print` is fine. The example file at the end of this lesson uses it because it is short. In a real project, use `logging`. The `logging` module is built into Python. Each message has a **level**, which shows how serious it is. The levels, from quiet to loud, are DEBUG, INFO, WARNING, ERROR and CRITICAL. Here is a simple logger:
+
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+logger.warning("The price table is empty")
+```
+
+The name `__name__` is the name of the current module. If you set a log format that includes `%(name)s`, each message shows which file wrote it. By default, Python shows only WARNING and the levels above it. A message at INFO level stays hidden until you change the setting. That is useful: you keep the details in your code and show them only when you need them. The official logging guide explains how to change the setting.
+
+## Test your code with pytest
+
+A **test** is a small program that checks another part of your program. Tests matter in AI work because the model's answers change, and it is easy to break something by accident. Tests catch those breaks. You run them after every change.
+
+**pytest** is the most popular testing tool for Python. Install it into your venv with the pinned version from before:
+
+```bash
+python -m pip install pytest==9.2.0
+```
+
+Here is a very small function and a test for it:
+
+```python
+def add_one(number):
+    return number + 1
+
+
+def test_add_one():
+    assert add_one(3) == 4
+```
+
+The `assert` word means "this must be true". If the statement after it is false, the test fails. pytest finds tests for you, as long as the file name starts with `test_` or ends with `_test`, and the function name starts with `test`.
+
+<Flow
+  steps={[
+    { title: "Write", text: "Write a small function, such as add_one." },
+    { title: "Test", text: "Write a test that checks one result." },
+    { title: "Run", text: "Type pytest and read the answer." },
+    { title: "Fix", text: "If a test failed, fix the code and run again." },
+  ]}
+  caption="The test loop. You repeat it many times while you build."
+/>
+
+Run pytest from the folder that has your files, with this command. It finds every file whose name starts with `test_` or ends with `_test`, so name your test files that way:
+
+```bash
+python -m pytest -q
+```
+
+The `-q` means quiet. It prints one dot for each passing test, and a short summary at the end. Dots are good news. A letter `F` means a test failed, and pytest then shows you the values that did not match.
+
+### Fixtures: setting up things once
+
+Many tests need the same setup, such as a sample price table. A **fixture** is a helper function that prepares something for the tests. You mark it with `@pytest.fixture`. A test uses it by naming it as a parameter. pytest runs the fixture first and passes the result in.
+
+Fixtures also have a useful cleanup feature. The built-in `monkeypatch` fixture lets a test change a value for a short time. When the test ends, pytest puts the original value back. The example below uses this to set known prices.
+
+### Parametrize: many inputs, one test
+
+Often you want to check the same rule with many inputs. Writing ten almost identical tests is slow and dull. The `@pytest.mark.parametrize` line runs one test function once for each row of values you give it:
+
+```python
+@pytest.mark.parametrize("number, expected", [(1, 2), (5, 6), (9, 10)])
+def test_add_one_many(number, expected):
+    assert add_one(number) == expected
+```
+
+pytest runs this as three tests. If one row fails, the report shows exactly which row it was. This is a good way to test edge cases, such as zero, very large numbers, or unusual text.
+
+### Mocking: a fake for outside calls
+
+Calls to an AI service are slow, cost money, and may give different words each time. A test that calls the real service is therefore a poor test. It can fail for reasons that have nothing to do with your code.
+
+The answer is a **mock**. A mock is a stand-in that pretends to be the real thing and returns a value you choose. The standard library module `unittest.mock` provides this. Its `patch` function swaps the real object for a mock during one test, and puts the real one back afterwards, even if the test fails:
+
+```python
+from unittest.mock import patch
+
+with patch("my_ai_tools.call_model") as fake:
+    fake.return_value = "Hello!"
+    # Run your code here. It gets "Hello!" and never goes online.
+```
+
+One rule matters here. Patch the name where your code *looks it up*, not where the function is written. The official documentation gives this advice. In the example file, the same idea is shown with `monkeypatch`, which replaces the price table.
+
+## What to test, and coverage
+
+**Coverage** shows which lines of your code ran while the tests ran. A tool called coverage.py measures this. Run your tests through it, and then ask for a report:
+
+```bash
+python -m pip install coverage
+coverage run -m pytest
+coverage report -m
+```
+
+The report has a column called *Missing*. It lists the line numbers that no test reached. That is useful: it shows you the parts you have forgotten to check.
+
+But coverage is not the goal. A line can run without anyone checking its result. Test the parts that matter most: your own rules and maths, the edge cases, and what happens when something goes wrong. Do not spend time testing the parts that a well-known library has already tested. For the *words* an LLM writes, exact checks do not work well. Those need <Term of="Eval">evals</Term>, which you will learn in a later topic.
+
+## Linting and formatting with ruff
+
+A **linter** reads your code and points out likely mistakes, such as a variable you never use. It finds problems without running the code. A **formatter** rewrites the layout of your code, such as spaces and line breaks, so it looks the same everywhere.
+
+**ruff** does both jobs and is very fast. It is also made by Astral. First install ruff: `uv add --dev ruff`, or `python -m pip install ruff` in a classic venv. With uv, the commands are:
+
+```bash
+uv run ruff check
+uv run ruff format
+uv run ruff check --fix
+```
+
+The first command lists problems. The second rewrites the layout. The third fixes the problems that ruff knows how to fix on its own. Another formatter called black is also popular. You only need one of them in a project.
+
+## Write a README
+
+The **README** is a plain text file, usually called `README.md`, at the top of the project. It is the first thing a new person reads. It answers four questions: what does this project do, how do I install it, how do I run it, and how do I test it.
+
+A good README is short. Write it for a stranger who knows Python but has never seen your code. Test your README by following it yourself on a clean computer. If you get stuck anywhere, the next person will too.
+
+## See it in code
+
+The first example is a small **function file**. It holds the price rules, and it has no outside connections. The rules say how much a call to an AI model costs, using a table of prices.
+
+<Code file="python/tooling/prices" />
+
+The table `PRICES` holds the price of one million tokens for each model. The function `cost_in_dollars` looks up the price and scales it to the number of tokens. If the model name is not in the table, it raises an error, which stops the program with a clear message. The function `monthly_bill` uses `cost_in_dollars` to add up a month of use.
+
+The lines after `if __name__ == "__main__":` run only when you start this file yourself. When a test imports the file, those lines stay quiet. That is a common pattern for files that hold functions.
+
+The second example is the test file. It checks the first file, and it shows fixtures and parametrize together.
+
+<Code file="python/tooling/test_prices" note="The last line shows the time, and it changes each run. Your number may differ." />
+
+The file name has a dash, so Python's normal `import` cannot read it. The first lines of the test load the file by its path instead. The fixture `fake_prices` uses `monkeypatch` to add a test model with a known price. The first test runs three times, once per row. The other two tests check the monthly bill and the error. The summary says five passed, because there are five test runs in total.
+
+## Common mistakes
+
+- **"I can install packages into the one Python on my computer."** Use a separate venv for each project. Mixed packages cause version clashes that are hard to trace.
+- **"A requirements list without versions is fine."** Without pins, the next install can bring a different version. Pin with `==`.
+- **"If the test passes, the code is right."** A test with a weak check, or no check at all, passes for any code. Write asserts that would fail if the rule were broken.
+- **"Tests should call the real AI service, so they are realistic."** Real calls are slow, cost money, and change. Use a mock for these calls.
+- **"100% coverage means the code is correct."** Coverage only shows that lines ran. It does not show that the results were checked.
+
+## Try it yourself
+
+This takes about 15 minutes. You need Python and a terminal.
+
+1. Make a new folder called `my-tools`. Open a terminal inside it. Create a venv with the command for your computer, and activate it.
+2. Install the pinned pytest with `python -m pip install pytest==9.2.0`.
+3. Run `python -m pip freeze > requirements.txt`. Open the file and check that it lists pytest with `==`.
+4. Copy `prices.py` and `test_prices.py` from the examples folder into `my-tools`. Run `python prices.py`. Then run `python -m pytest -q`. You should see five passed.
+5. In your copy of `prices.py`, change the line with `1_000_000` to `1_000`. Run pytest again. Count the tests that fail, and read the first failure message.
+6. Undo the change, run pytest again, and check that five tests pass.
+7. Add one new test that uses `"big-model"` with 1,000,000 tokens and expects `10.0`. Run pytest. It should now show six passed.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Why does each project need its own virtual environment?">
+
+Two projects may need different versions of the same library. With one shared place, one of them would break. A venv gives each project its own packages, so they never fight.
+
+</Question>
+<Question q="What does the pin `==9.2.0` do, and why does it matter?">
+
+It tells pip to install exactly version 9.2.0. Without a pin, the newest version might be installed later, and your code might behave differently or stop working.
+
+</Question>
+<Question q="A test uses a mock for an AI service. What does the mock do?">
+
+It replaces the real service during the test with a stand-in that returns a fixed answer. The test runs fast, costs nothing, and gives the same result every time.
+
+</Question>
+<Question q="A report says coverage is 100%. What does this tell you, and what does it not tell you?">
+
+It tells you every line of the code ran during the tests. It does not tell you that the tests checked the results. A line can run without any assert on its output.
+
+</Question>
+<Question q="Why should an API key be read with os.getenv instead of typed into the code?">
+
+The key stays outside the code, so the code can be shared without leaking the secret. You can also change the key without editing the code. Keep the real key in a .env file that Git ignores.
+
+</Question>
+</Quiz>

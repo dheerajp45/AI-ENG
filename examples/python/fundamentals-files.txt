@@ -1,0 +1,6 @@
+saved to fundamentals-expenses-demo.json
+loaded 3 expenses
+food: 20.00
+travel: 30.00
+{"ok": true, "count": 3}
+file removed: True

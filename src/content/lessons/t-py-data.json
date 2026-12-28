@@ -1,0 +1,18 @@
+{
+  "lead": "Load a table of AI model calls, clean its messy rows, summarise it, and draw a chart, using NumPy, pandas and a Jupyter-style workflow.",
+  "checked": "2026-12-28",
+  "sources": [
+    { "title": "pandas 3.0.0 release notes", "by": "pandas", "year": "2026", "url": "https://pandas.pydata.org/docs/whatsnew/v3.0.0.html", "usedFor": "The str default dtype, copy-on-write and chained assignment, and the Python 3.11 minimum." },
+    { "title": "pandas 3.1.0 release notes", "by": "pandas", "year": "2026", "url": "https://pandas.pydata.org/docs/whatsnew/v3.1.0.html", "usedFor": "The parallel read_csv default and the current NumPy minimum." },
+    { "title": "10 minutes to pandas", "by": "pandas", "year": "2026", "url": "https://pandas.pydata.org/docs/user_guide/10min.html", "usedFor": "Series and DataFrame, boolean-mask filtering, groupby, describe, and read_csv and to_csv." },
+    { "title": "Working with missing data", "by": "pandas", "year": "2026", "url": "https://pandas.pydata.org/docs/user_guide/missing_data.html", "usedFor": "How missing values are represented, and dropna and fillna." },
+    { "title": "IO tools (text, CSV, JSON, HDF5)", "by": "pandas", "year": "2026", "url": "https://pandas.pydata.org/docs/user_guide/io.html", "usedFor": "read_csv and read_json paths, the orient option, and writing with index=False." },
+    { "title": "Working with text data", "by": "pandas", "year": "2026", "url": "https://pandas.pydata.org/docs/user_guide/text.html", "usedFor": "The str dtype, and how missing text shows as NaN." },
+    { "title": "NumPy: the absolute basics for beginners", "by": "NumPy", "year": "2026", "url": "https://numpy.org/doc/stable/user/absolute_beginners.html", "usedFor": "What an ndarray is, why one data type helps speed, shape, and creating arrays." },
+    { "title": "NumPy quickstart", "by": "NumPy", "year": "2026", "url": "https://numpy.org/doc/stable/user/quickstart.html", "usedFor": "Elementwise arithmetic on whole arrays, and sums along an axis." },
+    { "title": "Jupyter documentation", "by": "Project Jupyter", "year": "2026", "url": "https://docs.jupyter.org/en/latest/", "usedFor": "What a notebook is and what it is used for." },
+    { "title": "Quick start guide", "by": "Matplotlib", "year": "2026", "url": "https://matplotlib.org/stable/users/explain/quick_start.html", "usedFor": "plt.subplots, hist and bar, labels and titles, and when plt.show is needed." },
+    { "title": "matplotlib.pyplot.savefig", "by": "Matplotlib", "year": "2026", "url": "https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.savefig.html", "usedFor": "Saving a figure to a file such as a PNG." },
+    { "title": "json: JSON encoder and decoder", "by": "Python documentation", "year": "2026", "url": "https://docs.python.org/3/library/json.html", "usedFor": "json.load and json.loads, and how JSON objects, arrays and null map to Python types." }
+  ]
+}
