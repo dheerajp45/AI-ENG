@@ -708,5 +708,115 @@
     "term": "Trace replay",
     "def": "Re-running what an agent did from a recorded log of model calls and tool results, without calling the live model again.",
     "example": "Opening yesterday's JSONL trace and stepping through each tool call to see why it looped."
+  },
+  {
+    "term": "AGI (Artificial General Intelligence)",
+    "def": "A machine that could do any thinking task a person can. It is a debated goal, not something you can call or build with today.",
+    "example": "A chatbot that writes good code but cannot run a shop on its own is AI, not AGI."
+  },
+  {
+    "term": "Pre-trained model",
+    "def": "A model already trained on a large amount of data, which you use as your starting point instead of training one yourself.",
+    "example": "Calling Claude or downloading Gemma: the expensive training was finished before you arrived."
+  },
+  {
+    "term": "Vibe coding",
+    "def": "Asking an AI for code and accepting it without reading or checking it.",
+    "example": "Building a birthday-quiz page for one party is fine; shipping a payment page the same way is not."
+  },
+  {
+    "term": "Agent skill",
+    "def": "A folder with a SKILL.md file of instructions, and optional scripts, that an agent loads only when a task calls for it.",
+    "example": "A 'write release notes' skill stays out of the context until you ask for release notes."
+  },
+  {
+    "term": "Forward deployed engineer",
+    "def": "An engineer who works directly with a customer's team to fit a product into their systems.",
+    "example": "Spending a month with a hospital's IT team to connect an AI assistant to their records."
+  },
+  {
+    "term": "Responses API",
+    "def": "OpenAI's newer API for getting model output, with built-in tools and state kept between turns. Recommended over Chat Completions for new projects.",
+    "example": "One Responses call can search the web, read the results and answer, without you writing the loop."
+  },
+  {
+    "term": "Sentence Transformers",
+    "def": "A Python library for creating embeddings and reranking results with open models on your own machine.",
+    "example": "Embedding 10,000 support tickets on a laptop without paying for an API."
+  },
+  {
+    "term": "FAISS",
+    "def": "An open-source library from Meta for fast similarity search over vectors. It is a library inside your program, not a database server.",
+    "example": "Loading 100,000 vectors into memory and finding the 5 nearest in a script."
+  },
+  {
+    "term": "Chroma",
+    "def": "An open-source vector store that is quick to start with on your own machine.",
+    "example": "Adding a few hundred notes and searching them by meaning in a short Python script."
+  },
+  {
+    "term": "Qdrant",
+    "def": "An open-source vector database that runs as its own server, with strong filtering on metadata.",
+    "example": "Searching product descriptions by meaning, but only for items in stock and under a price."
+  },
+  {
+    "term": "Whisper",
+    "def": "OpenAI's open speech-to-text model. You can download it and transcribe audio in many languages yourself.",
+    "example": "Turning a recorded lecture into text on your own computer, so the audio never leaves it."
+  },
+  {
+    "term": "Image generation",
+    "def": "Creating or editing pictures from a text description, usually through an API.",
+    "example": "Sending 'a plain blue mug on a white table' and getting a picture back."
+  },
+  {
+    "term": "Ragas",
+    "def": "An open-source library of ready-made metrics for testing LLM apps, best known for RAG.",
+    "example": "Scoring whether 50 answers are actually supported by the passages that were retrieved."
+  },
+  {
+    "term": "DeepEval",
+    "def": "An open-source eval framework that runs LLM tests the way pytest runs unit tests.",
+    "example": "A pull request fails because the answer-relevancy score dropped below 0.7."
+  },
+  {
+    "term": "Helicone",
+    "def": "An open-source tool that logs LLM requests, cost and latency, usually by sending calls through its gateway.",
+    "example": "Seeing that one customer's requests make up half of this week's bill."
+  },
+  {
+    "term": "Context isolation",
+    "def": "Giving a subagent its own separate context window, so its working details never fill the main one.",
+    "example": "A research subagent reads 30 pages and returns five lines to the main agent."
+  },
+  {
+    "term": "Context failure modes",
+    "def": "The common ways a context goes bad: poisoning, distraction, confusion and clash.",
+    "example": "An agent writes down a wrong order number early on, then keeps using it. That is poisoning."
+  },
+  {
+    "term": "MCP transport",
+    "def": "How an MCP client and server exchange messages: stdio for a local process, Streamable HTTP for a remote server.",
+    "example": "Your editor starts a file server over stdio, and reaches a company's ticket server over HTTP."
+  },
+  {
+    "term": "Google ADK",
+    "def": "Google's open-source Agent Development Kit for building agents. It works with many models, not only Gemini.",
+    "example": "Building a two-agent support flow in ADK and running it with an open model."
+  },
+  {
+    "term": "LangChain",
+    "def": "An open-source library of ready-made parts for LLM apps: model calls, prompts, tools and retrievers.",
+    "example": "Swapping one model provider for another by changing a line instead of rewriting the call."
+  },
+  {
+    "term": "LangGraph",
+    "def": "A framework from the LangChain team for building agents as a graph of steps that share state, and can pause and resume.",
+    "example": "A refund agent that stops for a manager's approval, then carries on from the same step."
+  },
+  {
+    "term": "Agent orchestration",
+    "def": "The logic that decides which agent or step runs next, with what input, and what happens when one fails.",
+    "example": "A supervisor sends research to one agent and writing to another, and retries the one that timed out."
   }
 ]

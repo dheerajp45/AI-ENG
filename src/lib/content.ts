@@ -1,5 +1,8 @@
+/* Holds the whole curriculum. Import values from here in server components only;
+   client components get the small outline from "@/lib/outline" instead. */
 import modulesData from "@/content/modules.json";
 import glossaryData from "@/content/glossary.json";
+import type { Outline } from "@/lib/outline";
 
 export type Video = {
   title: string;
@@ -66,6 +69,8 @@ export type Lesson = {
   what?: string;
   where?: string;
   prereq?: string;
+  /** Where the lesson sits in the path, in words. `order` is only its number. */
+  place?: string;
   checklist?: string[];
   videos?: Video[];
   searches?: string[];
@@ -123,11 +128,64 @@ export function getProject(id: string) {
   return null;
 }
 
-export function findLessonById(id: string) {
-  for (const mod of modules) {
-    for (const lesson of mod.lessons) {
-      if (lesson.id === id) return { module: mod, lesson };
-    }
+/** The small version of the course that the browser needs for navigation and progress. */
+export function getOutline(): Outline {
+  return modules.map((m) => ({
+    slug: m.slug,
+    num: m.num,
+    title: m.title,
+    summary: m.summary,
+    kind: m.kind,
+    lessons: m.lessons.map((l) => ({
+      id: l.id,
+      slug: l.slug,
+      title: l.title,
+      ticks: l.checklist?.length ?? 0,
+    })),
+    projects: (m.projects ?? []).map((p) => ({
+      id: p.id,
+      navLabel: p.navLabel,
+      name: projectName(p.title),
+      feeders: p.feeders.map((f) => f.id),
+      sections: (p.sections ?? []).map((s) => ({ id: s.id, ticks: s.checklist.length })),
+    })),
+  }));
+}
+
+/** "Checkpoint C — A grounded assistant" → "A grounded assistant" */
+export function projectName(title: string) {
+  const name = title.replace(/^[^—]+—\s*/, "");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** Every lesson id mapped to its title and address. */
+export function lessonLinks() {
+  const map = new Map<string, { title: string; href: string }>();
+  for (const m of modules) {
+    for (const l of m.lessons) map.set(l.id, { title: l.title, href: `/modules/${m.slug}/${l.slug}` });
   }
-  return null;
+  return map;
+}
+
+export type Step = { href: string; title: string; kind: "lesson" | "project"; module: string };
+
+/** Lessons and projects in the order a learner meets them. */
+const sequence: Step[] = modules.flatMap((m) => [
+  ...m.lessons.map((l): Step => ({
+    href: `/modules/${m.slug}/${l.slug}`,
+    title: l.title,
+    kind: "lesson",
+    module: m.title,
+  })),
+  ...(m.projects ?? []).map((p): Step => ({
+    href: `/projects/${p.id}`,
+    title: projectName(p.title),
+    kind: "project",
+    module: m.title,
+  })),
+]);
+
+export function getNeighbours(href: string) {
+  const i = sequence.findIndex((s) => s.href === href);
+  return { prev: sequence[i - 1] ?? null, next: sequence[i + 1] ?? null };
 }
