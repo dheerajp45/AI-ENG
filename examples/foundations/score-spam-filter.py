@@ -23,6 +23,7 @@ print(f"recall    {recall:.0%}")
 print(f"F1        {f1:.2f}")
 
 # A lazy filter that says "not spam" to every single email.
+# It is right for every email that is really not spam: 20 + 400.
 lazy_accuracy = (false_positives + true_negatives) / total
 print(f"lazy filter accuracy {lazy_accuracy:.0%}")
 print("lazy filter recall 0%")

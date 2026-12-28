@@ -24,6 +24,7 @@ console.log(`recall    ${percent(recall)}`);
 console.log(`F1        ${f1.toFixed(2)}`);
 
 // A lazy filter that says "not spam" to every single email.
+// It is right for every email that is really not spam: 20 + 400.
 const lazyAccuracy = (falsePositives + trueNegatives) / total;
 console.log(`lazy filter accuracy ${percent(lazyAccuracy)}`);
 console.log("lazy filter recall 0%");

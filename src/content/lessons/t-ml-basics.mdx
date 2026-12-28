@@ -4,7 +4,7 @@ Imagine your company adds an AI feature that reads support emails and marks the 
 
 You cannot answer with "it looked fine when I tried it". You need numbers. And the numbers you need were invented long before chatbots, in a field called <Term of="Machine Learning">machine learning</Term>.
 
-As an AI engineer, you will almost never train a model yourself. But you will test models all the time. Testing is how you decide which model to use, whether a change made things better, and whether a feature is safe to ship. This lesson teaches the few machine learning ideas that make testing possible. There is no maths beyond simple division.
+As an AI engineer, you will almost never train a model yourself. But you will test models all the time. Testing is how you decide which model to use, whether a change made things better, and whether a feature is safe to ship. This lesson teaches the few machine learning ideas that make testing possible. There is no hard maths. You only need to divide one number by another.
 
 ## Rules or examples
 
@@ -30,13 +30,13 @@ The mark on each example is called a **label**. It is the right answer, written 
 - **Supervised learning** uses examples *with* labels. The labels act like a teacher who says right or wrong. Spam filters, and most of what you will test as an AI engineer, work like this.
 - **Unsupervised learning** uses examples *without* labels. The model looks for groups or patterns by itself. For example, it can sort thousands of customer messages into groups of similar ones, without being told what the groups are.
 
-You met a third kind in the last lesson. An LLM learns by guessing the next token, and the text itself holds the right answer. No person has to write labels. This is often called **self-supervised** learning.
+You met a third kind in the last lesson. An LLM learns by guessing the next token (a small piece of text), and the text itself holds the right answer. No person has to write labels. This is often called **self-supervised** learning.
 
 ## Never test on the training examples
 
 A student gets the exam questions a week before the exam. They learn the answers by heart and score 100%. Did they learn the subject? You cannot tell. You only find out with new questions they have never seen.
 
-Models are the same. So before training, you split your labelled examples into three groups. This is called a <Term of="Train/test split">train / test split</Term>:
+Models are the same. So before training, you split your labelled examples into three groups. This is called a <Term of="Train/test split">train / validation / test split</Term>:
 
 <Flow
   steps={[
@@ -47,7 +47,7 @@ Models are the same. So before training, you split your labelled examples into t
   caption="The exact shares vary. What matters is that the test set stays hidden until the end."
 />
 
-Why a separate validation set? While you work, you will look at scores many times and change things to make them better. Slowly, your choices start to fit those particular examples. Google's course says the validation and test sets can "wear out" this way. Keeping the test set apart, and using it only at the end, gives you one honest score.
+Why a separate validation set? While you work, you will look at scores many times and change things to make them better. Slowly, your choices start to fit those particular examples. Google's machine learning course warns that a test set becomes less useful each time you check it again. Keeping the test set apart, and using it only at the end, gives you one honest score.
 
 <Mistake>
 
@@ -57,7 +57,7 @@ The same thing happens with LLM features. You write a prompt, try it on ten ques
 
 ## Overfitting and underfitting
 
-<Term>Overfitting</Term> is the student who learned the answers by heart. The model fits its training examples very well, including their accidents and noise, but it does badly on new examples.
+<Term>Overfitting</Term> is the student who learned the answers by heart. The model fits its training examples very well, including small random details that do not matter, but it does badly on new examples.
 
 **Underfitting** is the opposite. The model is too simple to learn the pattern at all, so it does badly everywhere.
 
@@ -83,7 +83,7 @@ A **baseline** is the score of the simplest possible solution. Before you celebr
 - For a chatbot feature: the old version, or a simple keyword search.
 - For a new expensive model: the cheap model you already use.
 
-A model that scores 85% sounds good. But if the lazy method scores 82%, it is hardly better. A number only means something next to its baseline. You will see a lazy baseline in the code example below.
+A model that scores 85% sounds good. But if the lazy method scores 82%, the model is only slightly better. A number only means something next to its baseline. You will see a lazy baseline in the code example below.
 
 ## Accuracy, and why it can lie
 
@@ -164,7 +164,7 @@ A normal average of 0.80 and 0.89 would be 0.845, almost the same. But try preci
 These numbers come back again and again in this course.
 
 - **Testing an LLM feature.** You build a set of example questions with the right answers, which is a test set. Then you run your feature on it and count. This is called an <Term>eval</Term>. If your feature sorts emails into "angry" and "not angry", you report precision and recall, exactly like the spam filter.
-- **Search and RAG.** In Module 4 you will build systems that find documents before answering. Recall asks *did it find the right document?* Precision asks *how much of what it found was useful?*
+- **Search, and RAG (looking things up before answering).** In Module 4 you will build systems that find documents before answering. Recall asks *did it find the right document?* Precision asks *how much of what it found was useful?*
 - **Comparing models or prompts.** You compare scores on the same test set, next to a baseline, before you switch.
 - **Reading other people's claims.** When a company says "our model is 95% accurate", you now know to ask: on what data, compared with what baseline, and what are the precision and recall?
 
@@ -176,11 +176,11 @@ You build a feature that flags angry customer emails. On 200 labelled emails, it
 
 ## See it in code
 
-This program does the sums for the spam filter above. It runs on your own computer with nothing to install. Read the comments first: they are the lines that start with `#` or `//`.
+This program does the sums for the spam filter above. It needs only Python or Node.js, with no extra packages. Read the comments first: they are the lines that start with `#` or `//`.
 
 <Code file="foundations/score-spam-filter" />
 
-Look at the last two lines. The lazy filter, which never says "spam", still scores 82% accuracy, because most emails are not spam. Its recall is 0%. The real filter's 94% accuracy looks much better than it is, until you compare it with this baseline.
+Look at the last two lines. The lazy filter, which never says "spam", still scores 82% accuracy, because most emails are not spam. Its recall is 0%. So accuracy alone makes the gap look small: 94% against 82%. Recall shows the real difference: the filter finds 89% of the spam, and the lazy one finds none.
 
 ## Common mistakes
 
