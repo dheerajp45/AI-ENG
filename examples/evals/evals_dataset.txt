@@ -1,0 +1,9 @@
+Saved 4 rows. First id: refund
+refund     passed
+password   failed
+   bot said: Go to Account and click Forgot password.
+hours      passed
+cancel     passed
+passed 3 of 4
+pass rate 0.75
+pytest exit code: 1

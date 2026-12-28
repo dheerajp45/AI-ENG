@@ -1,0 +1,302 @@
+## Why it matters
+
+Imagine you spent two hours crafting the perfect prompt for a customer support classifier. Every ticket gets sorted into `billing`, `bug`, or `feature`. On Friday, your team switches from a large, expensive model to a smaller, faster one to cut the monthly bill. On Monday morning, the small model starts replying with polite paragraphs instead of single-word labels, and your downstream code crashes.
+
+Hand-tuning prompts feels like picking a lock in the dark. You change one sentence, test three examples by hand, and hope nothing else broke. Next month, a new model version arrives, and you have to start over.
+
+Automated prompt optimisation flips that workflow. Instead of guessing better wording by hand, you define *what* the task takes in and sends out, write a scoring function called a metric, and let a program search for the best instructions and examples for you. In this lesson, you will learn how **DSPy** makes that idea work, how to build the same search loop yourself in plain Python, and when automated optimisation is worth the effort.
+
+## Why hand-written prompts break
+
+In [Prompting](/modules/core-ai/t-prompting), you saw how clear instructions and examples help a model follow rules. Writing a <Term of="Prompt">prompt</Term> by hand works well when you are exploring a new idea. It starts to fail when your app goes into production for three reasons:
+
+- **Wordings are brittle.** Adding "Please" or moving a rule from the top of the system message to the bottom can shift accuracy by several points without any obvious reason.
+- **Prompts do not transfer cleanly across models.** A prompt tuned for a large frontier model often relies on subtle phrasing that a smaller model ignores. Even two models from the same company can read the same instruction differently.
+- **Human testing misses regressions.** When you test five favourite examples in a playground, you do not notice that your edit quietly broke twenty other cases.
+
+<Example>
+
+Suppose your hand-written prompt says: *"Sort this ticket into billing, bug, or feature."* A large model outputs `billing`. A smaller model outputs `Category: Billing.` With a strict parser, that extra word and full stop fail every single check.
+
+</Example>
+
+You could spend another afternoon adding rules like *"Do not write Category:"* and *"No punctuation."* Or you could let an algorithm test candidate prompts against your real test cases and keep only what scores higher.
+
+## Optimising prompts against a metric
+
+Before you can optimise anything, you need a way to measure success. In [Evaluation & observability](/modules/metrics-eval/t-evals), you learned how an <Term of="Eval">eval</Term> scores model outputs on a dataset of real examples. Prompt optimisation uses that exact same setup, just inside a loop.
+
+Instead of changing a prompt once and checking the score yourself, an optimiser tries many combinations of:
+
+1. **Instructions**: different ways of phrasing the rules.
+2. **Few-shot demonstrations**: input-and-output pairs placed in the prompt to show the model what good answers look like.
+
+For each candidate prompt, the optimiser runs your task on a training set, scores the answers with your metric, and keeps the version that scores highest.
+
+<Flow
+  steps={[
+    { title: "1. Define task", text: "Inputs, outputs, and a scoring metric" },
+    { title: "2. Split data", text: "Separate train, validation, and test sets" },
+    { title: "3. Search", text: "Try candidate instructions and examples" },
+    { title: "4. Pick winner", text: "Choose the best score on validation" },
+    { title: "5. Verify", text: "Check once on held-out test data" },
+  ]}
+  caption="The metric-driven prompt optimisation loop."
+/>
+
+Notice the mindset shift. You stop acting like a copywriter tweaking adjectives and start acting like an engineer running experiments.
+
+## DSPy: program, do not prompt
+
+<Term>DSPy</Term> (short for Declarative Self-improving Python) is the best-known open-source framework for automated prompt optimisation. Its core motto is **"program, don't prompt."** Instead of writing one giant string template, you build your AI system out of typed Python building blocks and let an optimiser compile the actual prompts for whichever model you plug in.
+
+*(DSPy is not installed in our local environment, so the short DSPy snippets below are marked `(not run here)` and match the official docs at dspy.ai. Right after, we will build and run the exact same idea in plain Python.)*
+
+First, you connect DSPy to a model using `dspy.LM` and set it globally with `dspy.configure`:
+
+```python
+# (not run here)
+import dspy
+
+lm = dspy.LM("openai/gpt-6-luna")
+dspy.configure(lm=lm)
+```
+
+From there, DSPy splits your work into four clean parts: **Signatures**, **Modules**, **Metrics**, and **Optimisers**.
+
+### Signatures: what the task does
+
+A **Signature** declares *what* a step should do, without saying *how* to phrase the prompt. You specify the inputs and outputs, plus their types.
+
+For quick tasks, you can write an inline string signature:
+
+```python
+# (not run here)
+classify = dspy.Predict("ticket -> label")
+```
+
+For real apps, you write a class that inherits from `dspy.Signature`. The docstring becomes the task description, and `dspy.InputField()` / `dspy.OutputField()` mark the fields:
+
+```python
+# (not run here)
+from typing import Literal
+
+class Triage(dspy.Signature):
+    """Classify a support ticket into one team."""
+    ticket: str = dspy.InputField()
+    label: Literal["billing", "bug", "feature"] = dspy.OutputField()
+```
+
+Think of a signature like a function's type signature in Python. It states the contract—what goes in and what comes out—without hardcoding the implementation.
+
+### Modules: how the model solves it
+
+A **Module** takes a Signature and chooses the strategy for calling the model. You can swap modules without rewriting your Signature:
+
+| DSPy module | Strategy | Best used when |
+| --- | --- | --- |
+| `dspy.Predict` | Direct input-to-output call | Simple classification or extraction |
+| `dspy.ChainOfThought` | Adds a `reasoning` step before the answer | Multi-step logic, tricky edge cases |
+| `dspy.ReAct` | Reason + Act loop with Python tools | Tasks needing search, database, or API lookups |
+
+Here is how the same `Triage` signature runs with step-by-step reasoning instead of a direct guess:
+
+```python
+# (not run here)
+triage = dspy.ChainOfThought(Triage)
+result = triage(ticket="My card was billed twice.")
+print(result.reasoning)
+print(result.label)
+```
+
+You can also compose multiple modules inside a custom `dspy.Module` class—for example, a retrieval step followed by an answer step—and optimise the whole pipeline together.
+
+### Metrics: scoring each answer
+
+An optimiser cannot improve what it cannot score. In DSPy, a **metric** is a normal Python function that compares the expected answer (`example`) against the model's prediction (`pred`) and returns `True`/`False` or a number:
+
+```python
+# (not run here)
+def exact_match(example, pred, trace=None):
+    return example.label.lower() == pred.label.strip().lower()
+```
+
+Metrics can be simple exact checks (like above), JSON schema checks, or an LLM-as-judge for open-ended writing. Newer DSPy optimisers such as `dspy.GEPA` can even accept textual feedback from your metric explaining *why* an answer failed, so the optimiser knows what to fix.
+
+### Optimisers: searching automatically
+
+A DSPy **optimiser** takes your program, your training examples, and your metric, then calls `.compile(...)` to produce an improved version of the program. Different optimisers search in different ways:
+
+- **`BootstrapFewShot`**: Runs your program on the training examples, collects runs that pass the metric, and injects those successful traces as few-shot examples in the prompt.
+- **`MIPROv2`**: Generates candidate instructions *and* candidate few-shot example sets, then searches across combinations to find the highest-scoring pair.
+- **`dspy.GEPA`**: Uses reflective evolution—reading errors from failed runs and rewriting instructions to fix those specific mistakes.
+
+```python
+# (not run here)
+optimizer = dspy.BootstrapFewShot(metric=exact_match, max_bootstrapped_demos=3)
+compiled = optimizer.compile(dspy.Predict(Triage), trainset=trainset)
+```
+
+Notice what `.compile()` returns: a new program with tuned instructions and examples baked in, ready to run or save.
+
+## Train, validation, and test splits
+
+If you optimise a prompt and measure its score on the *same* examples, you will fool yourself. The prompt can simply memorise quirks of those few examples—a problem called **overfitting**.
+
+To get an honest score, split your labelled dataset into three groups: train, validation and test (extending the <Term of="Train/test split">train/test split</Term> you saw earlier):
+
+| Split | What it is used for | Can the optimiser see it? |
+| --- | --- | --- |
+| **Train** | Bootstrapping few-shot examples and proposing rules | Yes, during search |
+| **Validation** | Comparing candidate prompts and picking the winner | Yes, only to score candidates |
+| **Test** | Measuring final real-world accuracy | **No**, touched only once at the end |
+
+Think of it like studying for an exam. The **train** set is your practice workbook. The **validation** set is a mock exam you use to decide which study method worked best. The **test** set is the final exam: if you peek at the final exam while studying, your grade looks great on paper, but you have no idea if you actually learned the material.
+
+<Mistake>
+
+Never tune your prompt until it gets 100% on your test set. Once you make decisions based on test-set failures, the test set becomes part of your training loop and can no longer warn you about overfitting.
+
+</Mistake>
+
+## Reading before/after scores honestly
+
+When an optimiser finishes, do not stop at a single headline number. Read a full before/after table across splits so you can see whether the gain is real, whether it held up on unseen data, and what it cost in extra tokens.
+
+Here is the before/after comparison produced by `popt_baseline_vs_opt.py` below for our 3-class ticket classifier on a small model (`gpt-6-luna`), with extra input tokens counted by `tiktoken`:
+
+| Version | Train | Validation | Held-out test | Extra input tokens |
+| --- | --- | --- | --- | --- |
+| Baseline hand-written prompt | 0.333 | 0.333 | 0.333 | 0 |
+| Tuned instruction only | 1.0 | 0.833 | 0.833 | 11 |
+| Tuned instruction + 3 demos | 1.0 | 1.0 | 1.0 | 45 |
+
+Look closely at what that table tells you:
+
+- **Validation and test match.** The jump from `0.333` to `1.0` is not an accident of the training set; it carried over to unseen tickets.
+- **Cost is visible.** Adding 3 few-shot demos costs 45 extra input tokens per request. On a small model, that trade-off is tiny compared to jumping from 83.3% to 100% accuracy.
+
+If your validation score jumped from `0.60` to `0.95` while your test score stayed at `0.62`, that is a red flag for <Term of="Overfitting">overfitting</Term>. You would need more diverse training examples before trusting the optimised prompt.
+
+## When optimisation beats hand-prompting — and when it is overkill
+
+Automated prompt optimisation is powerful, but it is not free. Running an optimiser makes dozens or hundreds of model calls during search, and it requires a clean labelled dataset first.
+
+| Situation | Use automated optimisation? | Why |
+| --- | --- | --- |
+| High-volume classification or extraction with a clear metric | **Yes** | Small accuracy gains save money and prevent downstream bugs at scale |
+| Moving a working prompt from a large model to a small, cheap model | **Yes** | The optimiser discovers the exact demos and phrasing the small model needs |
+| Multi-step pipeline where prompts depend on each other | **Yes** | Tuning one step by hand often breaks the next step |
+| Early prototype with fewer than 20 labelled examples | **No (overkill)** | Spend your time collecting real examples and building an eval first |
+| One-off creative writing or open-ended chat with no clear metric | **No (overkill)** | Without a reliable score, the optimiser has nothing steady to climb |
+| A simple task that already scores 95%+ with a 3-line prompt | **No (overkill)** | Extra complexity gives almost no return |
+
+<Note>
+
+Remember the rule of thumb from [Evaluation & observability](/modules/metrics-eval/t-evals): **evals first, optimisation second.** If you do not have a metric you trust and at least 20 labelled examples, hand-write a simple prompt and gather data from real users first (see [Feedback loops & datasets](/modules/metrics-eval/t-feedback-loops)).
+
+</Note>
+
+## Versioning the winning prompt like code
+
+Once an optimiser finds a winning prompt, treat that result like a build artifact—not a snippet you copy-paste into a chat window. Save the winning instruction, the selected few-shot demos, the model name, and the validation/test scores together in a versioned JSON file in your Git repository.
+
+In DSPy, you save and load a compiled program's state with JSON:
+
+```python
+# (not run here)
+compiled.save("prompts/triage_v1.json", save_program=False)
+
+program = dspy.Predict(Triage)
+program.load("prompts/triage_v1.json")
+```
+
+In plain Python, you can validate that JSON file with <Term>Pydantic</Term> when your app starts up. That gives you three major benefits:
+
+1. **Clean code reviews.** Teammates can see the exact diff between `v1.1.0` and `v1.2.0` in a pull request.
+2. **Instant rollback.** If a new version misbehaves in production, you switch the filename back to `v1.1.0` in seconds.
+3. **Model pinning.** Recording `"model": "gpt-6-luna"` inside the artifact stops someone from accidentally running a Luna-tuned prompt on a different model without re-testing.
+
+## See it in code
+
+The three runnable scripts below implement the core ideas of prompt optimisation in plain Python, using the real `openai` SDK pointed at a pretend provider (`FakeServer`) whose replies come from a rule-based function or a fixed list so they run offline with no API key. In real production code, you only change the `client = ...` line to `client = OpenAI()` and set `OPENAI_API_KEY`.
+
+### Example 1: Baseline vs tiny optimiser
+
+This script defines 18 labelled support tickets split evenly into `train`, `val`, and `test`. A `scripted_model` function inspects the instructions and few-shot examples in each request so the simulated model's accuracy depends directly on the prompt. The optimiser bootstraps passing examples from `train`, evaluates candidate pairs on `val`, and checks the winner once on `test`.
+
+<Code file="evals/popt_baseline_vs_opt" />
+
+Notice how the baseline prompt (`"Classify this support ticket."`) scores `0.333` because, without the label list, `scripted_model` only hits `"bug"` tickets and replies `"general support"` (a label not on the list) for everything else. Adding clear labels and `"Reply with one word only."` lifts validation and test to `0.833`. Bootstrapping 3 passing examples from `train` pushes both validation and held-out test scores to `1.0`.
+
+### Example 2: Catching prompt overfitting with splits
+
+What happens if a candidate prompt simply memorises surface words from the training set? This script compares two prompts across `train`, `val`, and `test`.
+
+<Code file="evals/popt_overfit_check" />
+
+Both prompts score `1.0` on `train`. If you only checked the training score, you could pick `overfit_rules` by mistake. The validation split immediately exposes the problem: `overfit_rules` drops to `0.25` on unseen wording, while `general_rules` holds at `1.0` on both validation and test.
+
+### Example 3: Saving a versioned JSON artifact
+
+Finally, this script types in the winning instruction, its 3 demos, its target model, and its scores by hand (in a real pipeline, your optimiser writes these fields automatically), saves them to a Pydantic-validated JSON file, loads it back, and runs one smoke-test request.
+
+<Code file="evals/popt_artifact" />
+
+Saving the prompt as structured JSON keeps your instructions, examples, and evaluation scores together so every prompt change can be reviewed and rolled back just like Python code.
+
+## Common mistakes
+
+- **"Optimising on the test set is fine as long as I do not edit the labels."** Reading test-set scores to pick or tweak prompts leaks test information into your choice; always pick winners on `val` and touch `test` once at the end.
+- **"Automated optimisation replaces writing evals."** An optimiser is only as good as your metric—if your metric rewards short answers over accurate ones, the optimiser will happily find a prompt that gives wrong, short answers.
+- **"I should run DSPy on every prompt in my app."** For simple one-off prompts or tasks with fewer than 20 labelled examples, hand-writing a clear 3-line prompt is faster and easier to maintain.
+- **"If a prompt works on GPT-6.3 Astra, it will work identically on GPT-6 Luna."** Smaller models often need stricter formatting rules and few-shot demos; re-compile or re-optimise when you change models.
+- **"Few-shot examples are harmless, so I should add as many as possible."** Extra demos cost input tokens and latency on every request; measure whether 3 demos actually beat 0 demos on validation before paying for them.
+
+## Try it yourself
+
+Build and run a small prompt-optimisation check of your own in about 15 minutes.
+
+1. Create a new folder, copy `fake_llm.py` (from `examples/coreai`) and `popt_baseline_vs_opt.py` (from `examples/evals`) into it, and install the packages you need:
+   ```bash
+   python -m pip install openai pydantic tiktoken
+   ```
+2. Add a fourth label `"account"` to `LABELS` in `popt_baseline_vs_opt.py` (which automatically updates the candidate instructions) and add 1 new `"account"` ticket each to `TRAIN`, `VAL`, and `TEST` (for example, `"How do I reset my two-factor phone?"`).
+3. Update `scripted_model` so it recognises `"account"` keywords (like `"password"` or `"two-factor"`), and change `max_demos=3` to `max_demos=4` in the `bootstrap_demos(...)` call (and its default in the function definition).
+4. Run the script and check the before/after table: did `bootstrap_demos` pick up 4 demos (one per label), and did the validation and test scores both improve?
+
+## Check yourself
+
+<Quiz>
+
+<Question q="Why do hand-written prompts often break when you switch to a smaller or newer model?">
+
+Different models respond differently to phrasing, formatting rules, and implicit hints. A large model may infer your output format from a short sentence, while a smaller model may add extra prose or miss edge cases unless given explicit rules and few-shot examples.
+
+</Question>
+
+<Question q="In DSPy, what is the difference between a Signature and a Module?">
+
+A Signature declares *what* the task does (its typed input and output fields plus a short description). A Module controls *how* the model executes that task—such as a direct call (`dspy.Predict`), step-by-step reasoning (`dspy.ChainOfThought`), or a tool-using loop (`dspy.ReAct`).
+
+</Question>
+
+<Question q="Why do we split data into train, validation, and test sets during prompt optimisation?">
+
+The optimiser uses the train set to search and bootstrap examples, and uses the validation set to compare candidates and pick the winner. Keeping a separate, held-out test set untouched until the end prevents prompt overfitting and gives an honest measure of real-world accuracy.
+
+</Question>
+
+<Question q="When is automated prompt optimisation usually overkill?">
+
+It is overkill when you do not yet have a reliable metric or at least 20 labelled examples, when a simple hand-written prompt already hits 95%+ accuracy, or for open-ended creative tasks where no steady metric exists.
+
+</Question>
+
+<Question q="Why should you save the winning prompt as a versioned JSON artifact instead of keeping it only in memory or a notebook?">
+
+Saving the instruction, few-shot demos, target model, and scores in a versioned JSON file lets your team review prompt changes in pull requests, pin the exact model it was tuned for, and roll back immediately if a new version regresses in production.
+
+</Question>
+
+</Quiz>

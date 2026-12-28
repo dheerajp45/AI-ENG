@@ -1,0 +1,55 @@
+{
+  "lead": "Automatically search for better instructions and few-shot examples against a metric—and know when hand-written prompts are enough.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "DSPy — Program, don't prompt",
+      "by": "Stanford NLP / DSPy",
+      "year": "2026",
+      "url": "https://dspy.ai/",
+      "usedFor": "Overview of DSPy's programmatic approach to building and optimising LM pipelines."
+    },
+    {
+      "title": "Why we optimize prompts (GEPA optimization)",
+      "by": "DSPy Documentation",
+      "year": "2026",
+      "url": "https://dspy.ai/current/getting-started/gepa-optimization/",
+      "usedFor": "Metric-driven prompt optimisation, feedback-based reflective prompt evolution, and why hand-tuned prompts are brittle."
+    },
+    {
+      "title": "stanfordnlp/dspy — README",
+      "by": "Stanford NLP, GitHub",
+      "year": "2026",
+      "url": "https://github.com/stanfordnlp/dspy",
+      "usedFor": "Signatures, modules (Predict, ChainOfThought, ReAct), optimisers (BootstrapFewShot, MIPROv2, GEPA), and saving/loading compiled state."
+    },
+    {
+      "title": "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines",
+      "by": "Khattab and others, arXiv",
+      "year": "2023",
+      "url": "https://arxiv.org/abs/2310.03714",
+      "usedFor": "The foundational DSPy paper on signatures, modules, and compiling pipelines so smaller models match larger ones."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Current OpenAI model names used in the examples (gpt-6-luna)."
+    },
+    {
+      "title": "Create a model response",
+      "by": "OpenAI API reference",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/reference/resources/responses/methods/create",
+      "usedFor": "The OpenAI Responses API shape (instructions and input) used in the Python examples."
+    },
+    {
+      "title": "Pydantic documentation",
+      "by": "Pydantic",
+      "year": "2026",
+      "url": "https://docs.pydantic.dev/latest/",
+      "usedFor": "Validating and serialising the versioned JSON prompt artifact."
+    }
+  ]
+}

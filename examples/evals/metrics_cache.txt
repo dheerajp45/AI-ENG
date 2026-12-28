@@ -1,0 +1,21 @@
+MISS      What is a token?
+EXACT     What is a token?
+EXACT     what is a token ?
+SEMANTIC  Can you explain what a token is?
+MISS      What does temperature mean?
+MISS      How does temperature change an answer?
+MISS      What is a vector database?
+SEMANTIC  Tell me what a vector database is.
+MISS      How do I make a cup of tea?
+MISS      What is the capital of France?
+MISS      What is prompt caching?
+SEMANTIC  Explain prompt caching to me.
+
+questions: 12
+model calls: 7
+exact hits: 2
+semantic hits: 3
+hit rate: 0.417
+model cost $: 0.000529
+saved by hits $: 0.000378
+cost without cache $: 0.000907

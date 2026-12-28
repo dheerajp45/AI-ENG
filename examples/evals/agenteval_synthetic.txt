@@ -1,0 +1,10 @@
+Planned cells: 8
+Dropped (too short): Help?
+Dropped (leaks label or prompt): My order was wrong, expected_intent: refund.
+Dropped (duplicate): Where is my package right now?
+Kept silver cases: 5
+  en easy -> My mug arrived cracked, can I get a refund?
+  es hard -> El paquete llego roto, quiero un reembolso.
+  en easy -> Where is my package right now?
+  en hard -> Customs held my box for ten days, what next?
+  es hard -> Mi envio lleva una semana detenido en aduana.

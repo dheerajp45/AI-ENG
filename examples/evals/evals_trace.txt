@@ -1,0 +1,11 @@
+req-1 answered: Refunds take 5 to 7 business days.
+req-2 answered: No, returns are not accepted.
+
+Debugging req-2
+input: Can I return shoes bought online?
+tool call: search_policies returned ['shipping']
+retrieved ids: ['shipping']
+tokens in/out: 812 9
+latency recorded: True
+output: No, returns are not accepted.
+diagnosis: retrieval: the right doc was never sent

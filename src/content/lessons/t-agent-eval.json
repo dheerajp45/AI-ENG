@@ -1,0 +1,76 @@
+{
+  "lead": "How to score multi-step agent paths, build synthetic test sets without fooling yourself, and red-team your app in CI.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Demystifying evals for AI agents",
+      "by": "Anthropic Engineering",
+      "year": "2026",
+      "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+      "usedFor": "Why agent evaluation differs from single-turn evals, checking final state, and isolating test runs."
+    },
+    {
+      "title": "Building effective agents",
+      "by": "Anthropic Engineering",
+      "year": "2024",
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "usedFor": "How agents loop over tool calls and read tool results."
+    },
+    {
+      "title": "Evaluation best practices",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/evaluation-best-practices",
+      "usedFor": "Preferring deterministic checks first, inspecting intermediate steps, and running evals in CI."
+    },
+    {
+      "title": "Your AI Product Needs Evals",
+      "by": "Hamel Husain",
+      "year": "2024",
+      "url": "https://hamel.dev/blog/posts/evals/index.html",
+      "usedFor": "The evaluate-debug-improve loop and combining assertion checks with trace inspection."
+    },
+    {
+      "title": "Agent trajectory evaluation (agentevals)",
+      "by": "LangChain",
+      "year": "2026",
+      "url": "https://docs.langchain.com/langsmith/evaluation-concepts",
+      "usedFor": "Strict and unordered trajectory matching and step-level vs end-to-end agent evaluation."
+    },
+    {
+      "title": "Synthetic datasets for agent evals & guardrails",
+      "by": "Sarang K., awesome-agent-evals-and-guardrails",
+      "year": "2026",
+      "url": "https://sarangk90.github.io/awesome-agent-evals-and-guardrails/01-datasets/03-synthetic-datasets/",
+      "usedFor": "Planning coverage dimensions to avoid mode collapse, filtering aggressively, marking data silver, and seed-to-mutation-to-benign-twin red-teaming."
+    },
+    {
+      "title": "LLM red teaming guide",
+      "by": "Promptfoo",
+      "year": "2026",
+      "url": "https://www.promptfoo.dev/docs/red-team/",
+      "usedFor": "Attack families (prompt injection, jailbreaks, PII/exfiltration, multi-turn) and running adversarial scans in CI."
+    },
+    {
+      "title": "Red teaming and synthesizer docs",
+      "by": "DeepEval",
+      "year": "2026",
+      "url": "https://deepeval.com/docs/getting-started",
+      "usedFor": "Synthetic golden generation and automated red-teaming workflows."
+    },
+    {
+      "title": "LLM01:2025 Prompt Injection",
+      "by": "OWASP",
+      "year": "2025",
+      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "usedFor": "Direct vs indirect prompt injection and why untrusted tool outputs can hijack agents."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Confirming the current gpt-6-luna model name used in the synthetic example."
+    }
+  ]
+}

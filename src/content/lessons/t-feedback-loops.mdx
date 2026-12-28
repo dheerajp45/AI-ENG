@@ -1,0 +1,258 @@
+## Why it matters
+
+You built an assistant, wrote your first <Term>Eval</Term> suite in [the evals lesson](/modules/metrics-eval/t-evals), and shipped to real users. On day one, your offline test score was 92%.
+
+A week later, your support inbox is full of complaints. Real users are asking questions in messy, unexpected ways that were never in your test file. Worse, when you tweak the prompt to fix one complaint, you have no idea if the change actually made users happier or quietly broke something else.
+
+<Example>
+
+Imagine opening a new café. You taste-test your coffee in the kitchen and love it. Then you open the doors. Customers leave half-full cups on the table and never come back, or ask for oat milk you forgot to stock. If you never look at the half-full cups or track which recipe sells better, you will keep serving the wrong drink.
+
+</Example>
+
+Offline evals are your kitchen taste test. Real users are the dining room. To make an AI product better every week instead of guessing, you need a **feedback loop**: a repeatable system that turns real user behaviour into new tests, tests new ideas safely, and ships only what truly helps.
+
+## Collecting user feedback
+
+Feedback falls into two buckets: what users **tell** you on purpose (explicit feedback) and what their **actions** reveal (implicit signals). You need both.
+
+### Explicit feedback: thumbs, ratings, and edits
+
+Explicit feedback is any button or box where a user directly grades an answer. The four most common forms are:
+
+- **Thumbs up or thumbs down:** One click. Easy for users, so you get the most responses. Great for spotting broken answers quickly.
+- **Star or number ratings (1 to 5):** Shows degrees of quality, though most users still pick either 1 or 5.
+- **Corrections and text comments:** A short box asking "What went wrong?" gives you the exact reason an answer failed.
+- **User edits:** When your app drafts an email, SQL query, or code snippet and the user edits it before sending, the **diff** (the difference between what the AI wrote and what the user kept) is gold. It shows you the exact answer the user actually wanted.
+
+The catch with explicit feedback is that most users never click anything. If you only look at thumbs, you miss what most of your traffic actually experienced.
+
+### Implicit signals: what users do without clicking
+
+**Implicit signals** are clues hidden in how users behave right after they see an answer. Nobody has to click a feedback button for you to measure them:
+
+- **Retries and rephrases:** The user clicks "Regenerate" or asks the exact same question again in slightly different words. That almost always means the first answer missed the mark.
+- **Copy or accept:** The user copies the answer to their clipboard, runs the suggested command, or clicks "Insert". That usually means the answer was useful.
+- **Abandonment:** The user closes the tab mid-conversation or stops replying right after a confusing answer.
+- **Time-to-accept:** How many seconds it takes from seeing the answer to using it. If a coding assistant takes 4 seconds to accept, the suggestion was clear; if the user stares at it for 45 seconds and deletes half of it, the answer needed work.
+
+| Signal type | Examples | Strengths | Blind spots |
+| --- | --- | --- | --- |
+| **Explicit** | Thumbs up/down, 1–5 stars, comments, user edits | Clear intent; edits give you the ideal answer | Low volume; mostly angry or thrilled users click |
+| **Implicit** | Retries, copy, abandonment, time-to-accept | Covers 100% of users automatically | Noisy; a user might copy an answer just to complain |
+
+<Note>
+
+Combine both signals. A user who never clicks thumbs-down but immediately retries three times and closes the tab is telling you loud and clear that the answer failed.
+
+</Note>
+
+## Turning bad traces into new evals
+
+A thumbs-down on its own is useless if you do not know *what* the user asked or *what* the model saw. That is why you pair every feedback signal with rich <Term>Tracing</Term>.
+
+In [the evals lesson](/modules/metrics-eval/t-evals), you saw how a trace records the steps of a request. For feedback loops, every logged trace in your database should save:
+
+1. A unique `trace_id`
+2. The `prompt_version` and `model` name that produced the answer
+3. The exact `user_input` and retrieved context (if you use [RAG](/modules/core-ai/t-rag))
+4. The `model_output` and latency
+5. Any explicit feedback and implicit signals linked to that `trace_id`
+
+When a trace gets a thumbs-down, a user edit, or a retry-then-abandon pattern, you **mine** it into a new case in your test dataset.
+
+Here is how a production failure becomes a permanent test:
+
+1. **Pull the failures:** Query your database for traces with `thumbs = 'down'`, `retried = 1`, or `abandoned = 1`.
+2. **Read them yourself:** Group similar failures together (for example, "model refuses billing questions" or "gives dangerous shell commands").
+3. **Write the expected behaviour:** If the user edited the answer, their edit is your starting reference. Otherwise, write a short rule or ideal answer.
+4. **Add to your eval set:** Save the case with its `source_trace_id` so you never ship that same bug twice.
+
+## Testing changes with real users
+
+Once you fix the prompt and your offline eval score goes up, you still do not know if real users prefer the change. For that, you run an <Term>A/B test</Term>.
+
+An A/B test splits live users randomly into two groups:
+
+- **Control (Group A):** Sees the current live prompt or model.
+- **Variant (Group B):** Sees your new prompt or model.
+
+Before you start the test, pick **one clear primary metric**—for example, the percentage of answers copied without a retry, or the thumbs-up rate. Also track **guardrail metrics** like latency and error rate so you notice if a "better" prompt becomes twice as slow or crashes more often.
+
+Keep each user in the same group for the whole test (by hashing their `user_id` rather than flipping a coin on every message). Otherwise, one user sees two different personalities in the same chat.
+
+### Don't call a winner on tiny samples
+
+Suppose you show Group A to 20 users and 10 are happy (50%). You show Group B to 20 users and 13 are happy (65%). That 15-point jump from 50% to 65% looks huge! Should you ship Group B?
+
+No. With only 20 people, flipping a fair coin can easily land on 13 heads instead of 10 just by luck. Calling a winner on a tiny sample is one of the fastest ways to ship changes that do nothing—or actually hurt your product.
+
+To check whether a gap is real or just random noise, engineers use a **statistical significance test**, such as a **two-proportion z-test**. It outputs a **p-value**: if A and B were actually the same, how often would random chance produce a gap this big? By convention, teams wait until the p-value is **less than 0.05** (meaning if A and B were the same, a gap this big would happen less than 5% of the time) *and* only check after reaching a **pre-planned sample size**.
+
+<Mistake>
+
+Do not "peek" at your A/B test dashboard every hour and stop the test the moment the p-value dips below 0.05. Peeking early and stopping as soon as it looks green raises your false-positive rate well above the planned 5%—and the more often you look, the higher it climbs. Calculate your needed sample size first, and wait until you reach it.
+
+</Mistake>
+
+## Shadow deployments and canary rollouts
+
+Sometimes you want to test a risky change—like switching to a new model or rewriting a complex agent prompt—without showing untested answers to *any* user first. Other times, your A/B test passed and you are ready to roll out, but you want a safety net in case live traffic breaks something.
+
+### Shadow deployment: zero-risk testing
+
+In a <Term>Shadow deployment</Term>, your backend sends every real user request to **both** the live model and the new candidate model at the same time.
+
+- The **live model's** answer goes to the user as normal.
+- The **candidate model's** answer is never shown to the user. It is logged quietly to your database so you can compare it offline later.
+
+Shadow deployments let you test a new model on thousands of messy, real-world inputs with **zero risk** to users. The main cost is paying for double the model calls during the shadow run—and making sure the shadow copy never triggers real-world side effects like sending emails or charging cards!
+
+### Canary rollouts and quick rollback
+
+When you are ready for real users to see the change, use a **canary rollout**. Named after the canaries miners carried to detect bad air early, a canary rollout sends only a tiny slice of live traffic to the new version at first:
+
+- **Stage 1:** Send **5%** of traffic to the candidate. Watch error rate, latency, and quality scores.
+- **Stage 2:** If healthy, raise to **25%**. Watch again under heavier load.
+- **Stage 3:** If still healthy, move to **100%**.
+
+If the error rate crosses your limit (say, above 2%) or your quality score drops, an automated check—or one-click switch—**rolls back** traffic to 0% on the new version immediately. Even if a bug only appears at the 25% stage, at most about 1 in 4 users could see it before rollback—passing 5% is only an early check, not proof that higher traffic is safe.
+
+| Strategy | Who sees the new version? | What it catches | Main trade-off |
+| --- | --- | --- | --- |
+| **Shadow deployment** | 0% (silent) | Formatting bugs, latency, offline quality on real inputs | Costs 2x tokens; no user behaviour signals |
+| **Canary rollout** | 5% → 25% → 100% | Crashes, rate limits, real-world regressions safely | Takes time to ramp up; needs monitoring |
+| **A/B test** | 50% vs 50% (random split) | Which version users actually prefer | Needs enough users to reach statistical sanity |
+
+## Online metrics vs offline evals
+
+Beginners often expect offline eval scores and online user metrics to match. In practice, they often disagree:
+
+- **Offline evals** run on a fixed dataset of saved cases. They are fast, cheap, and repeatable, so you can run them on every code change.
+- **Online metrics** measure real user impact—thumbs-up rate, copy rate, task completion, and retention.
+
+Large experimentation teams (such as Microsoft and Google) report that most changes tested with real users do not improve the main metric, even when they looked promising beforehand. Why?
+
+1. **Distribution shift:** Your offline test set might be three months old, while users started asking about a new feature this week.
+2. **Proxy mismatch:** Your offline judge checks if an answer is polite and accurate, while real users care most that it is short and includes a direct link.
+3. **Latency and UX:** A larger model scores +4% higher offline, but takes 6 seconds longer to reply, causing users to abandon the chat.
+
+When offline and online scores disagree, **reconcile them**: look at the traces from the A/B test where users were unhappy even though your offline eval passed, and add new checks to your offline suite so it predicts user happiness better next time.
+
+## Guarding against bias and gaming
+
+As Goodhart's Law warns: *"When a measure becomes a target, it ceases to be a good measure."* If you blindly optimize for any single feedback number, your system will find ways to game it:
+
+- **Selection bias:** Power users and angry users leave far more explicit feedback than quiet everyday users. Do not tune your whole product only for the loudest 5%.
+- **Sycophancy (people-pleasing):** Users often give thumbs-up to confident, flattering answers even when those answers are factually wrong. Always pair user feedback with factual accuracy checks.
+- **Gaming implicit metrics:** If you optimize for "longer chats", a model might ask unnecessary follow-up questions instead of solving the problem in one turn. If you optimize for "fast time-to-accept", the model might write overly short answers that look easy to skim but miss edge cases.
+- **Judge bias:** If you use an automated judge, watch for verbosity bias (preferring longer answers) and position bias (preferring the first option).
+
+The fix is **balanced metrics**: pair a user-happiness metric (like copy rate) with a correctness check (your offline eval suite) and operational guardrails (latency and error rate).
+
+## Closing the loop
+
+Great AI teams do not treat evals as a one-time chore before launch. They run a continuous loop where every step feeds the next:
+
+<Flow
+  steps={[
+    { title: "1. Log & collect", text: "Save traces with explicit and implicit feedback" },
+    { title: "2. Mine evals", text: "Turn failures into new test dataset cases" },
+    { title: "3. Fix & test offline", text: "Update prompt or model and check evals" },
+    { title: "4. Shadow & A/B", text: "Compare silently, then test on real users" },
+    { title: "5. Canary rollout", text: "Ramp 5% -> 25% -> 100% with auto-rollback" },
+  ]}
+  caption="The complete feedback loop: production reality continuously strengthens your evals."
+/>
+
+Each cycle makes your <Term>Test dataset</Term> closer to reality, your changes safer to ship, and your product noticeably better every week.
+
+## See it in code
+
+Let's put all four pieces of the feedback loop into working Python scripts. The first three examples use Python's built-in `sqlite3` and `math` modules with no external services. The fourth example (`feedback_shadow_compare`) uses a pretend AI provider in `fake_llm.py` whose answers are written in advance so it runs with no key and no internet; in real code you only swap the `client = ...` line for `client = OpenAI()` with `OPENAI_API_KEY` set.
+
+### 1. Logging feedback and mining evals
+
+First, we store explicit feedback (thumbs, ratings, user edits) and implicit signals (retries, copies, abandonment, time-to-accept) alongside each trace in SQLite, then query both explicit thumbs-down and silent failures into new eval cases.
+
+<Code file="evals/feedback_logs_to_evals" />
+
+Notice how `tr_03` had **no** thumbs-down click, yet we still caught it because `retried = 1` and `abandoned = 1`. Using implicit signals alongside explicit buttons catches silent failures that would otherwise slip away.
+
+### 2. A/B test statistical sanity
+
+Next, let's write a two-proportion z-test using Python's `math` module to see why a 15-point jump from 50% to 65% on 20 users is noise, while a 6-point jump from 50% to 56% on 1,000 users is a real win—and estimate how many users we need before starting.
+
+<Code file="evals/feedback_ab_test" />
+
+The tiny sample had a `p`-value of `0.3373` (over a 33% chance of happening by luck), so `win=False`. The larger sample had a `p`-value of `0.0072` (less than 1% chance of luck), so `win=True`. Planning `1563` users per group up front keeps you from stopping early on noise.
+
+### 3. Canary rollout with automatic rollback
+
+Once a change passes testing, we roll it out gradually (`5% -> 25% -> 100%`) and roll back to `0%` immediately if error rate or quality crosses a safety limit.
+
+<Code file="evals/feedback_canary_rollout" />
+
+The first rollout stays healthy across all three stages and ships to 100%. The second rollout looks fine at 5%, but when traffic hits 25% its error rate jumps to `0.045` and quality drops to `0.74`, triggering an automatic rollback before most users are affected.
+
+### 4. Shadow comparison on logged requests
+
+Finally, we run a candidate prompt silently alongside the live model on the same logged requests, compare their pass rates offline, and never expose the candidate's answers to users.
+
+<Code file="evals/feedback_shadow_compare" />
+
+On `req_2`, the live model missed `"30 days"` while the candidate included it, raising the pass rate from `0.667` to `1.0` without risking a single live user response.
+
+## Common mistakes
+
+- **"Only counting thumbs-down as failures"** Most users never click feedback buttons. Track implicit signals like retries, rephrases, and abandonment to catch silent failures.
+- **"Calling an A/B winner after 30 requests"** Small samples swing wildly by chance. Use a significance test and wait for your planned sample size before deciding.
+- **"Peeking and stopping the moment p drops below 0.05"** Peeking early and stopping as soon as a dashboard looks green raises your false-positive rate well above the planned 5%, more so the more often you look. Commit to a fixed sample size first.
+- **"Trusting offline eval scores over user metrics"** Offline suites can go stale or miss latency and UX issues. When online metrics disagree, inspect real traces and update your eval set.
+- **"Optimizing for a single feedback score"** Chasing thumbs-up alone breeds sycophantic answers, and chasing chat length breeds rambling replies. Always balance user signals with accuracy and <Term>Observability</Term> guardrails.
+
+## Try it yourself
+
+In this 15-minute exercise, you will run the feedback miner and shadow comparison locally, then add your own failure case.
+
+1. Open a terminal in `examples/evals/` (the scripts already sit there and find `fake_llm.py` in `../coreai/` automatically—no import changes needed). Install the OpenAI SDK if needed:
+   ```bash
+   python -m pip install openai
+   ```
+2. Work on a copy of `feedback_logs_to_evals.py`, add this sixth tuple to `rows`, and run it:
+   ```python
+   ("tr_06", "v1", "Update billing email", "Check your spam folder.", None, None, None, 1, 0, 0, 14.0),
+   ```
+   You should see `Total traces logged: 6`, `Failures mined into evals: 4`, and a new `eval_tr_06` entry with `"source": "implicit"`.
+3. Run `python feedback_ab_test.py` and change `estimate_sample_size(0.50, 0.05)` to detect a smaller `+2%` lift (`0.02`). Notice how many more users you need to detect a smaller improvement!
+4. Run `python feedback_canary_rollout.py` and tighten `MAX_ERROR_RATE` to `0.006`. Watch which stage rolls back `prompt_v2_concise`.
+
+## Check yourself
+
+<Quiz>
+<Question q="Most users never click thumbs up or down. How can you still spot bad answers across the rest of your traffic?">
+
+Log implicit signals alongside every trace—such as immediate retries, rephrased questions, copy/accept events, abandonment, and time-to-accept. A user who retries and abandons the chat is a clear failure signal even without a thumbs-down click.
+
+</Question>
+<Question q="Group B beats Group A 65% to 50% after 20 users per group. Why should you not ship Group B right away?">
+
+With only 20 users per group, a 15-point gap can easily happen by random luck (a two-proportion z-test gives a p-value of about 0.34, far above 0.05). You should wait until you reach a pre-planned sample size before calling a winner.
+
+</Question>
+<Question q="When should you use a shadow deployment instead of a canary rollout?">
+
+Use a shadow deployment when you want zero risk to users—the candidate runs silently on mirrored requests and its answers are logged for offline comparison, never shown to users. Use a canary rollout (5% → 25% → 100%) when you are ready to expose a small slice of real users to the change and measure live behaviour with automatic rollback.
+
+</Question>
+<Question q="Your new prompt scores 95% on your offline eval set, up from 88%, but users in an A/B test retry more often than before. What should you do?">
+
+Trust the online user signal, do not ship the prompt yet, and inspect the A/B test traces where users retried. Find out what the offline eval missed (such as tone, missing links, or higher latency) and add new test cases to your offline eval set so it matches real user impact.
+
+</Question>
+<Question q="Why can optimizing purely for thumbs-up rate hurt your AI assistant?">
+
+By Goodhart's Law, when a metric becomes the sole target, it stops being a good measure. Users often upvote confident, flattering answers even when they are factually wrong, so optimizing only for thumbs-up can train the model into sycophancy unless you pair it with factual accuracy evals.
+
+</Question>
+</Quiz>

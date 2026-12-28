@@ -1,0 +1,14 @@
+=== Rollout: prompt_v2_concise ===
+Stage   5% traffic | error_rate=0.005, quality=0.88
+  -> Healthy. Advancing to next stage.
+Stage  25% traffic | error_rate=0.008, quality=0.87
+  -> Healthy. Advancing to next stage.
+Stage 100% traffic | error_rate=0.007, quality=0.89
+  -> Healthy. Advancing to next stage.
+  -> Rollout complete at 100%!
+
+=== Rollout: prompt_v3_aggressive ===
+Stage   5% traffic | error_rate=0.010, quality=0.85
+  -> Healthy. Advancing to next stage.
+Stage  25% traffic | error_rate=0.045, quality=0.74
+  -> LIMIT CROSSED! Rolling back to 0% (v1).

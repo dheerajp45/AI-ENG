@@ -1,0 +1,83 @@
+{
+  "lead": "Measure how fast, cheap and good your AI feature is, then improve it one change at a time and report the result honestly.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Prompt caching",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+      "usedFor": "How prefix matching, the minimum prompt length, cache lifetime and cached tokens work, and how to order a prompt."
+    },
+    {
+      "title": "Prompt caching",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+      "usedFor": "The cache_control marker, the tools-system-messages prefix order, the five-minute default lifetime, and the usage fields that show cache reads and writes."
+    },
+    {
+      "title": "Latency optimization",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/latency-optimization",
+      "usedFor": "The list of practical speed techniques: fewer tokens, fewer requests, parallel calls, streaming and skipping the model when a template is enough."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "The current model IDs gpt-6-luna, gpt-6.2-sol and gpt-6.3-astra, and how the page describes each one."
+    },
+    {
+      "title": "Models overview",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/models/overview",
+      "usedFor": "The current Claude model IDs, and the descriptions of Haiku 5.5 for high-volume and routing work and Sonnet 5.6 for speed and intelligence."
+    },
+    {
+      "title": "API pricing",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/pricing",
+      "usedFor": "Where to find real prices, quoted per million tokens. The lesson uses example prices only and tells the reader to check this page."
+    },
+    {
+      "title": "Building effective agents",
+      "by": "Anthropic",
+      "year": "2024",
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "usedFor": "The routing pattern: classify an input and send it to a specialised follow-up, such as a cheaper model for simple queries."
+    },
+    {
+      "title": "Effective context engineering for AI agents",
+      "by": "Anthropic",
+      "year": "2025",
+      "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "usedFor": "The idea of the smallest set of high-signal tokens, and the warning that recall can fall as the context grows."
+    },
+    {
+      "title": "Monitoring Distributed Systems",
+      "by": "Google (Site Reliability Engineering book)",
+      "year": "2016",
+      "url": "https://sre.google/sre-book/monitoring-distributed-systems/",
+      "usedFor": "Why averages can hide a slow tail of requests, and why percentiles and latency histograms are better for monitoring."
+    },
+    {
+      "title": "Percentile",
+      "by": "Wikipedia contributors",
+      "year": "2026",
+      "url": "https://en.wikipedia.org/wiki/Percentile",
+      "usedFor": "The nearest-rank method: the rank is the ceiling of p divided by 100, times n, used in the percentile function."
+    },
+    {
+      "title": "all-MiniLM-L6-v2",
+      "by": "Sentence Transformers (Hugging Face model card)",
+      "year": "2026",
+      "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+      "usedFor": "What the local embedding model is for, and its 384-dimension output, used in the semantic cache example."
+    }
+  ]
+}

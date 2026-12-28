@@ -1,0 +1,9 @@
+pair 1: human=2    one pass=2    swapped=2   
+pair 2: human=2    one pass=1    swapped=tie 
+pair 3: human=1    one pass=1    swapped=1   
+pair 4: human=tie  one pass=1    swapped=tie 
+pair 5: human=2    one pass=2    swapped=2   
+pair 6: human=1    one pass=1    swapped=1   
+one-pass agreement: 0.667
+swapped agreement:  0.833
+judge calls made: 12
