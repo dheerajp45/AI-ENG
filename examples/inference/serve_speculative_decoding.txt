@@ -1,0 +1,9 @@
+Step 1: draft=['The', 'fast', 'bus', 'arrived'] -> accepted=['The', 'fast', 'train']
+Step 2: draft=['arrived', 'at', 'the', 'central'] -> accepted=['arrived', 'at', 'the', 'central', 'station']
+Step 3: draft=['early', 'time', 'today', '.'] -> accepted=['on']
+Step 4: draft=['time', 'today', '.'] -> accepted=['time', 'today', '.']
+
+Total tokens generated: 12
+Standard decode target steps: 12
+Speculative decode target steps: 4
+Tokens per target step: 3.0

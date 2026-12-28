@@ -1,0 +1,90 @@
+{
+  "lead": "How to estimate the GPU memory a model needs, and how to turn a GPU's hourly price into a cost per million tokens.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "NVIDIA H100 Tensor Core GPU",
+      "by": "NVIDIA",
+      "year": "2026",
+      "url": "https://www.nvidia.com/en-us/data-center/h100/",
+      "usedFor": "The H100 SXM memory listed as 80GB, used for the example GPU sizes."
+    },
+    {
+      "title": "NVIDIA HGX H100/H200/B200 AI Factory Reference Architecture: Components",
+      "by": "NVIDIA Enterprise Reference Architectures",
+      "year": "2026",
+      "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+      "usedFor": "The H100 SXM memory per GPU listed as 80GB HBM3."
+    },
+    {
+      "title": "NVIDIA L40S GPU",
+      "by": "NVIDIA",
+      "year": "2026",
+      "url": "https://www.nvidia.com/en-us/data-center/l40s/",
+      "usedFor": "The L40S memory listed as 48GB GDDR6 with ECC, used for the example GPU sizes."
+    },
+    {
+      "title": "GeForce RTX 4090",
+      "by": "NVIDIA",
+      "year": "2026",
+      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4090/",
+      "usedFor": "The RTX 4090 memory listed as 24 GB GDDR6X, used for the smallest example card."
+    },
+    {
+      "title": "Mastering LLM Techniques: Inference Optimization",
+      "by": "NVIDIA Developer Blog",
+      "year": "2026",
+      "url": "https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/",
+      "usedFor": "The KV cache size formula per token, and the point that model weights and the KV cache are the two main GPU memory users."
+    },
+    {
+      "title": "Inside vLLM: Anatomy of a High-Throughput LLM Inference System",
+      "by": "vLLM Blog",
+      "year": "2025",
+      "url": "https://vllm.ai/blog/2025-09-05-anatomy-of-vllm",
+      "usedFor": "Why decode is limited by memory movement, and why batching many requests raises total throughput."
+    },
+    {
+      "title": "Optimization and Tuning",
+      "by": "vLLM Documentation",
+      "year": "2026",
+      "url": "https://docs.vllm.ai/en/latest/configuration/optimization/",
+      "usedFor": "The description of tensor parallelism across GPUs, and the gpu_memory_utilization setting that limits GPU memory use."
+    },
+    {
+      "title": "Amazon EC2 P5 Instances",
+      "by": "Amazon Web Services",
+      "year": "2026",
+      "url": "https://aws.amazon.com/ec2/instance-types/p5/",
+      "usedFor": "The P5 family uses NVIDIA H100 GPUs with 80 GB of HBM3 memory each."
+    },
+    {
+      "title": "Amazon EC2 On-Demand Pricing",
+      "by": "Amazon Web Services",
+      "year": "2026",
+      "url": "https://aws.amazon.com/ec2/pricing/on-demand/",
+      "usedFor": "How on-demand instances are billed by the hour or second, with a 60-second minimum, from launch until stopped or terminated."
+    },
+    {
+      "title": "GPU Cloud Pricing",
+      "by": "Lambda",
+      "year": "2026",
+      "url": "https://lambda.com/pricing",
+      "usedFor": "An example of a provider that lists GPU prices per GPU per hour on its own pricing page, and notes that taxes apply."
+    },
+    {
+      "title": "API Pricing",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/pricing",
+      "usedFor": "API prices are listed per million tokens, with separate input, cached input and output rates."
+    },
+    {
+      "title": "Pricing",
+      "by": "Anthropic, Claude Platform Docs",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "usedFor": "API prices are listed per million tokens (MTok), with separate input and output rates. Prices can change, so check the page before you compare."
+    }
+  ]
+}

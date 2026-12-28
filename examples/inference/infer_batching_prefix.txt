@@ -1,0 +1,14 @@
+Decode batching (example 16 GB model, 1,000 GB/s):
+Batch | Step (ms) | User tok/s | Total tok/s
+--------------------------------------------
+    1 |      16.5 |       60.5 |        60.5
+    4 |      18.1 |       55.3 |       221.3
+   16 |      24.3 |       41.2 |       658.6
+   64 |      49.2 |       20.3 |      1301.3
+  128 |      82.4 |       12.1 |      1554.2
+  256 |     148.7 |        6.7 |      1721.4
+
+Prefix caching (5 reqs, 2,000-token shared prefix):
+  Prefill WITHOUT prefix cache: 11,000
+  Prefill WITH prefix cache:    3,000 (72.7% saved)
+  Prefix+question KV tokens in memory: 11,000 -> 3,000

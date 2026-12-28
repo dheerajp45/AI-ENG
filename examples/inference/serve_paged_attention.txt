@@ -1,0 +1,18 @@
+GPU KV pool: 64 token slots
+Max context per request: 24 tokens
+
+Contiguous allocation:
+  Admitted: 2 of 4 requests
+  Used tokens: 14
+  Wasted (reserved unused): 34 slots
+  Wasted (leftover gap): 16 slots
+
+Paged allocation (block size = 4 tokens):
+  Admitted: 4 of 4 requests
+    req-1 -> blocks [0, 1]
+    req-2 -> blocks [2, 3, 4]
+    req-3 -> blocks [5]
+    req-4 -> blocks [6, 7, 8]
+  Used tokens: 28
+  Wasted (last-block slack): 8 slots
+  Free blocks left: 7 (28 slots)

@@ -1,0 +1,55 @@
+{
+  "lead": "What happens inside a GPU from the moment you send a prompt to the moment the last word appears—and why memory, not raw speed, is usually the bottleneck.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Inside vLLM: Anatomy of a High-Throughput LLM Inference System",
+      "by": "Aleksa Gordić, vLLM Blog",
+      "year": "2025",
+      "url": "https://vllm.ai/blog/2025-09-05-anatomy-of-vllm",
+      "usedFor": "Prefill vs decode, KV-cache memory pressure, continuous batching, prefix caching, and the latency-vs-throughput trade-off."
+    },
+    {
+      "title": "vLLM: Easy, Fast, and Cheap LLM Serving with PagedAttention",
+      "by": "Woosuk Kwon and others, vLLM Blog",
+      "year": "2023",
+      "url": "https://vllm.ai/blog/2023-06-20-vllm",
+      "usedFor": "How KV-cache growth and memory waste bottleneck the number of concurrent requests on a GPU."
+    },
+    {
+      "title": "Mastering LLM Techniques: Inference Optimization",
+      "by": "NVIDIA Technical Blog",
+      "year": "2023",
+      "url": "https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/",
+      "usedFor": "Why prefill reads tokens in parallel while decode writes one token at a time, and the KV-cache memory formula."
+    },
+    {
+      "title": "Cache strategies",
+      "by": "Hugging Face Transformers",
+      "year": "2026",
+      "url": "https://huggingface.co/docs/transformers/en/kv_cache",
+      "usedFor": "How KV caching avoids recomputing past keys and values during token-by-token generation."
+    },
+    {
+      "title": "How caching works",
+      "by": "Hugging Face Transformers",
+      "year": "2026",
+      "url": "https://huggingface.co/docs/transformers/en/cache_explanation",
+      "usedFor": "How key and value matrices grow and are reused across decode steps."
+    },
+    {
+      "title": "Prompt caching",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://platform.openai.com/docs/guides/prompt-caching",
+      "usedFor": "How reusing shared prompt prefixes cuts time-to-first-token and cost."
+    },
+    {
+      "title": "Prompt caching",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+      "usedFor": "Prefix matching rules: placing static content first and dynamic content last."
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+## Why it matters
+
+So far in this course, every time your code needed an LLM, it sent an HTTP request over the internet to a closed provider such as OpenAI or Anthropic. That is the fastest way to build a first version, as you saw in [LLM APIs](/modules/core-ai/t-llm-apis).
+
+Then one day your team hits a wall. Maybe a hospital or law firm says customer records cannot leave their own servers. Maybe your app classifies millions of support tickets a day and the API bill is eating your margin. Or maybe you want an assistant that still works on a plane with no internet.
+
+In all three cases, the answer is the same: **run an open-weight model yourself**. Instead of renting answers by the token from a provider's servers, you download the model's trained numbers and run them on hardware you control.
+
+## Open-weight vs closed models
+
+People often say "open-source AI", but most models you download are more accurately called <Term of="Open-weight model">open-weight models</Term>. The maker publishes the trained weights—the billions of numbers the model learned during training—so anyone can download and run them. They may or may not publish the full training dataset or training code.
+
+Closed (or proprietary) models, such as GPT, Claude, and Gemini, keep their weights private on the provider's servers. You only interact with them through an API.
+
+| Trade-off | Open-weight models | Closed API models |
+| --- | --- | --- |
+| **Privacy and control** | Data stays on your machine or cloud | Data travels to a third-party API |
+| **Setup effort** | You manage hardware, updates, and scaling | Zero setup; just an API key |
+| **Cost shape** | Pay for GPUs by the hour (cheaper at high volume) | Pay per token (cheaper at low volume) |
+| **Peak quality** | Very strong on small and medium tasks | Frontier models still lead on the hardest tasks |
+| **Vendor lock-in** | You can pin a version forever | Providers can retire or update models |
+
+Neither choice is automatically better. Many real products use both: a closed frontier model for hard reasoning, and a small open model for high-volume classification or extraction.
+
+## The Hugging Face Hub
+
+If GitHub is where developers share code, the **<Term>Hugging Face</Term> Hub** (`huggingface.co`) is where AI engineers share models, datasets, and demos.
+
+When you open the Models page on the Hub, you will see well over a million model repositories (over 3 million at the end of 2026). Do not browse at random—use the filters on the left side:
+
+- **Task**: filter by what you need, such as `Text Generation` (chatbots and writers), `Feature Extraction` (embeddings), `Automatic Speech Recognition` (audio to text), or `Image-Text-to-Text` (vision models).
+- **Library**: filter by the tool you plan to use, such as `Transformers` for Python or `GGUF` (a single-file format built for local runners like Ollama and `llama.cpp`).
+- **Size (parameters)**: pick a size range that fits your hardware, such as 1B to 8B for a laptop, or 70B+ for multi-GPU servers.
+- **Licence**: filter by licences that allow your use case, such as `apache-2.0` or `mit`.
+
+You can also sort by **Trending** or **Most Downloads** to spot models that the community has tested and kept up to date.
+
+## Reading a model card
+
+Every serious model on the Hub has a **model card**—its `README.md` file. At the top sits a small YAML metadata block (a simple `key: value` text format between `---` lines) that powers the Hub's filters and badges, followed by human-written sections.
+
+Never download a model for a real project without reading four parts of its model card:
+
+1. **Intended use**: what the model was built for. An embedding model cannot chat; a code-completion model may be poor at medical summaries.
+2. **Limitations and biases**: what the authors admit it struggles with, such as non-English languages, long maths problems, or safety edge cases.
+3. **Training data and context length**: what languages it knows and how many tokens fit in its context window.
+4. **Benchmark claims**: tables of scores on public tests. Treat these with healthy caution. A model can score high on a public benchmark because it saw similar questions during training, yet still fail on your company's messy emails.
+
+<Note>
+
+Public benchmark tables only tell you which models are worth testing. Your own small <Term>Eval</Term> set—built on real examples from your app, as you learned in [evals](/modules/metrics-eval/t-evals)—is the only score that decides whether a model works for you.
+
+</Note>
+
+## Model licences and why they matter
+
+"Open weights" does **not** mean "free to use for anything". Every model comes with a legal licence, and breaking it can block a product launch or force a rewrite.
+
+Here are the four licence families you will meet most often:
+
+- **Apache 2.0**: permissive and business-friendly. You may use, modify, and sell products built with the model, and contributors grant you patent rights for their work. You must keep the copyright notice and licence text.
+- **MIT**: also permissive and very short. You may use, modify, and sell products built with it, as long as you include the original copyright and permission notice.
+- **Llama Community License** (used by Meta's Llama models): free for most commercial products and research, but includes a scale rule—if your company's products had more than 700 million monthly active users in the calendar month before the model's release, you must request a separate licence from Meta—plus an Acceptable Use Policy.
+- **Gemma Terms of Use** (used by Google's Gemma models): permits commercial use and redistribution, but requires including a `"Notice"` file and binding downstream users to Google's Prohibited Use Policy (which bans illegal, harmful, or unlicensed medical/legal practice).
+
+<Mistake>
+
+Do not assume a model on Hugging Face is safe for a commercial product just because the download button works. Check the `license` tag in the model card first—some research models are tagged non-commercial (`cc-by-nc`) and cannot legally power a paid app.
+
+</Mistake>
+
+## Model size and what it implies
+
+Open models are named by their parameter count: **1B**, **3B**, **8B**, **32B**, **70B**, and so on. Here, **B** stands for **billion** <Term of="Parameter (weight)">parameters</Term>—the learned numbers inside the neural network.
+
+More parameters generally mean better reasoning, broader knowledge, and fewer silly mistakes. The trade-off is simple: **more parameters need more memory and take longer per token**.
+
+A quick back-of-the-envelope rule for memory:
+
+- At standard 16-bit precision (2 bytes per parameter), an **8B** model needs roughly **16 GB** of memory just to hold its weights.
+- At 4-bit <Term>Quantization</Term> (half a byte per parameter—storing each number with fewer bits, covered in detail in [quantization](/modules/inference/t-quantization)), that same **8B** model shrinks to roughly **4–5 GB** of weights.
+
+On top of the weights, you need extra memory for the conversation history and active requests (the KV cache you will meet in [how LLM inference works](/modules/inference/t-inference-internals)).
+
+| Approximate size | Typical hardware | Good for |
+| --- | --- | --- |
+| **0.5B – 3B** | Normal laptop CPU or phone | Fast routing, tagging, simple summaries |
+| **7B – 9B** | Modern laptop (16+ GB RAM) or small GPU | General chat, extraction, RAG over clean docs |
+| **27B – 32B** | Workstation or mid-range cloud GPU | Stronger coding, harder instructions |
+| **70B+** | Multi-GPU cloud server | Near-frontier quality when self-hosting |
+
+## Running a model locally with Ollama
+
+The easiest way to run an open model on your own laptop is **<Term>Ollama</Term>**. It downloads the model, manages the memory, and gives you both a terminal chat and a local HTTP server in one tool.
+
+<Flow
+  steps={[
+    { title: "1. Pull or run", text: "ollama run downloads the model once" },
+    { title: "2. Local server", text: "Ollama serves it on localhost:11434" },
+    { title: "3. Call from Python", text: "Point OpenAI SDK at localhost:11434/v1/" },
+  ]}
+  caption="From terminal test to Python code with Ollama in three steps."
+/>
+
+Once Ollama is installed, these three CLI commands cover most day-to-day work (shown here as reference commands, not run in this environment):
+
+```bash
+# Download a model without starting a chat (not run here)
+ollama pull gemma4
+
+# Download (if needed) and start an interactive chat (not run here)
+ollama run gemma4
+
+# See all models downloaded on your machine (not run here)
+ollama list
+```
+
+Better yet, Ollama exposes an **OpenAI-compatible endpoint** at `http://localhost:11434/v1/`. Set `base_url` to `http://localhost:11434/v1/` (the SDK adds `/chat/completions` itself) and supply a placeholder `api_key` (not run here):
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://localhost:11434/v1/",
+    api_key="ollama",  # required by the SDK, ignored locally
+)
+resp = client.chat.completions.create(
+    model="gemma4",
+    messages=[{"role": "user", "content": "Hi!"}],
+)
+```
+
+## llama.cpp and GGUF at a glance
+
+Underneath Ollama's friendly interface sits **<Term>llama.cpp</Term>**, a fast C/C++ engine built to run LLMs efficiently on CPUs, Apple Silicon, and GPUs without needing heavy Python frameworks.
+
+Models for `llama.cpp` (and Ollama) are packaged in the **<Term>GGUF</Term>** format. A single `.gguf` file bundles everything needed to run the model: the weights, the <Term>Tokenizer</Term>, and model settings.
+
+When you want direct control over flags like GPU layers or context size, you can run `llama.cpp` directly with `llama-cli` or start an HTTP server with `llama-server` (not run here):
+
+```bash
+# Chat directly from a Hugging Face GGUF repo (not run here)
+llama-cli -hf ggml-org/Qwen3.5-0.8B-GGUF
+
+# Or run a local OpenAI-compatible server on port 8080 (not run here)
+llama-server -m my-model.gguf -c 16384 -ngl all
+```
+
+Think of `llama.cpp` as the C/C++ engine underneath many local tools—including many models in Ollama, alongside Ollama's own engine for newer models. Ollama wraps that runtime with automatic downloads, a model registry, and a background service.
+
+## The transformers library basics
+
+Ollama and `llama.cpp` are great for serving chat models. When you want to load a model directly inside Python—for embeddings, classification, custom research, or fine-tuning—the standard library is Hugging Face **`transformers`**.
+
+`transformers` gives you two levels of control:
+
+1. **`pipeline()`**: the high-level shortcut. Give it a task name and a model ID, and it handles tokenization, running the model, and formatting the output (not run here):
+
+```python
+from transformers import pipeline
+
+pipe = pipeline("text-generation", model="Qwen/Qwen2-0.5B-Instruct")
+out = pipe([{"role": "user", "content": "Say hello."}])
+```
+
+2. **`AutoTokenizer` and `AutoModel`**: the building-block API. You load the tokenizer and model separately so you can inspect token IDs, control batching, or average hidden states into embeddings. "Auto" means `transformers` reads the model's config file and picks the right Python class automatically.
+
+You will run a real `AutoTokenizer` and `AutoModel` example in the code section below using a small cached embedding model.
+
+## Base vs instruct models, and chat templates
+
+On Hugging Face, you will often see two versions of the same model: a **<Term>Base model</Term>** (such as `Llama-3.1-8B`) and an **instruct** or **chat** model (such as `Llama-3.1-8B-Instruct`).
+
+- A **base model** is only pre-trained to predict the next token on raw internet text. If you ask it *"What is the capital of France?"*, it might continue with *"What is the capital of Spain?"* because it thinks it is reading a quiz list.
+- An **instruct/chat model** has been post-trained on conversations so it follows instructions and stops when its answer is done.
+
+To tell an instruct model where the system prompt ends, where the user speaks, and when the assistant should reply, the conversation is wrapped in special marker tokens called a **chat template**. Different model families use different markers (for example `[INST]` vs `<|im_start|>`).
+
+If you format those markers wrong, the model's quality drops silently. That is why `transformers` provides `tokenizer.apply_chat_template(messages, tokenize=False)`—it reads the exact template stored in the model's `tokenizer_config.json` or a standalone `chat_template.jinja` file and formats your `role`/`content` list automatically.
+
+## Choosing the smallest model that passes your bar
+
+Beginners often reach for the biggest model they can find. In production, the winning habit is the opposite: **pick the smallest model that passes your task's quality bar**.
+
+Why? A 3B model uses roughly a quarter of the memory of a 12B model, answers much faster (lower <Term>Latency</Term>), and costs a fraction as much to host.
+
+Follow a simple four-step loop when choosing a model:
+
+1. **Write a tiny eval set first**: 20 to 50 real examples from your task with clear pass/fail checks.
+2. **Filter by licence and hardware**: drop any model whose licence blocks your business or whose size will not fit your target machine.
+3. **Test small to large**: try a 1B–3B model first, then 7B–9B, and only move up if the smaller models fail your evals.
+4. **Ship the smallest winner**: if 3B scores 87% and your bar is 85%, ship 3B—do not pay the much higher hardware cost for a 70B model that scores 94%.
+
+## See it in code
+
+The three scripts below run completely offline on your machine. The first and third use plain Python; the second uses the `transformers` library with a small embedding model (`sentence-transformers/all-MiniLM-L6-v2`) that is already cached locally.
+
+First, let us parse a small model card for its licence, task, size, and limitations, and then pick the smallest candidate model that clears both a commercial-licence check and a minimum eval score.
+
+<Code file="inference/open_model_card_picker" />
+
+Notice how `Gate-9B` scored higher (`0.92`) than `Sml-3B` (`0.87`), yet was skipped because its licence flag was `False`. And `Big-70B` was skipped in favour of `Sml-3B` because both passed the `0.85` bar and `Sml-3B` is far smaller and cheaper to run.
+
+Next, let us load `sentence-transformers/all-MiniLM-L6-v2` with `AutoTokenizer` and `AutoModel`. The first run downloads the model from the Hub, so it needs the internet; after that `transformers` reads it from your local cache. (Setting the environment variable `HF_HUB_OFFLINE=1` makes it use only the cache.) We inspect the tokens it creates and the shape of the numbers the model returns.
+
+<Code file="inference/open_transformers_basics" />
+
+Look at the two shapes in the output:
+
+- `Input ID shape: (1, 10)` means **1** sentence with **10** tokens (`[CLS]` at the start, 8 word pieces, and `[SEP]` at the end).
+- `Output shape: (1, 10, 384)` means the model produced a 384-number vector for each of those 10 tokens. Averaging across the 10 tokens (`hidden.mean(dim=1)`) gives one `(1, 384)` sentence embedding—the same 384-dimensional vector space you saw in [embeddings](/modules/core-ai/t-embeddings-vectordb).
+
+Finally, let us see what a chat template actually builds behind the scenes. Without downloading a multi-gigabyte chat model, this script implements a simple made-up template (`<|role|>...<|end|>`) to show how a list of message dictionaries becomes one flat prompt string ending with `<|assistant|>`.
+
+<Code file="inference/open_chat_template" />
+
+When you send that string to a chat model, the trailing `<|assistant|>` token signals: *"Your turn—start writing the reply now."* Remember that these `<|role|>` markers are made up for illustration; real models need their own exact special tokens, which you should generate with `tokenizer.apply_chat_template(...)`.
+
+## Common mistakes
+
+- **"Open-weight means free for any commercial use."** Always read the `license` field in the model card. Some models ban commercial products, cap user counts (like Llama's 700M MAU rule), or require passing on acceptable-use terms.
+- **"Bigger models are always better for my app."** Bigger models are slower and need much more memory. Always test small models on your own eval set first and ship the smallest one that passes.
+- **"Public benchmark tables tell me which model will work."** Public scores often miss your domain's jargon, messy formatting, or edge cases. Treat benchmarks as a shortlist, not a guarantee.
+- **"I can prompt a base model just like ChatGPT."** Base models only complete text; use an `-Instruct` or `-Chat` model for assistant tasks, and format turns with the model's chat template.
+- **"A 7B model needs 7 GB of memory."** At 16-bit precision each parameter takes 2 bytes (about 14 GB for weights alone), plus extra memory for the conversation's KV cache.
+
+## Try it yourself
+
+In this 15-minute exercise, you will inspect a real model card on the Hub and run the three local scripts yourself.
+
+1. Create a new folder, copy `open_model_card_picker.py`, `open_transformers_basics.py`, and `open_chat_template.py` into it, and install the packages for the second script in a virtual environment:
+   ```bash
+   python -m pip install torch transformers
+   ```
+2. Run `python open_model_card_picker.py`. Edit `CANDIDATES` to add a `Mid-14B` model with `score: 0.91` and `ok: True`, and change `min_score=0.85` to `min_score=0.90` at the bottom of `open_model_card_picker.py`. Run it again and confirm that `Mid-8B` (`8.0B`, score `0.9`) is the smallest passing model.
+3. Open `https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2` in your browser and read its model card. Write down its licence (`apache-2.0`), vector size (`384`), and one stated limitation.
+4. Run `python open_transformers_basics.py` once while online, so `transformers` downloads and caches `all-MiniLM-L6-v2`. Next, edit the `text = ...` line to a longer sentence of your own, rerun the script, and watch how the second number in `Output shape` (`num_tokens`) changes while `384` stays fixed.
+
+## Check yourself
+
+<Quiz>
+
+<Question q="A small 3B open model scores 86% on your company's eval set, while a 70B model scores 91%. Your product's pass bar is 85%, and both have an Apache 2.0 licence. Which should you deploy first, and why?">
+
+Deploy the **3B model**. Once a model clears your quality bar, picking the smallest passing model gives you much lower latency, far smaller memory requirements, and lower hosting cost.
+
+</Question>
+
+<Question q="Why does a model card's benchmark table not guarantee good performance on your app?">
+
+Benchmarks measure general tasks and can overlap with public training data. Your app has its own writing style, edge cases, and formatting rules, so you still need to test candidate models on your own eval set.
+
+</Question>
+
+<Question q="What is the difference between a base model and an instruct/chat model, and what role does a chat template play?">
+
+A base model is only trained to continue text, whereas an instruct/chat model is post-trained to follow instructions and stop when done. A chat template wraps each message (`system`, `user`, `assistant`) in the exact special tokens that the instruct model expects.
+
+</Question>
+
+<Question q="How does Ollama make it easy to switch an existing Python app from OpenAI to a local open model?">
+
+Ollama runs a local HTTP server (by default on `http://localhost:11434/v1/`) that matches the OpenAI Chat Completions API, so you only need to change `base_url` and pass a placeholder `api_key` in the `openai` SDK.
+
+</Question>
+
+</Quiz>

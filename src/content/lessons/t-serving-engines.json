@@ -1,0 +1,76 @@
+{
+  "lead": "How serving engines turn a model file into a fast, concurrent, OpenAI-compatible API—and how to benchmark them under load.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "OpenAI-Compatible Server",
+      "by": "vLLM Documentation",
+      "year": "2026",
+      "url": "https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html",
+      "usedFor": "The vllm serve command, OpenAI-compatible endpoints, and calling it with base_url."
+    },
+    {
+      "title": "Inside vLLM: Anatomy of a High-Throughput LLM Inference System",
+      "by": "Aleksa Gordić, vLLM Blog",
+      "year": "2025",
+      "url": "https://vllm.ai/blog/2025-09-05-anatomy-of-vllm",
+      "usedFor": "Continuous batching, paged attention, prefix caching, and engine scheduling."
+    },
+    {
+      "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "by": "Woosuk Kwon and others, arXiv",
+      "year": "2023",
+      "url": "https://arxiv.org/abs/2309.06180",
+      "usedFor": "Internal and external KV-cache fragmentation and block-based paged attention."
+    },
+    {
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "by": "Yaniv Leviathan, Matan Kalman, and Yossi Matias, arXiv",
+      "year": "2022",
+      "url": "https://arxiv.org/abs/2211.17192",
+      "usedFor": "How a draft model proposes tokens that a target model verifies in parallel while preserving output distribution."
+    },
+    {
+      "title": "Engine Arguments — Speculative Decoding and Prefix Caching",
+      "by": "vLLM Documentation",
+      "year": "2026",
+      "url": "https://docs.vllm.ai/en/latest/",
+      "usedFor": "Key vLLM flags including --max-model-len, --max-num-seqs, --gpu-memory-utilization, --enable-prefix-caching, and --speculative-config."
+    },
+    {
+      "title": "Benchmarking vLLM (vllm bench serve)",
+      "by": "vLLM Documentation",
+      "year": "2026",
+      "url": "https://docs.vllm.ai/en/latest/benchmarking/cli.html",
+      "usedFor": "Measuring TTFT, TPOT, output token throughput, and concurrency saturation with vllm bench serve."
+    },
+    {
+      "title": "Text Generation Inference (TGI) README",
+      "by": "Hugging Face, GitHub",
+      "year": "2026",
+      "url": "https://github.com/huggingface/text-generation-inference/blob/main/README.md",
+      "usedFor": "TGI's maintenance-mode status and Hugging Face's recommendation to use vLLM, SGLang, llama.cpp, or MLX."
+    },
+    {
+      "title": "SGLang OpenAI-Compatible Server",
+      "by": "SGLang Documentation",
+      "year": "2026",
+      "url": "https://docs.sglang.ai/",
+      "usedFor": "Launching SGLang with sglang.launch_server and RadixAttention prefix caching."
+    },
+    {
+      "title": "OpenAI Compatibility",
+      "by": "Ollama Blog",
+      "year": "2024",
+      "url": "https://ollama.com/blog/openai-compatibility",
+      "usedFor": "Using Ollama's local OpenAI-compatible endpoint at http://localhost:11434/v1."
+    },
+    {
+      "title": "llama.cpp llama-server",
+      "by": "llama.cpp, GitHub",
+      "year": "2026",
+      "url": "https://github.com/ggml-org/llama.cpp/tree/master/tools/server",
+      "usedFor": "Running a local OpenAI-compatible server with GGUF models via llama-server."
+    }
+  ]
+}

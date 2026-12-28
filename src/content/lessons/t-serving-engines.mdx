@@ -1,0 +1,305 @@
+## Why it matters
+
+In the last lesson, [How LLM inference works](/modules/inference/t-inference-internals), you saw what happens inside a GPU for one prompt: prefill reads the input, decode writes one token at a time, and the KV cache holds past attention keys and values in memory.
+
+Now imagine your company launches a customer support bot using an open-weight model you downloaded. On your laptop, a small Python script loads the model and answers one question in two seconds. On launch morning, fifty people open the chat at the same time.
+
+Your simple script queues forty-nine users behind the first one. The fiftieth user waits more than a minute, your API times out, and when you try to run ten requests at once, the GPU crashes with an out-of-memory error.
+
+A raw model file is not a web service. To serve real traffic fast and reliably, you put a **serving engine** in front of the model—such as <Term>vLLM</Term> in production or Ollama on a laptop.
+
+## What a serving engine does
+
+Loading a model with a Python library gives you a function that turns one prompt into text. A **serving engine** wraps that model in a complete, high-speed web server built for concurrent users.
+
+Think of the difference between owning a commercial oven and running a restaurant kitchen. The oven bakes bread, just as model weights compute tokens. A kitchen adds an order ticket rail, a prep station, a head chef who batches dishes together, and a counter that hands plates out as soon as they are ready.
+
+A serving engine handles five jobs that raw model code does not:
+
+- **HTTP API and streaming:** It listens for web requests, checks inputs, and streams tokens back as Server-Sent Events (SSE) as soon as each token is generated.
+- **Request queue and scheduler:** When more requests arrive than the GPU can fit right now, it queues them safely instead of crashing.
+- **Batching:** It groups multiple users' requests into one GPU pass so the hardware stays busy.
+- **<Term>KV cache</Term> management:** It tracks how much GPU memory is left, packs requests tightly, and frees memory the instant a request finishes.
+- **Optimisations:** It turns on tricks like prefix caching and speculative decoding without you rewriting the model's maths.
+
+## Production GPU engines vs local runners
+
+Not every project needs a cluster of data-center GPUs. Serving tools fall into two clear groups: heavy engines for shared GPU servers, and lightweight runners for your laptop or a single-user tool.
+
+| Tool | Best for | Key strengths |
+| --- | --- | --- |
+| **vLLM** | Production GPU servers | Continuous batching, paged attention, prefix caching, speculative decoding, OpenAI-compatible API |
+| **SGLang** | Production GPU servers | Fast scheduling, RadixAttention prefix reuse, structured outputs, OpenAI-compatible API |
+| **Ollama** | Laptops and local dev | One-command model pulls, built-in OpenAI-compatible server on port 11434 |
+| **llama.cpp** (`llama-server`) | CPUs, Macs, edge devices | Runs GGUF quantized models with low overhead and an OpenAI-compatible server on port 8080 |
+
+You may also see older tutorials mention **TGI** (Hugging Face Text Generation Inference). According to the TGI README, the project is now in maintenance mode—accepting only minor bug fixes, documentation updates, and lightweight maintenance—and Hugging Face recommends **vLLM** or **SGLang** for GPU serving, or **llama.cpp** or MLX locally.
+
+On a GPU server, starting **vLLM** takes one terminal command (not run here, because this course environment has no GPU):
+
+```bash
+# (not run here) Start vLLM as an OpenAI-compatible server on port 8000
+vllm serve Qwen/Qwen2.5-7B-Instruct --port 8000
+```
+
+Starting **SGLang** looks very similar (not run here):
+
+```bash
+# (not run here) Start SGLang on port 30000
+python -m sglang.launch_server --model-path Qwen/Qwen2.5-7B-Instruct --port 30000
+```
+
+On your own laptop, <Term>Ollama</Term> or `llama.cpp` gives you a local server with almost no setup (not run here):
+
+```bash
+# (not run here) Ollama runs an OpenAI-compatible API on port 11434
+ollama serve
+ollama pull llama3.2
+
+# (not run here) Build llama.cpp to get ./build/bin/llama-server, then download
+# a .gguf file from Hugging Face (or pass -hf <repo>:<quant> to auto-fetch)
+./build/bin/llama-server -m ./models/llama-3.2-3b.gguf --port 8080 --ctx-size 4096
+```
+
+Notice the pattern: whether you run vLLM, SGLang, Ollama, or `llama-server`, each tool starts a local HTTP server waiting for requests.
+
+## OpenAI-compatible endpoints and streaming
+
+In Module 4, you wrote Python code using the `openai` SDK. If you self-host an open model, you do **not** have to rewrite your app for a new SDK. Almost every serving engine exposes an **OpenAI-compatible endpoint**—the same `/v1/chat/completions`, `/v1/completions`, and `/v1/embeddings` routes (plus `/v1/responses` on vLLM and Ollama) that OpenAI uses.
+
+To switch your app from a cloud API to your own server, you change only two things: `base_url` and `model` (not run here):
+
+```python
+from openai import OpenAI
+
+# Point the standard OpenAI SDK at a local vLLM server
+client = OpenAI(
+    base_url="http://localhost:8000/v1",
+    api_key="not-needed",  # Local servers ignore the key unless you set one
+)
+```
+
+For Ollama, you change `base_url` to `"http://localhost:11434/v1"`. For SGLang, you use `"http://127.0.0.1:30000/v1"`. Everything else in your application—prompt formatting, error handling, and response parsing—stays the same.
+
+### Streaming tokens from a self-hosted server
+
+Remember from [How LLM inference works](/modules/inference/t-inference-internals) that <Term>decode</Term> produces one token at a time. If a user asks for a 300-word summary and your server waits until the very last token before replying, the user stares at a blank screen for seconds.
+
+With `stream=True`, the serving engine sends each token over HTTP as soon as the GPU produces it. Your backend (for example, a FastAPI route from Module 3) forwards those chunks straight to the browser. The total time to finish the answer is similar, but the app feels instant because the first word appears right away.
+
+<Note>
+
+Because `base_url` is just a configuration string, keep it in an environment variable such as `LLM_BASE_URL`. That lets you develop against Ollama on your laptop, test against a staging vLLM box, and switch to a hosted API in production without touching a line of business logic.
+
+</Note>
+
+## Continuous batching: never leave GPU seats empty
+
+In the previous lesson, you saw why batching requests together boosts GPU throughput: reading model weights from GPU memory once and applying them to eight requests at the same time is far faster than reading the weights eight separate times.
+
+Older servers used **static batching**. Suppose your server takes a batch of three requests:
+
+- User A asks a short question that needs **2** output tokens.
+- User B writes a long essay that needs **7** output tokens.
+- User C asks a medium question that needs **3** output tokens.
+
+With static batching, the GPU runs all three together. After step 2, User A is finished—but User A's slot in the batch sits idle for steps 3 through 7, waiting for User B to finish. Meanwhile, User D is waiting in the queue and cannot start until step 8!
+
+**<Term>Continuous batching</Term>** (also called **in-flight batching** or iteration-level scheduling) fixes this waste. Instead of locking a batch for an entire answer, the scheduler checks the batch at **every single token step**.
+
+<Flow
+  steps={[
+    { title: "Step 2 ends", text: "User A finishes and leaves the batch immediately" },
+    { title: "Slot opens", text: "Scheduler spots the empty seat right away" },
+    { title: "User D enters", text: "Waiting request joins at Step 3, no waiting for User B" },
+    { title: "GPU stays full", text: "Fewer idle slots, higher throughput" },
+  ]}
+  caption="How continuous batching fills empty GPU slots at every decode step."
+/>
+
+Think of a busy diner. Static batching seats a group of three at a table and refuses to seat anyone else until all three people finish dessert. Continuous batching lets a new customer sit down the moment any chair becomes empty.
+
+## Paged attention and prefix caching
+
+Continuous batching lets more requests share the GPU at once, which immediately runs into the second wall: **KV-cache memory**.
+
+Before a request starts generating, you do not know how many tokens the model will write. Maybe the answer is 20 tokens; maybe it is 1,500 tokens. Older engines played it safe by reserving one giant, **contiguous** (unbroken) slice of GPU memory up front for every request's maximum allowed length.
+
+That causes two kinds of waste:
+
+1. **Internal waste:** If you reserve 2,048 token slots and the user only uses 120 tokens, 1,928 slots sit empty until the request finishes.
+2. **External fragmentation:** Free memory gets broken into small gaps between active requests. Even if you have plenty of total free memory left, a new request cannot fit if no single unbroken gap is big enough.
+
+**<Term>Paged attention</Term>** (introduced by vLLM) solves this using the same trick operating systems have used for decades for computer RAM: **virtual memory paging**.
+
+Instead of one huge contiguous slab per request, the engine splits the GPU's KV-cache pool into small, fixed-size **blocks** (for example, 16 tokens per block). As a request grows, the engine hands it one block at a time from anywhere in free memory and tracks the list in a tiny lookup table.
+
+<Example>
+
+Imagine reserving a whole 20-page blank notebook for every person who walks into an office, even if they only write three lines. You run out of notebooks fast. With paged attention, everyone gets loose sheets one page at a time, and only the last sheet has a few blank lines left at the bottom.
+
+</Example>
+
+### Prefix caching in the serving engine
+
+In [How LLM inference works](/modules/inference/t-inference-internals), you learned that **prefix caching** saves prefill work when many requests share the same opening text—such as a long system prompt, tool definitions, or a shared company handbook.
+
+Because paged attention already stores the KV cache in small blocks, serving engines can turn prefix caching on cleanly: if two requests share the exact same first 500 tokens, they point to the **same** read-only KV-cache blocks in memory instead of computing and storing them twice. In vLLM's current V1 engine, prefix caching is enabled by default (`--no-enable-prefix-caching` turns it off; `--enable-prefix-caching` turns it on explicitly in older versions), and SGLang enables it automatically with RadixAttention. Just remember to put static instructions first and changing user questions last, as you learned in [Context engineering](/modules/core-ai/t-context-eng).
+
+## Speculative decoding: a fast helper drafts, the big model checks
+
+Continuous batching and paged attention help when you have **many** users. What if you have **one** user waiting for a slow 70B model, and each token feels sluggish?
+
+Remember why decode is slow: to write one token, the GPU must read billions of model weights from memory. Reading all those weights just to produce **one** token is like driving a 50-seat bus across town to deliver one letter.
+
+**<Term>Speculative decoding</Term>** gives the big model a fast helper:
+
+1. A much smaller, faster **draft model** (or a small extra output layer called a **prediction head**) guesses the next `K` tokens—say, 4 or 5 tokens in a row.
+2. The big **target model** checks all `K` guessed tokens in **one single forward pass** (one trip through the model's layers)—roughly the same memory-read cost as generating a single token!
+3. Any prefix of tokens that the big model agrees with is accepted at once. At the first disagreement, the big model supplies the right token and throws away the rest of the draft. If all `K` draft tokens match, the target model also emits **1 bonus token** from that same pass, giving `K + 1` tokens in one step.
+
+Because the big model verifies every token mathematically, the final text follows the **exact same quality and probability distribution** as running the big model alone. You get faster answers with zero loss in quality.
+
+When does speculative decoding help most? When the draft model is often right—such as writing code, JSON, summaries, or repetitive boilerplate—and when the GPU is not already completely maxed out by a huge batch of concurrent users. In vLLM, you enable it with `--speculative-config` (not run here):
+
+```bash
+# (not run here) Draft with a small model while serving a larger model
+vllm serve Qwen/Qwen2.5-7B-Instruct \
+  --speculative-config '{"model": "Qwen/Qwen2.5-0.5B-Instruct", "num_speculative_tokens": 5}'
+```
+
+## Key server knobs you will actually tune
+
+You do not need to learn fifty flags to run a serving engine well. Three knobs control almost everything about memory, concurrency, and stability:
+
+| Knob (vLLM flag) | What it controls | If too high | If too low |
+| --- | --- | --- | --- |
+| `--max-model-len` | Longest prompt + answer allowed (tokens) | Reserves huge KV capacity per user, shrinks max concurrency | Long prompts or chats fail with a length error |
+| `--max-num-seqs` | Maximum requests running in one continuous batch | High latency under load or KV cache runs out and queues/preempts | GPU sits under-used even when memory has room |
+| `--gpu-memory-utilization` | Share of total <Term>VRAM</Term> given to weights + KV cache (default `0.9`) | Risk of out-of-memory crash if another process shares the GPU | Smaller KV cache pool, fewer concurrent users |
+
+A common beginner win is lowering `--max-model-len`. Many open models ship with a default context window of 32,768 or 131,072 tokens. If your app only ever sends 4,000 tokens, leaving the default at 131,072 forces the engine to plan for giant sequences and can stop it from even booting on a smaller GPU.
+
+## Benchmarking and finding the saturation point
+
+"It feels fast on my laptop" is not an engineering measurement. Before you ship a self-hosted model, you measure how it behaves as more users hit it at once.
+
+Four metrics tell the full story:
+
+- **<Term of="Time to first token (TTFT)">TTFT</Term> (Time to First Token):** How long a user waits from sending a request to seeing the very first token. Driven mostly by prefill and queue wait time.
+- **TPOT (Time Per Output Token):** Average time between consecutive output tokens during decode.
+- **Output tokens per second (TPS):** Total tokens generated per second across all active users (system **<Term>throughput</Term>**).
+- **Percentiles (`p50`, `p95`, `p99`):** Averages hide bad experiences. `p95` TTFT is the wait time that 95% of requests beat—and the 5% slowest requests suffer.
+
+vLLM includes a built-in load generator called `vllm bench serve` (not run here):
+
+```bash
+# (not run here) Send 500 synthetic requests as fast as possible
+vllm bench serve --model Qwen/Qwen2.5-7B-Instruct \
+  --base-url http://localhost:8000 \
+  --dataset-name random --random-input-len 512 --random-output-len 128 \
+  --num-prompts 500 --request-rate inf
+```
+
+### Reading a load test to find the saturation point
+
+When you sweep concurrency up (1, 4, 8, 16, 32, 64 users at once), a healthy GPU follows a predictable curve:
+
+1. **Scaling zone:** Adding more concurrent users raises total tokens/sec sharply, while `p95` TTFT stays low and steady.
+2. **Knee / saturation point:** The GPU is now 100% busy. Adding more users barely increases tokens/sec (or even lowers it due to scheduling overhead), while `p95` TTFT shoots upward because new requests sit waiting in the queue.
+
+Your target production concurrency is right **before** that knee—where throughput is high and `p95` TTFT still meets your user experience budget (for example, under 500 ms).
+
+<Mistake>
+
+Never size a server using only `concurrency = 1` benchmarks or average (`mean`) latency. A server can look snappy for one user and still leave 5% of users waiting 4 seconds at 32 concurrent requests. Always test at realistic concurrency and check `p95` or `p99` TTFT.
+
+</Mistake>
+
+## See it in code
+
+The first three scripts run completely offline in plain Python with no extra packages and no GPU. The fourth script needs `python -m pip install openai` and uses our offline fake provider (`fake_llm.py`) to show how changing `base_url` points the real `openai` SDK at a self-hosted server, then reads example load-test rows to find the saturation point. (In real code, you remove the mock transport and point `base_url` at your live vLLM or Ollama server.)
+
+### 1. Static vs continuous batching simulator
+
+This script sends six requests of different decode lengths through a GPU with 3 batch slots, comparing static batching against continuous batching.
+
+<Code file="inference/serve_continuous_batching" />
+
+Notice how static batching wastes 15 slot-steps while short requests wait for the longest one in their batch, taking 13 GPU steps. Continuous batching drops idle slots from 15 to 3 and finishes all six requests in 9 steps—raising slot utilisation from 61.5% to 88.9%.
+
+### 2. Contiguous vs paged KV-cache allocator
+
+This script simulates a 64-slot GPU KV-cache pool serving four requests whose actual lengths are much smaller than the 24-token maximum context limit.
+
+<Code file="inference/serve_paged_attention" />
+
+With contiguous reservation, the pool can only admit 2 of the 4 requests, wasting 34 reserved slots inside those two requests plus a 16-slot leftover gap. Paged allocation in 4-token blocks admits all 4 requests, wastes only 8 slack slots in the final blocks, and still leaves 7 free blocks (28 slots) for future traffic.
+
+### 3. Speculative decoding with a toy draft and target
+
+Here, a small draft model guesses 4 tokens ahead, and the large target model verifies all 4 in a single step—accepting matching tokens, correcting the first mismatch, or awarding 1 bonus token when all 4 match.
+
+<Code file="inference/serve_speculative_decoding" />
+
+Standard decoding would need 12 separate passes through the large target model to write those 12 tokens. Speculative decoding finishes the exact same 12 tokens in just 4 target passes—an average of 3.0 tokens per target step.
+
+### 4. Self-hosted `base_url`, streaming, and load-test saturation
+
+The first half of this script points the real `openai` client at `http://localhost:8000/v1` (backed here by `FakeServer`) for both a normal reply and a streamed reply. The second half inspects example load-test rows to spot where throughput stalls and `p95` TTFT crosses a 500 ms budget.
+
+<Code file="inference/serve_client_and_load" />
+
+Look at the load-test table: up to concurrency 16, throughput climbs to 460 tok/s while `p95` TTFT rises gradually from 90 ms to 390 ms. At concurrency 32, throughput barely budges (475 tok/s) while `p95` TTFT more than doubles to 840 ms—that is the saturation point.
+
+## Common mistakes
+
+- **"I loaded the model in a FastAPI route, so I am ready for production."** A plain model object handles one request at a time or crashes under concurrent KV-cache growth; use a serving engine like vLLM or SGLang for shared GPU traffic.
+- **"I should start a new project on Hugging Face TGI."** According to the TGI README, TGI is in maintenance mode for minor fixes only; Hugging Face recommends vLLM or SGLang for new GPU deployments, or llama.cpp / MLX locally.
+- **"Leaving `--max-model-len` at the model's 128k default is harmless."** Large max sequence lengths force the engine to plan for massive KV caches, shrinking your batch size or causing startup out-of-memory errors.
+- **"Speculative decoding changes the model's answers to be lower quality."** Because the target model verifies every draft token mathematically, accepted tokens keep the exact same output distribution as standard decoding.
+- **"Maximum tokens/sec in a load test is the best operating point."** Peak throughput often happens past the saturation knee, where queues are backed up and `p95` TTFT is unacceptable for real users.
+
+## Try it yourself
+
+In about 15 minutes, experiment with the batching and load-test simulators on your own machine:
+
+1. Create a new folder, copy `examples/inference/serve_continuous_batching.py`, `examples/inference/serve_client_and_load.py`, and `examples/coreai/fake_llm.py` into it, and install the client package:
+
+```bash
+python -m pip install openai
+```
+
+2. Run `python serve_continuous_batching.py`, then change `requests` to `[1, 1, 1, 20, 1, 1]` and re-run. Watch how much wider the gap between static and continuous batching becomes when one very long request sits beside short ones.
+3. Open `serve_client_and_load.py` and tighten `ttft_limit_ms` from `500` to `250`. Run it again and note which concurrency becomes your new healthy ceiling.
+4. If you have Ollama installed locally, run `ollama serve` and `ollama pull llama3.2`. Then, inside `call_self_hosted_demo()` in `serve_client_and_load.py`, remove the `http_client=...` argument, set `base_url="http://localhost:11434/v1"` and `api_key="ollama"`, and change both `model=` arguments to `"llama3.2"` to hit your local server.
+
+## Check yourself
+
+<Quiz>
+
+<Question q="Why does continuous batching achieve higher GPU utilisation than static batching when users send prompts of different lengths?">
+
+Static batching locks a batch until the longest request finishes, leaving shorter requests' slots idle in the meantime. Continuous batching checks at every decode step and immediately slots a waiting request into any seat that just finished.
+
+</Question>
+
+<Question q="What problem does paged attention solve without throwing away any tokens?">
+
+It eliminates contiguous KV-cache reservation waste (both unused reserved space inside a request and unusable gaps between requests) by storing each request's KV cache in small, fixed-size blocks allocated on demand.
+
+</Question>
+
+<Question q="In speculative decoding, what happens if the draft model proposes 4 tokens and the target model disagrees on the 2nd token?">
+
+The target model accepts the 1st token, replaces the 2nd token with its own choice, and discards the 3rd and 4th draft tokens. It still produced 2 valid tokens in a single target pass.
+
+</Question>
+
+<Question q="You double concurrency from 16 to 32 in a load test: tokens/sec rises from 460 to 470, while p95 TTFT jumps from 380 ms to 920 ms. What happened?">
+
+The server hit its saturation point. The GPU is already full, so extra requests wait in the queue—barely increasing throughput while sharply hurting time-to-first-token.
+
+</Question>
+
+</Quiz>

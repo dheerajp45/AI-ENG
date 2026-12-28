@@ -1,0 +1,276 @@
+## Why it matters
+
+Imagine your team wants to run an open model on its own computers, so that company documents never leave the building. Your manager asks two simple questions. "Which GPU do we need?" and "What will each answer cost us?"
+
+If you cannot answer the first question, you might buy a card that is too small. The model then fails with an out-of-memory error the first time ten people ask something at once. If you cannot answer the second question, you might pay for a huge machine that sits idle most of the day. Both mistakes cost real money.
+
+This lesson gives you two tools. The first is a script, `gpu_vram_planner.py`, that estimates how much GPU memory a model needs. The second is a script, `gpu_cost_per_token.py`, that turns a GPU's hourly price into a cost per million tokens, so you can compare it with an API. You will use the ideas from [how LLM inference works](/modules/inference/t-inference-internals) and from [quantization](/modules/inference/t-quantization). If those words feel new, go back to those lessons first.
+
+You do not need to buy anything. The examples use made-up prices and speeds, so they run on any laptop with Python. They use only Python's standard library, so there is nothing to install.
+
+## What a GPU is, and why it matters for LLMs
+
+A **GPU** (graphics processing unit) is a chip that does many simple sums at the same time. Its name comes from computer graphics, where it draws millions of pixels at once. The same trick works well for AI.
+
+A model's work is mostly multiplying huge tables of numbers. A normal processor (a **CPU**) is like a few very skilled chefs. A GPU is like a large kitchen with hundreds of cooks who each do one easy job at the same moment. For a big model, the kitchen wins by a wide margin.
+
+Speed is only half the story. Before the cooks can work, the ingredients must be on the counter. For a GPU, the counter is its own memory. That memory is called **VRAM** (video RAM). It is the most important number to check when you pick a GPU for an LLM.
+
+NVIDIA is the company that makes most of the GPUs used for AI. Its product pages list the memory of each card. Three examples, from its official pages:
+
+| Example GPU | Memory listed on NVIDIA's page | Memory type |
+| --- | --- | --- |
+| GeForce RTX 4090 | 24 GB | GDDR6X |
+| L40S | 48 GB | GDDR6 with ECC |
+| H100 (SXM) | 80 GB | HBM3 (from NVIDIA's HGX reference page) |
+
+Notice that these are *GB* on a product page. In the next sections, you will see why the number you can really use is smaller.
+
+The memory types need a short explanation. GDDR6 and GDDR6X are fast memory types used on gaming and workstation cards. HBM3 is a faster memory type stacked close to the chip, used on data-center cards like the H100. Two words to know: **ECC** stands for error-correcting code. Memory with ECC checks its own stored data and repairs small errors on its own. That matters for servers that run for days without a restart.
+
+NVIDIA's H100 product page lists 80 GB for the SXM model. The HBM3 type appears on that page only for the NVL version. The SXM type comes from NVIDIA's HGX reference architecture page, which lists "80GB HBM3" for the H100 SXM.
+
+## VRAM is the main limit
+
+Think of VRAM as a desk. The model has to fit on the desk while it works. If the desk is too small, nothing runs, or the program crashes with an out-of-memory error.
+
+Most people first think about the model's weights, which is the file you download. That is only part of the desk. While the model answers, it also needs space for a memory of the conversation, and for its own working space. So the real rule is this:
+
+<Flow
+  steps={[
+    { title: "Weights", text: "The learned numbers in the model file" },
+    { title: "KV cache", text: "Memory for the chats being answered" },
+    { title: "Overhead", text: "Runtime, working space and a safety margin" },
+    { title: "VRAM needed", text: "The three added together" },
+  ]}
+  caption="The three parts that must fit on the GPU at the same time"
+/>
+
+Each part is worth a closer look.
+
+## Step 1: the weights
+
+A **parameter** is one learned number inside a model. When people say a model is "8B", they mean it has about 8 billion parameters. Each parameter is stored as a number with a fixed size. The size is set by the **precision**, which is how many bits (or bytes) each number uses.
+
+The rule is simple:
+
+> weights in GB = parameters (in billions) × bytes per weight
+
+Here is why the units work. 8 billion weights at 2 bytes each is 16 billion bytes, which is 16 GB. The "billion" and the "GB" cancel out, so the maths is easy.
+
+Most models are stored at 16-bit precision, which is 2 bytes per weight. **Quantization** stores each number with fewer bits, such as 8-bit (1 byte) or 4-bit (half a byte). That makes the file smaller and lets it fit on a smaller GPU. You learned the trade-off in the quantization lesson: smaller usually means a little less quality, so you must test it.
+
+Here is the weight memory for two example model sizes. The numbers are rounded, and they count only the weights:
+
+| Model size | 16-bit (2 bytes) | 8-bit (1 byte) | 4-bit (0.5 bytes) |
+| --- | --- | --- | --- |
+| 8B | 16 GB | 8 GB | 4 GB |
+| 70B | 140 GB | 70 GB | 35 GB |
+
+Look at the 70B row. At 16-bit it needs 140 GB, which is more than any single 80 GB card. At 4-bit it needs 35 GB, which might fit on a 48 GB card. Quantization is often the difference between one GPU and two.
+
+<Note>
+
+The weights are the same no matter how many users you have. That is why the weight number is always the starting point. The next part changes with every user.
+
+</Note>
+
+## Step 2: the KV cache
+
+When an LLM writes a reply one token at a time, it keeps a memory of every token it has already read. That memory is called the **KV cache**. It stops the model from doing all the old work again at every new word. If you want the full story, see the decode part of [how LLM inference works](/modules/inference/t-inference-internals).
+
+The cache costs VRAM, and its size grows in three ways:
+
+- **More tokens per chat.** A long document in the prompt means a bigger cache.
+- **More users at the same time.** Each active chat has its own cache.
+- **A bigger model shape.** More layers (stages in the network), more key and value heads (KV heads), or a bigger head size (how many numbers describe one token in one head) all add memory.
+
+NVIDIA's technical guide gives the formula for one token. The cache keeps a key and a value for every layer and every KV head. So the size per token is:
+
+```python
+# Bytes of cache for ONE token:
+kv_bytes_per_token = 2 * layers * kv_heads * head_size * bytes_per_value
+```
+
+The factor 2 is for keys and values. Here is what the other words mean, in plain terms. A **layer** is one stage of the network, and each token passes through all of the layers in turn. An **attention head** is a part of a layer that looks at the other tokens to decide what they mean. A **KV head** is an attention head whose keys and values are stored in the cache. Some models use fewer KV heads than attention heads, which saves memory. The **head size** is how many numbers describe one token inside one head. Read the model card to find the real numbers.
+
+Let us try an example shape with 32 layers, 8 KV heads and a head size of 128, with 16-bit cache values. That gives 131,072 bytes per token, which is about 0.13 MB. A user with a 4,096-token chat then needs about 0.54 GB. Thirty-two such users need about 17 GB. That is more than the 16 GB of weights for an 8B model. Many beginners are surprised by this.
+
+<Note>
+
+The example shape is not a claim about any real model. It is a typical shape used to show the arithmetic. Always check the real numbers on a model card.
+
+</Note>
+
+## Step 3: the overhead
+
+The third part is the **overhead**. This is space for the program that runs the model, temporary working memory, and a safety margin. Real serving programs keep some GPU memory free so that a sudden burst of long chats does not crash the machine.
+
+The VRAM planner script uses two simple rules, both labelled as assumptions:
+
+- A fixed 2 GB for the runtime and working space.
+- A safety margin of 10%. Only 90% of each card's memory is treated as usable.
+
+The numbers are not facts about any one program. They show why a 24 GB card does not really give you 24 GB for the model.
+
+## Putting the three parts together
+
+Now you can work out the total. Here is the plan, step by step:
+
+1. Choose a model size and a precision. For example, 8B at 16-bit.
+2. Choose the number of users at the same time, and the tokens per chat.
+3. Add the weights, the KV cache for all users, and the overhead.
+4. Divide the total by the usable share of one card (90% of its memory). Round up. That is the number of GPUs.
+
+Here is one example. An 8B model at 16-bit, with 32 users each holding 4,096 tokens, needs about 35 GB in total. One 24 GB card gives about 21.6 GB of usable memory, so you need two. One 48 GB card gives about 43 GB of usable memory, so one is enough.
+
+The script `gpu_vram_planner.py` runs this sum for many combinations. You will see it in the code section.
+
+## One GPU or several?
+
+A model may not fit on one card. Then you split it across several cards. The most common way for a single server is called **tensor parallelism**. It splits the model's weights inside each layer across the GPUs, so each card holds a part of every layer. The vLLM documentation describes this as splitting a model's parameters across several GPUs. It also says this can leave more memory on each card for the KV cache.
+
+Several cards are not free, though. They cost more per hour, and they must talk to each other quickly, which takes some time. The VRAM planner, `gpu_vram_planner.py`, pools the memory of the cards as if it were one big pile. Real setups lose a little to this splitting, so treat its answer as a starting point, not a promise.
+
+The 70B example shows the rule. At 16-bit, one user needs about 143 GB. That is more than one 80 GB card can use, since 90% of 80 GB is 72 GB. Two H100 cards can hold it.
+
+<More title="Why does the usable share matter so much?">
+
+A GPU does not give you its full memory. The driver, the runtime and the cache handling all take some. vLLM, a popular serving engine, has a setting called `gpu_memory_utilization`. It limits how much GPU memory vLLM may use. Its documentation says the default is 1.0, which means the full memory, on NVIDIA (CUDA) GPUs. On other platforms the default is 0.92. The 10% margin in `gpu_vram_planner.py` is a separate, simpler assumption, not vLLM's default. The point for you is simple. Leave room, and check the setting for your own engine.
+
+</More>
+
+## Cloud GPUs and hourly prices
+
+Many teams do not buy a GPU. They rent one from a cloud provider by the hour. The choice of provider changes the price a lot. The price also depends on the region, the type of contract, and whether you pay on demand or commit for months.
+
+Each provider lists its own prices. Two examples are the AWS pricing page and Lambda's GPU pricing page. AWS sells GPU machines in its P5 family, which use H100 GPUs with 80 GB of memory each, according to AWS. It also explains that On-Demand Linux instances are billed per second with a 60-second minimum, from launch until the instance is stopped or terminated.
+
+Do not copy a price from a blog post. Prices change, and blogs often mix up single cards and multi-card machines. Go to the provider's own pricing page on the day you decide. For this lesson, every price is an example.
+
+The most important thing to notice is this. You pay the hourly price whether the GPU is busy or idle. That single fact is the source of most self-hosting surprises.
+
+## Utilisation: the self-hosting trap
+
+**Utilisation** means the share of time a GPU is doing useful work at full speed. If your GPU makes tokens for 100% of the hour, its utilisation is 100%. If it sits idle for 75% of the hour, its utilisation is 25%.
+
+The bill does not care. An example GPU at 2 dollars an hour costs the same 1,460 dollars a month, whether it works hard or sleeps. Only the number of tokens you get for that money changes.
+
+This is the self-hosting trap. Teams often plan for a busy GPU, then run it at a small share of its capacity. Their real cost per token is much higher than the plan said.
+
+## Cost per million tokens
+
+API prices are usually quoted per million tokens. To compare fairly, you must put a self-hosted GPU on the same scale. The formula is:
+
+> cost per million tokens = GPU price per hour ÷ millions of tokens made per hour
+
+The tokens made per hour depend on speed and utilisation:
+
+> tokens per hour = tokens per second × 3,600 × utilisation
+
+Suppose an example GPU costs 2 dollars an hour and makes 1,500 tokens per second at full load. At full load it makes 5.4 million tokens an hour. The cost per million is then about 0.37 dollars. Now look at what low utilisation does to that number:
+
+| Utilisation | Million tokens per hour | Cost per 1M tokens |
+| --- | --- | --- |
+| 100% | 5.40 | 0.370 dollars |
+| 50% | 2.70 | 0.741 dollars |
+| 25% | 1.35 | 1.481 dollars |
+| 10% | 0.54 | 3.704 dollars |
+
+At 25% utilisation, the cost per token is exactly four times the full-load cost. Those numbers are examples. The point holds for every GPU: cost per token goes up as utilisation goes down.
+
+The speed number must come from a real test. You can measure tokens per second with a serving engine and a load test, as in [the serving engines lesson](/modules/inference/t-serving-engines). Also note that this simple formula counts output tokens only. Many providers charge input and output tokens at different rates.
+
+## Comparing with an API price
+
+Now you can compare with an API. Both OpenAI and Anthropic list their prices per million tokens, with separate rates for input and output. Check each provider's pricing page before you use a number. Since prices change, the lesson does not state any of them as fact.
+
+The cost script, `gpu_cost_per_token.py`, uses an example API price of 3 dollars per million tokens. You can change it in that file, in the variable `API_PRICE_PER_MILLION`. With that price, the self-hosted GPU wins only when it is busy enough. The **break-even utilisation** is the share of full load where the two costs are equal:
+
+> break-even utilisation = GPU price per hour ÷ (full-load millions of tokens per hour × API price)
+
+In the example, the break-even is about 12%. Below that share of full load, the API is cheaper. Above it, self-hosting is cheaper per token.
+
+The simple formula leaves out things that matter. Self-hosting also needs people to keep the server running, handle updates and fix failures. The API price includes all of that for you. So a fair comparison adds those costs to the GPU bill. Treat the break-even as a starting line for the decision, not the final answer.
+
+## Right-sizing: match the card to the job
+
+**Right-sizing** means choosing the smallest GPU that does the job with room to spare. Here is a simple checklist:
+
+- Write down the model and precision you need, and test whether quantization keeps quality high enough.
+- Write down the number of users at the same time, and the tokens per chat. Be honest about peak times, not only average.
+- Use `gpu_vram_planner.py` to find the smallest card that fits with the 10% margin.
+- Use the utilisation table to check that your expected load keeps the card busy. A big card for a small load is expensive per token.
+- Benchmark the real speed before you buy. Then recalculate the cost per million tokens.
+
+Right-sizing is not a one-time choice. Load changes. Re-run the numbers when your user count or your chats grow.
+
+## See it in code
+
+The first script, `gpu_vram_planner.py`, plans how many GPUs a model needs. It loops over model sizes, precisions and user counts, and prints the count for three example cards. It uses the formulas from this lesson. No packages are needed.
+
+<Code file="inference/gpu_vram_planner" />
+
+The script first prints the KV cache per user, so you can see the cache cost before the table. Then each row adds the weights, the cache and the overhead, and divides by the usable memory of each card. The 70B model at 16-bit shows why multi-GPU setups exist. Every row for the 8B model fits on one 48 GB or 80 GB card.
+
+The second script, `gpu_cost_per_token.py`, turns an hourly price into a cost per million tokens. It prints the table from the utilisation section. It also prints the break-even utilisation against an example API price.
+
+<Code file="inference/gpu_cost_per_token" />
+
+The script keeps the hourly bill the same at every utilisation level. Only the tokens made change. The "vs API" column says "cheaper" when self-hosting costs less per token than the example API price, and "dearer" when it costs more. Once utilisation drops low enough, the API becomes the cheaper choice.
+
+## Common mistakes
+
+- **"If the weights fit on the GPU, the model will run."** The KV cache and the overhead also need room. Add all three parts before you buy.
+- **"The cheapest hourly price is the cheapest answer."** Cost per token depends on speed and utilisation too. A dearer card that is faster and busier can be cheaper per million tokens.
+- **"The hourly price is my whole bill."** Idle time, storage, networking and the time people spend running the server all cost money. The simple formula leaves them out, so add them yourself.
+- **"4-bit uses a quarter of the memory, so quality is fine."** The memory saving is real, but quality can drop. Test the quantized model on your own tasks before you rely on it.
+- **"The 80 GB on the box is 80 GB for my model."** GPU makers count GB as 1,000,000,000 bytes. Windows often shows memory in powers of 1,024. Also, the driver and your serving program take some memory. Leave a margin.
+- **"A price in a blog post is the current price."** Prices change often, and blogs can mix up single cards and whole machines. Check the provider's own pricing page on the day you decide.
+
+## Try it yourself
+
+About 15 minutes. You will change the numbers in the two scripts to match your own case.
+
+1. Create a new folder called `gpu_lab`. Copy `gpu_vram_planner.py` and `gpu_cost_per_token.py` into it. You need no packages. You can check that pip works with `python -m pip --version`, but these files do not need any install.
+2. Open a model card for an open model you have used, such as one from the Hugging Face Hub. Find the number of layers, KV heads, head size and parameters. If the card does not list them, pick a model that does.
+3. In `gpu_vram_planner.py`, replace the numbers in `MODELS` with your model's shape. Each entry has four keys. `params_b` is the number of billions of parameters. `layers` is the number of layers. `kv_heads` is the number of KV heads. `head` is the head size. Change `CONTEXT_TOKENS` to 8192. Run the file with `python gpu_vram_planner.py`. Read the rows for 8 users at 16-bit and at 4-bit. Write down the smallest card that fits each one.
+4. Open the pricing page of one cloud provider and find an hourly GPU price. In `gpu_cost_per_token.py`, put that price into `GPU_PRICE_PER_HOUR`. Put the API price per million tokens from another provider's pricing page into `API_PRICE_PER_MILLION`. Set `FULL_LOAD_TOKENS_PER_SEC` to a speed you measured, or to 1000 if you have none.
+5. Run `python gpu_cost_per_token.py`. Look at the table and the break-even line.
+6. Write one sentence that answers this question: at low volume and at high volume, which option is cheaper, and why?
+
+## Check yourself
+
+<Quiz>
+
+<Question q="A model has 8 billion parameters and is stored at 8-bit. How much memory do the weights need?">
+
+About 8 GB. Each weight takes 1 byte at 8-bit, and 8 billion bytes is 8 GB.
+
+</Question>
+
+<Question q="What does the size of the KV cache depend on?">
+
+It depends on how many tokens each chat holds, how many users are active at once, the model's layers, its KV heads and head size, and the number of bytes per cached value. More of any of these makes the cache bigger.
+
+</Question>
+
+<Question q="An example GPU costs 2 dollars an hour and makes 1,500 tokens per second at full load. What is its cost per million tokens at 25% utilisation?">
+
+About 1.48 dollars. At full load it costs about 0.37 dollars per million tokens, and 25% utilisation makes that four times as much.
+
+</Question>
+
+<Question q="Why can a 70B model at 16-bit need two 80 GB cards even though it is a single model?">
+
+Its weights alone need about 140 GB. One 80 GB card gives about 72 GB of usable memory with the 10% margin, which is not enough. Two cards together can hold the weights, the cache and the overhead.
+
+</Question>
+
+<Question q="When is self-hosting a GPU cheaper per token than paying an API?">
+
+When the GPU is busy enough that its cost per million tokens falls below the API price. That is the case above the break-even utilisation. Below it, the API is cheaper on the simple formula, before adding the cost of running the server.
+
+</Question>
+
+</Quiz>

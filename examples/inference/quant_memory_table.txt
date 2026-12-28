@@ -1,0 +1,11 @@
+Model weight memory only (GB, 1 GB = 1B bytes):
+Model   |   16-bit |    8-bit |    4-bit
+----------------------------------------
+1B      |   2.0 GB |   1.0 GB |   0.5 GB
+8B      |  16.0 GB |   8.0 GB |   4.0 GB
+70B     | 140.0 GB |  70.0 GB |  35.0 GB
+
+Rule of thumb (weights + ~20% headroom for KV cache):
+  1B at 4-bit needs roughly 0.6 GB
+  8B at 4-bit needs roughly 4.8 GB
+  70B at 4-bit needs roughly 42.0 GB

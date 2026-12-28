@@ -1,0 +1,13 @@
+Team A, budget $0.0000200:
+  call 1: ok, cost $0.0000055, spent $0.0000055
+  call 2: ok, cost $0.0000055, spent $0.0000110
+  call 3: ok, cost $0.0000055, spent $0.0000165
+  call 4: ok, cost $0.0000055, spent $0.0000220
+  call 5: refused, budget used up for this key
+  call 6: refused, budget used up for this key
+
+Team B, budget $1.00: call ok, spent $0.0000055
+
+Requests that reached the provider: 5
+Refused calls never reached it.
+Unknown key: unknown key

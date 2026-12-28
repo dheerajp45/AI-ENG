@@ -1,0 +1,19 @@
+Example prices and speeds (not real ones):
+  API: $2.00 per 1M tokens
+  GPU: $2.50 per hour, 1,500 tokens/s
+  One GPU costs $1,825 a month
+  and can make 3,942M tokens a month
+  if it is always busy.
+  Ops cost: $500 a month
+
+  Volume (M/month) | API cost | Self-host | Cheaper
+  --------------------------------------------------
+               100 | $    200 | $   2,325 | API
+               500 | $  1,000 | $   2,325 | API
+             1,000 | $  2,000 | $   2,325 | API
+             2,000 | $  4,000 | $   2,325 | self-host
+             4,000 | $  8,000 | $   4,150 | self-host
+             8,000 | $ 16,000 | $   5,975 | self-host
+
+Self-hosting wins from about 1,170M tokens a month.
+  At that volume: API $2,340, self-host $2,325

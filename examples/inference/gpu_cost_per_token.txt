@@ -1,0 +1,16 @@
+Example inputs (not real prices):
+  GPU price: $2.00 per hour
+  Speed at full load: 1,500 tokens/sec
+  Example API price: $3.00 per 1M
+  Full-load output: 5.40 million tokens per hour
+  Monthly bill (730 hours): $1,460.00
+
+Utilisation  M tokens/h   $ per 1M  vs API
+------------------------------------------
+      100%         5.40      0.370  cheaper
+       50%         2.70      0.741  cheaper
+       25%         1.35      1.481  cheaper
+       10%         0.54      3.704  dearer
+
+Break-even utilisation: 12.3%
+Below that share of full load, the API is cheaper.
