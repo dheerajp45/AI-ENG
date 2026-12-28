@@ -1,0 +1,14 @@
+list: ['apple', 'pear', 'plum', 'kiwi']
+first item: apple
+how many: 4
+tuple: (4, 9) x is 4
+set: 3 unique colours
+has blue: True
+tea costs 2.25
+keys: ['coffee', 'tea', 'juice']
+coffee -> 3.5
+tea -> 2.25
+juice -> 4.0
+squares: [0, 1, 4, 9, 16]
+even squares: [0, 4, 16]
+lengths: {'cat': 3, 'horse': 5}

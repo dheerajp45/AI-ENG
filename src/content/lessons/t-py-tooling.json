@@ -1,0 +1,21 @@
+{
+  "lead": "Learn to keep each Python project in its own environment, pin the versions of its packages, lay out the files neatly, and check your code with automatic tests.",
+  "checked": "2026-12-28",
+  "sources": [
+    { "title": "uv documentation", "by": "Astral", "year": "2026", "url": "https://docs.astral.sh/uv/", "usedFor": "The install commands and the main uv commands: init, add, sync and run." },
+    { "title": "venv: Creation of virtual environments", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/venv.html", "usedFor": "Creating a venv, activating it on Windows and macOS or Linux, and what the folder holds." },
+    { "title": "Writing your pyproject.toml", "by": "Python Packaging User Guide", "year": "2026", "url": "https://packaging.python.org/en/latest/guides/writing-pyproject-toml/", "usedFor": "What pyproject.toml is, and the name, version, requires-python and dependencies fields." },
+    { "title": "Requirements File Format", "by": "pip", "year": "2026", "url": "https://pip.pypa.io/en/stable/reference/requirements-file-format/", "usedFor": "What a requirements.txt file is, and the == pin syntax." },
+    { "title": "pip freeze", "by": "pip", "year": "2026", "url": "https://pip.pypa.io/en/stable/cli/pip_freeze/", "usedFor": "Writing the installed packages with pinned versions to requirements.txt." },
+    { "title": "src layout vs flat layout", "by": "Python Packaging User Guide", "year": "2026", "url": "https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/", "usedFor": "The src layout folder shape, and why it avoids importing the wrong copy of the code." },
+    { "title": "os: Miscellaneous operating system interfaces", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/os.html", "usedFor": "Reading environment variables with os.getenv and its default value." },
+    { "title": "Logging HOWTO", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/howto/logging.html", "usedFor": "Loggers, the levels, the default WARNING level, and logging compared with print." },
+    { "title": "Get started", "by": "pytest documentation", "year": "2026", "url": "https://docs.pytest.org/en/stable/getting-started.html", "usedFor": "Installing pytest, writing a test with assert, and running pytest -q." },
+    { "title": "How to use fixtures", "by": "pytest documentation", "year": "2026", "url": "https://docs.pytest.org/en/stable/how-to/fixtures.html", "usedFor": "What a fixture is, and how a test asks for one by naming it." },
+    { "title": "How to parametrize fixtures and test functions", "by": "pytest documentation", "year": "2026", "url": "https://docs.pytest.org/en/stable/how-to/parametrize.html", "usedFor": "The parametrize marker, with names and rows of values." },
+    { "title": "How to monkeypatch", "by": "pytest documentation", "year": "2026", "url": "https://docs.pytest.org/en/stable/how-to/monkeypatch.html", "usedFor": "What monkeypatch does, setitem and setattr, and undoing changes after a test." },
+    { "title": "unittest.mock: mock object library", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/unittest.mock.html", "usedFor": "What a mock is, patch as a context manager, and patching where the name is looked up." },
+    { "title": "Coverage.py", "by": "Ned Batchelder and contributors", "year": "2026", "url": "https://coverage.readthedocs.io/en/latest/", "usedFor": "What coverage measures, and the coverage run and coverage report -m commands." },
+    { "title": "Ruff tutorial", "by": "Astral", "year": "2026", "url": "https://docs.astral.sh/ruff/tutorial/", "usedFor": "The ruff check, ruff format and ruff check --fix commands." }
+  ]
+}

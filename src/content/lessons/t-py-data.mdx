@@ -1,0 +1,288 @@
+## Why it matters
+
+Imagine you built an app that answers customer questions with an AI model. A week later your manager asks three things. Which model costs the most for each answer? Are the slow answers slow all the time, or only now and then? Did anything change on the day the cheap model was switched on?
+
+To answer these, you need a log. Each time your app calls the model, it can write one row in a table. The row holds the model name, the number of <Term>Token</Term>s sent in and out, how long the call took, and what it cost. A token is a small piece of text, often part of a word.
+
+A table with twelve rows is easy to read by eye. A table with a hundred thousand rows is not. You need a tool that can load the table, clean it, count things and draw a picture. In Python, that tool is pandas, which sits on top of NumPy. This lesson teaches both, plus Jupyter notebooks, where most people try this work first.
+
+You do not need to become a data scientist. You need to load a file, find the bad rows, and answer one question from the numbers.
+
+## Jupyter notebooks: a scratchpad for data
+
+A Jupyter notebook is a page in your web browser where you write code in small boxes. Each box is called a cell. You type some code in a cell, run it, and the result appears right under the cell. Values you create stay in memory, so the next cell can use them.
+
+A notebook is like a cook tasting a sauce. You try a little, look at the result, and adjust it.
+
+<Flow
+  steps={[
+    { title: "Write", text: "Type a few lines in one cell" },
+    { title: "Run", text: "Press run, and the result appears below" },
+    { title: "Look", text: "Check the output and the table" },
+    { title: "Change", text: "Edit the cell and run it again" },
+  ]}
+  caption="The loop you will repeat many times while you explore a dataset."
+/>
+
+The official Jupyter documentation calls a notebook a shareable document that combines code, text, data and charts. You can write a note right next to a chart.
+
+A notebook is not always the right tool. Use this table to choose:
+
+| Use a notebook when | Use a script when |
+| --- | --- |
+| You are exploring and do not know the question yet | You run the same steps every day |
+| You want to see a chart right after each step | Other programs need to call the code |
+| You want to write notes next to the results | The code must run on a server, or in tests |
+
+A script is a plain `.py` file. It runs from top to bottom, in the same order, every time. A notebook lets you jump around, which is great for exploring and risky for final answers. The section "Keeping notebooks honest" shows how to avoid that risk.
+
+## NumPy arrays: fast rows of numbers
+
+<Term>NumPy</Term> is a Python library for working with numbers in bulk. Its main type is the array. An array is a grid of numbers that all have the same type. You can have one row, like a list, or several rows and columns, like a table.
+
+A normal Python list can mix a number, a word and another list. A NumPy array cannot. The official NumPy beginner guide says this rule lets NumPy work faster and use less memory.
+
+You create an array from a Python list. The number of items in each direction is its **shape**. A row of five numbers has the shape (5,). A grid with 2 rows and 3 columns has the shape (2, 3). The shape is the first thing to check when a result looks wrong.
+
+The most useful idea in NumPy is **vectorised operations**. Vectorised means "done to the whole array at once". If you add two arrays, NumPy adds every pair of items in one step. You do not write a loop that visits each item in turn. The result is shorter, easier to read, and faster for large amounts of numbers.
+
+NumPy also gives totals and averages for a whole array: `sum`, `mean`, `max` and `min`. Add `axis=0` to get a sum down each column.
+
+Why should an AI engineer care? An **embedding** is a list of numbers that stands for a piece of text, so similar texts get similar numbers. When you compare two embeddings, you are doing NumPy maths on two arrays.
+
+## pandas: Series and DataFrame
+
+<Term>pandas</Term> is the Python library for tables. It gives you two main types.
+
+- A **Series** is one column of values, with a label for each row.
+- A **DataFrame** is a whole table. It has rows and named columns, and each column is a Series.
+
+| Type | What it looks like | Example from our log |
+| --- | --- | --- |
+| Series | One column | The `cost_usd` values for all calls |
+| DataFrame | A full table | All the columns for all the calls |
+
+When you write `df["cost_usd"]`, you get a Series. When you write `df`, you get the whole DataFrame. Most of the time you will work with the DataFrame, and pull out a Series when you need one column.
+
+Each row has a label at the left, called the **index**. It starts at 0 by default.
+
+## Reading CSV and JSON, and writing results back
+
+Most logs and exports come in one of two plain-text formats.
+
+**CSV** stands for comma-separated values. Each line is one row, and commas separate the columns. The first line gives the column names. Spreadsheets can save files in this format, and so can most logging tools. You read a CSV file with `pd.read_csv`.
+
+**JSON** is another text format, often used by web apps and APIs. A JSON file stores data as objects with named fields. A common shape for a table is a list of records, where each record is one row. You read it with `pd.read_json`. When you read JSON, you must tell pandas the shape you saved with the `orient` option, and it must match. The official pandas guide says so directly: if a non-default orient was used when writing, pass the same option when reading.
+
+Writing works in reverse. `df.to_csv` writes a CSV file, and `df.to_json` writes JSON. Add `index=False` to `to_csv`, so pandas does not add an unwanted column of row numbers.
+
+## Selecting rows and columns with a boolean mask
+
+Once the table is loaded, you pick out the part you care about.
+
+- `df["model"]` picks one column, as a Series.
+- `df[["model", "cost_usd"]]` picks several columns, as a DataFrame. Note the double brackets.
+- `df.loc[rows, columns]` picks rows and columns together. The rows and columns can be names or conditions.
+
+The most useful tool is the **boolean mask**. A mask is a list of True and False values, one for each row. You make one by writing a condition on a column. `df["cost_usd"] > 0.01` gives True for each row where the cost is over one cent, and False for the others. Then you pass that mask to `df.loc` to keep only the True rows.
+
+If the answer looks wrong, print the mask first and look at it.
+
+## Cleaning messy data
+
+Real data is messy, and cleaning is often the longest step. Our call log has four kinds of mess.
+
+<Flow
+  steps={[
+    { title: "Load", text: "Read the CSV into a DataFrame" },
+    { title: "Find", text: "Count missing values, duplicates and wrong types" },
+    { title: "Fix", text: "Remove duplicates, convert types, rename columns" },
+    { title: "Save", text: "Write the clean table back out" },
+  ]}
+  caption="The cleaning steps in data-clean.py. The script prints the table and the column types before and after the fixes, so you can check the changes."
+/>
+
+**Missing values.** An empty cell is read as a missing value. pandas shows it as `NaN`, which means "not a number". The call with ID 4 has no latency value in the log. You can count the empty cells with `df.isna().sum()`. You then choose what to do. You can drop the row, fill in a value, or keep the row and let later steps skip the gap. We keep row 4. Its tokens and cost are fine, and `mean` and `median` skip missing values by default.
+
+**Duplicates.** The call with ID 5 appears twice, which often happens when a log is written twice. `df.duplicated()` marks the repeated rows, and `df.drop_duplicates()` removes them. The row labels keep their old numbers, so one label is missing from the row numbers afterwards. This is normal. Check the count before you remove anything, so you know what you are deleting.
+
+**Wrong types.** The input token count for call 6 is written as `"1,050"`, with a comma inside the quotes. Because of that comma, pandas cannot read the whole column as numbers. It reads the column as text. You can check this with `df.dtypes`, which lists the type of each column. The fix is to remove the comma, then convert the text to numbers with `pd.to_numeric`.
+
+**Names.** The column name `latency_ms` says the unit, which is useful, but it is long to type many times. `df.rename(columns=...)` gives a new name. In this lesson, `latency` is the new name for `latency_ms`.
+
+### pandas 3 changes you will see
+
+The current major release of pandas is version 3, and it changed some defaults. The official 3.0 release notes list the changes that matter most for beginners.
+
+- **Text columns use a `str` type by default.** A column of words now has the dtype `str`, not `object`. Missing text still shows as `NaN`. If you check types, expect to see `str`.
+- **Copy-on-write.** When you select part of a table, pandas now behaves as if you took a copy. Assigning to a copy does not change the original table. In pandas 3, chained assignment, such as `df["a"][mask] = 0`, no longer changes the original table. Use `df.loc[mask, "a"] = 0` instead.
+- **Python version.** pandas 3.0 needs Python 3.11 or newer.
+
+<Mistake>
+
+Many older tutorials write `df["cost"][df["model"] == "fast-mini"] = 0`. In pandas 3 this does not change the table. Use one `loc` call instead: `df.loc[df["model"] == "fast-mini", "cost"] = 0`. Then check the result by printing the table.
+
+</Mistake>
+
+ You do not need to change your code for this.
+
+## Summaries with groupby and value_counts
+
+After cleaning, you summarise. A summary turns hundreds of rows into a few numbers you can talk about.
+
+**describe** gives a quick overview of every numeric column. It shows the count, the mean (the average), the spread, the smallest and largest values, and the quartiles. The row called 50% is the **median**. The median is the middle value when the numbers are sorted from small to large. Half the values are below it and half above.
+
+Why look at the median as well as the mean? Imagine nine calls take about one second, and one call takes sixty seconds. The mean jumps up because of that one slow call. The median stays close to one second. When you talk about a typical wait, the median often tells the truer story. Look at both.
+
+**value_counts** counts how often each value appears. It is the quickest way to see how many calls each model handled.
+
+**groupby** is the most important summary tool. It splits the rows into groups, such as one group per model, then calculates a number for each group. It works like sorting a pile of cards into one pile per model, then counting or adding up each pile.
+
+<Note>
+
+`groupby` does not change your table. It returns a new summary. Always store the result in a variable, like `summary`, so you can print it and check it.
+
+</Note>
+
+The average cost of one request is a common AI measure. Engineers call it the <Term of="Cost per request">cost per request</Term>. It is the total cost divided by the number of requests, and `groupby` with `mean` gives it for each model in one line.
+
+## Exploring a dataset to answer a question
+
+Good exploration starts with a question, not a chart. "Which model costs more per call?" tells you which numbers to compute, and when you are done.
+
+A simple order works well for most small datasets:
+
+1. Write the question in one sentence.
+2. Check the size of the table and the types of its columns.
+3. Clean the obvious problems, and note what you changed.
+4. Compute the summary that answers the question.
+5. Check whether one odd value is driving the answer.
+6. Write the answer in plain words, with the numbers next to it.
+
+Step 5 matters. An average can be pulled up by one outlier, a value far away from the rest. Look at the row that is strange before you believe the average.
+
+Exploration also prepares you for testing models later. When you test a model, you keep some examples aside as a <Term>Test dataset</Term>, and you need to understand that data first.
+
+<Example>
+
+Our manager's question was which model costs more per call. The summary gives an average cost of about 0.00037 dollars for the fast model, and about 0.0155 dollars for the large model. The large model costs about 42 times as much per call. The same summary shows that the large model is also slower, with a median latency of 2,200 milliseconds, against 700 for the fast one. Two sentences, backed by numbers, answer the question.
+
+</Example>
+
+## Plotting a quick picture
+
+A chart shows a pattern that a table hides. Two charts are enough for most quick looks.
+
+A **histogram** cuts the numbers into ranges, called bins, and draws a bar for each bin. The height shows how many values fall into that range. It shows you the spread of your numbers, and whether they cluster in one place or have a long tail.
+
+A **bar chart** draws one bar for each category. Use it to compare averages across models, or counts across days.
+
+We use the library called matplotlib for charts. The usual pattern is to make a figure with `plt.subplots`, draw on its axes, add titles and labels, and then save the picture.
+
+The matplotlib guides say `plt.show()` displays the figure, and that notebooks can show figures without it. Our script saves a PNG file instead, so it runs without a window and leaves a file you can open later.
+
+The picture has the histogram on the left and the bar chart on the right, saved as `data-latency-chart.png`. Most calls took between about 600 and 1,000 milliseconds. A few took over two seconds.
+
+<Figure
+  alt="Two charts. Left: a histogram of how long calls took. Five calls took between 600 and 1,000 milliseconds, and four took between about 1,900 and 3,100 milliseconds. Right: a bar chart of the average cost per call. fast-mini costs almost nothing, and pro-large costs about 1.55 cents."
+  caption="The chart our script makes from the call log."
+>
+  <img className="chart" src="/lessons/data-latency-chart.png" alt="" width="1000" height="400" loading="lazy" />
+</Figure>
+
+## Keeping notebooks honest
+
+Notebooks have a trap. You can run cells in any order, so a number on the screen may come from code that is no longer in the notebook. Nobody else can then get the same result.
+
+A few habits keep your work reproducible, which means anyone who runs it gets the same answer.
+
+- Before you trust a result, restart the kernel and run all cells from the top. If the answer changes, you had hidden state.
+- In a script, build file paths from the script's own folder, as the examples do with `Path(__file__).parent`. In a notebook, `__file__` does not exist, so put the notebook in the same folder as the CSV and use `Path("data-calls.csv")`.
+- If your code uses random numbers, set a seed.
+- When a result matters for a real decision, move the final steps into a script.
+
+## See it in code
+
+The four examples below all use the same log, `data-calls.csv`, which has eleven data rows, one duplicate, one empty latency cell and one number written as text. The numbers are made up for practice, not real prices. Each script prints its results to the screen. The matching `.txt` file holds the exact printed output, so you can check your own run against it.
+
+### NumPy arrays
+
+The first example uses NumPy to work with token counts as arrays. It checks the shape, adds two arrays in one step, and compares the result with a loop.
+
+<Code file="python/data-numpy" />
+
+The first lines create an array of input tokens and print its shape. Then `inputs + outputs` adds the two arrays pair by pair, with no loop. The loop below does the same job one item at a time. `np.array_equal` prints True, so the two answers match.
+
+### Cleaning the call log
+
+The second example loads the real CSV and cleans it, step by step. It prints the table before and after each change.
+
+<Code file="python/data-clean" />
+
+The script first shows the raw table and the type of each column. The `str` type for `input_tokens` is the clue that something is wrong, because a number column should show `int64`. After the fixes, the type shows `int64`. The last part writes the clean table back out as CSV text.
+
+### Summaries and JSON
+
+The third example answers the manager's question with summaries. It uses `describe`, `value_counts`, a boolean mask and `groupby`. It also writes the table to JSON text and reads it back.
+
+<Code file="python/data-explore" />
+
+Look at the `groupby` block first. It groups the rows by model, then calculates three things for each group: the number of calls, the average cost, and the median latency. The empty latency for call 4 is skipped by `median` without any extra code. The last lines turn the two averages into one plain sentence that gives the cost ratio. The JSON part writes the table with `orient="records"`, which means one object per row, and reads it back with the same option. The JSON part reads back 10 rows, which matches the clean count.
+
+### A histogram and a bar chart
+
+The last example draws the two charts and saves them to a PNG file.
+
+<Code file="python/data-plot" />
+
+The matplotlib line `matplotlib.use("Agg")` tells the library to draw into files only, so no window opens. In a notebook, leave this line out to see the chart under the cell. The histogram uses `dropna()` to remove the missing latency before drawing. The bar chart uses `groupby` to get one average per model, then draws one bar each. The script ends by saving `data-latency-chart.png` next to the script, and prints how many latency values were drawn. That count is 9, not 10, because one value was missing.
+
+## Common mistakes
+
+- **"An empty cell means zero."** An empty cell means the value is missing. Zero is a real number, and it would pull your average down. Count the missing values first, and decide what they mean.
+- **"A column of numbers is a column of numbers."** If one cell holds a comma or a word, pandas may read the whole column as text. Check `dtypes` after every load, and look for a `str` where you expected `int64`.
+- **"A notebook result is true because I saw it on screen."** Cells can run in any order. Restart the kernel and run everything from the top before you trust a number.
+- **"The average tells the whole story."** One slow call can lift the average a lot. Look at the median and at the odd rows too.
+- **"Removing duplicates is always safe."** Two rows can look the same but be real separate events. Check why the duplicate exists before you delete it.
+
+## Try it yourself
+
+This takes about 15 minutes. You can use a notebook or a script.
+
+1. Copy `data-calls.csv` into a new empty folder. Load it with `pd.read_csv`, and print the first five rows.
+2. Count the rows before and after `drop_duplicates()`. Write both numbers down.
+3. Convert `input_tokens` to numbers, by removing the comma first. Print `dtypes` to check that it is now `int64`.
+4. Use `groupby` to find the average `output_tokens` for each model. Then use a boolean mask to count how many calls had more than 500 input tokens.
+5. At the top of your notebook or script, write one sentence in a comment that answers this question: which model would you use for a long document, and why?
+
+## Check yourself
+
+Try to answer each question in your head before you open the answer.
+
+<Quiz>
+<Question q="An array has 3 rows and 4 columns. What is its shape, and how many items does it hold?">
+
+The shape is (3, 4). It holds 12 items, because 3 times 4 is 12. The shape gives the size in each direction, and the total number of items is the product of those sizes.
+
+</Question>
+<Question q="What does a boolean mask contain, and what do you do with it?">
+
+A boolean mask is a list of True and False values, one for each row. You build it with a condition, such as a column greater than a number. You pass it to `df.loc` to keep only the rows that are True.
+
+</Question>
+<Question q="Why can the median be a better picture of a typical latency than the mean?">
+
+One very slow call raises the mean a lot, but it moves the median very little. The median is the middle value after sorting, so it shows what a typical call looked like.
+
+</Question>
+<Question q="What does groupby do, and what does it return?">
+
+It splits the rows into groups, such as one group per model, and then calculates a value for each group. It returns a new summary table, and it leaves the original table unchanged.
+
+</Question>
+<Question q="Why should you pass index=False when you write a table to CSV?">
+
+Without it, pandas writes the row index as an extra column. When the file is read back, that column appears again, which adds a column nobody asked for. With it, the file holds only the real columns.
+
+</Question>
+</Quiz>

@@ -1,0 +1,25 @@
+<class 'str'>
+<class 'int'>
+<class 'float'>
+<class 'bool'>
+Ada is 36 years old.
+10
+3
+3.5
+True
+True
+False
+True
+True
+Score 72 gets grade B
+loop number 0
+loop number 1
+loop number 2
+countdown 3
+countdown 2
+countdown 1
+liftoff
+seen 0
+seen 1
+seen 3
+seen 4

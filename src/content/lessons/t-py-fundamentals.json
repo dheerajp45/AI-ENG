@@ -1,0 +1,18 @@
+{
+  "lead": "The basics of Python, the language most AI tools are written in: how to run a file, then variables, lists, dictionaries, loops, functions, files and errors.",
+  "checked": "2026-12-28",
+  "sources": [
+    { "title": "Using Python on Windows", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/using/windows.html", "usedFor": "Installing Python on Windows, and running a script with python or py." },
+    { "title": "Downloads", "by": "Python Software Foundation", "year": "2026", "url": "https://www.python.org/downloads/", "usedFor": "Where to get the installer, and that Linux users get source code instead." },
+    { "title": "2.1. Invoking the Interpreter", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/interpreter.html", "usedFor": "Interactive mode, and how to leave it with quit() or Control-Z on Windows." },
+    { "title": "An Informal Introduction to Python", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/introduction.html", "usedFor": "Numbers, strings, lists, and the prompts used in examples." },
+    { "title": "More Control Flow Tools", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/controlflow.html", "usedFor": "if, elif and else; for loops; range(); break and continue; default and keyword arguments." },
+    { "title": "Data Structures", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/datastructures.html", "usedFor": "Lists, tuples, sets, dictionaries, and list comprehensions; KeyError for a missing key." },
+    { "title": "Input and Output", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/inputoutput.html", "usedFor": "f-strings, opening and reading files, and the with statement." },
+    { "title": "json: JSON encoder and decoder", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/json.html", "usedFor": "json.dump, json.load, and the table of Python types and JSON types." },
+    { "title": "Errors and Exceptions", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/errors.html", "usedFor": "try and except, finally, and raise." },
+    { "title": "Modules", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/modules.html", "usedFor": "Importing modules with import." },
+    { "title": "The Python Standard Library", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/", "usedFor": "What the standard library is: modules that come with Python." },
+    { "title": "Built-in Functions", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/functions.html", "usedFor": "type(), len(), range() and print()." }
+  ]
+}

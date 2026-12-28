@@ -1,0 +1,7 @@
+connected
+streaming: Async lets one program wait well 
+first word after 0.2 seconds
+disconnected
+connected
+Async lets [stopped early]
+disconnected

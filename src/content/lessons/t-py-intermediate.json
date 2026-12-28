@@ -1,0 +1,18 @@
+{
+  "lead": "Classes, modules, type hints, generators, decorators and the other tools that turn a short script into code that other people can read and trust.",
+  "checked": "2026-12-28",
+  "sources": [
+    { "title": "Classes", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/classes.html", "usedFor": "Classes, instances, methods, __init__, self, and generators with yield." },
+    { "title": "Modules", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/modules.html", "usedFor": "Modules as files, import, and the __name__ check." },
+    { "title": "dataclasses: Data Classes", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/dataclasses.html", "usedFor": "The dataclass decorator, and the __init__ and __repr__ it generates." },
+    { "title": "typing: Support for type hints", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/typing.html", "usedFor": "Optional, Union, and Optional[X] being the same as X | None." },
+    { "title": "PEP 484 - Type Hints", "by": "Python Software Foundation", "year": "2026", "url": "https://peps.python.org/pep-0484/", "usedFor": "Type hints are not checked while the code runs. A separate type checker does that." },
+    { "title": "Glossary", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/glossary.html", "usedFor": "The meanings of decorator, generator and context manager." },
+    { "title": "Compound statements: the with statement", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/reference/compound_stmts.html", "usedFor": "The with statement always calls the exit step once the start step has worked." },
+    { "title": "contextlib: Utilities for with-statement contexts", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/contextlib.html", "usedFor": "Writing a context manager with the contextmanager decorator and yield." },
+    { "title": "Creating Virtual Environments", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/venv.html", "usedFor": "What a virtual environment is, and creating one with python -m venv." },
+    { "title": "Built-in Functions: enumerate and zip", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/functions.html", "usedFor": "enumerate with a start value, and zip stopping at the shortest iterable." },
+    { "title": "Format Specification Mini-Language", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/string.html", "usedFor": "The comma option that adds thousands separators in f-strings." },
+    { "title": "mypy documentation: Getting started", "by": "mypy project", "year": "2026", "url": "https://mypy.readthedocs.io/en/stable/getting_started.html", "usedFor": "mypy checks type hints without running the code, and the command to run it." }
+  ]
+}

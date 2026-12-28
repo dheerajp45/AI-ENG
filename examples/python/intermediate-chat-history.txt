@@ -1,0 +1,9 @@
+Support chat, order 1042
+messages: 4
+last user message: Thanks. Can I change the address?
+last 2 messages:
+  assistant: It left our warehouse yesterday.
+  user: Thanks. Can I change the address?
+tokens: 1,234
+tokens: unknown
+Message(role='system', content='You help customers of a shoe shop.')

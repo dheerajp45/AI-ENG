@@ -599,6 +599,7 @@ html[data-theme="dark"] {
 }
 
 /* Diagrams */
+.figure img.chart { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .figure { margin-inline: 0; }
 .figure figcaption { margin-top: var(--s3); color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.5; }
 .flow { display: flex; align-items: stretch; gap: var(--s2); }

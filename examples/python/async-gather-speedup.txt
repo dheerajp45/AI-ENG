@@ -1,0 +1,3 @@
+One by one: 3.0 seconds
+With gather: 1.0 seconds
+Answers: answer to Q1, answer to Q2, answer to Q3

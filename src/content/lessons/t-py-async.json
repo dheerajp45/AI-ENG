@@ -1,0 +1,15 @@
+{
+  "lead": "Why AI apps wait on many slow calls, and how async Python lets one program do other work while it waits.",
+  "checked": "2026-12-28",
+  "sources": [
+    { "title": "asyncio — Tasks and coroutines", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/asyncio-task.html", "usedFor": "Coroutines, asyncio.gather, wait_for timeouts, and task.cancel()." },
+    { "title": "Developing with asyncio", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/asyncio-dev.html", "usedFor": "Why blocking code freezes the event loop, and running it in an executor." },
+    { "title": "Event Loop", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/asyncio-eventloop.html", "usedFor": "What the event loop does, and loop.run_in_executor." },
+    { "title": "Runners (asyncio.run)", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/asyncio-runner.html", "usedFor": "asyncio.run as the single entry point for async programs." },
+    { "title": "asyncio — Asynchronous I/O", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/asyncio.html", "usedFor": "asyncio as a good fit for I/O-bound network code." },
+    { "title": "Glossary", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/glossary.html", "usedFor": "Definitions of coroutine, awaitable and I/O-bound." },
+    { "title": "PEP 492 – Coroutines with async and await syntax", "by": "Python Software Foundation", "year": "2015", "url": "https://peps.python.org/pep-0492/", "usedFor": "Where async def, await, async with and async for come from." },
+    { "title": "Data model: asynchronous context managers and iterators", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/reference/datamodel.html", "usedFor": "How async with and async for work, for streaming." },
+    { "title": "concurrent.futures — Launching parallel tasks", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/library/concurrent.futures.html", "usedFor": "ThreadPoolExecutor and ProcessPoolExecutor, for work outside async code." }
+  ]
+}

@@ -1,0 +1,320 @@
+## Why it matters
+
+Imagine your team builds a small web service. A phone app sends a message to it. The service asks an LLM for an answer, and then it sends the reply back. Your code receives data from many places. Some of that data will be wrong. A missing field, or a number sent as text, can break the whole service late at night.
+
+Good AI engineers write code that is easy to read, and that says what it expects. Python has tools for this. You will use classes to model things like a chat or a message. You will use type hints to label each value. You will also meet decorators and the `with` statement, which appear in almost every framework. The libraries FastAPI and <Term of="Pydantic">Pydantic</Term> read type hints to check the data that comes in. You can only use them well if you understand the ideas in this lesson.
+
+This lesson is long, so take it in parts. Each part adds one tool. You will build a small chat program at the end.
+
+## Classes: data and actions in one place
+
+So far you have used variables, lists, dictionaries and functions. A **class** groups related data and the functions that work on that data. Think of a class as a paper form. The blanks on the form hold the data. The things you can do with the form are the **methods**.
+
+A chat is a good example. A chat has a title and a list of messages. You can add a message to it, or find the last message from the user. Those jobs all use the same list, so they belong together in one class.
+
+Some words to know:
+
+- An **instance** is one real thing made from a class. A class is the blank form. One filled-in form is one instance.
+- A **method** is a function that belongs to a class. You call it with a dot, like `history.add(...)`.
+- `__init__` is a special method. Python runs it when you make a new instance, to set the starting data. The two underscores on each side are part of the name.
+- `self` means "this instance". Inside a method, `self.messages` means "the messages of this chat".
+
+Here is a tiny class. Read it as a recipe for making a form:
+
+```python
+class Counter:
+    def __init__(self):
+        self.count = 0
+```
+
+### When a class helps, and when it is too much
+
+A class helps when several functions need the same data. Without a class, you pass the same list into every function, and you must remember to keep passing it. With a class, the list lives inside the instance. Each method reaches it through `self`.
+
+A class can also be too much. If you only need one function that adds two numbers, you do not need a class. Beginners often write classes with one method and no data at all. A simple rule: if the data and the actions belong together, use a class. If they do not, plain functions are fine.
+
+<Example>
+
+A chat app keeps 200 messages for one conversation. It must add messages, count them, and find the last message from the user. All three jobs use the same list. A class called `ChatHistory` keeps the list and the three jobs in one place. By contrast, a function that adds two numbers needs no class at all.
+
+</Example>
+
+## Modules and packages: one job per file
+
+As a program grows, one file becomes too long to read. Python lets you split the code into several files.
+
+A **module** is one Python file. Its name is the file name without the `.py` ending. You use code from one module in another file with `import`. A **package** is a folder of modules that belong together. A regular package usually has an empty file called `__init__.py` inside its folder. That file marks the folder as a regular package.
+
+A typical AI service might be organised like this:
+
+| File or folder | Its job |
+| --- | --- |
+| `app/` | The folder for the whole service |
+| `app/models.py` | Classes that describe messages and chats |
+| `app/llm_client.py` | Code that talks to the LLM |
+| `app/routes.py` | The web addresses the phone app calls |
+
+Each file does one job. When you need the chat class somewhere else, you import it, for example with `from app.models import ChatHistory`. The name is then available in that file.
+
+Every module also has a name. When you start a file directly, Python sets its name to `"__main__"`. When another file imports it, the name is the module's own name. This small check lets one file work both ways:
+
+```python
+if __name__ == "__main__":
+    main()
+```
+
+<Note>
+
+Put your test code under this check. Then importing the file does not run that code by accident.
+
+</Note>
+
+## Type hints: labels that say what a value should be
+
+A **type** says what kind of value something is. Text, a whole number and a list are all different types. A **type hint** is a label that says which type a variable or function should use. You write it after a colon for a variable. For a function, you write the return type after an arrow `->`.
+
+```python
+name: str = "Ana"
+
+def price(tokens: int) -> float:
+    ...
+```
+
+The first line says `name` is text. The second line says `tokens` should be a whole number, and that the function gives back a decimal number. The `...` means "the body is not written here". The hints are for people who read the code and for tools that check it. Python itself does not refuse a wrong type while it runs, as you will see below.
+
+### Lists and dictionaries
+
+Put the type of the items inside square brackets. `list[str]` means a list of text. `dict[str, float]` means a dictionary with text keys and decimal values. Since Python 3.9, you can write these directly, as shown here. Older code uses `List` and `Dict` from the `typing` module instead. You may still see them in old tutorials.
+
+### Optional and Union
+
+`Optional[str]` means "text, or None". `None` is Python's word for "nothing here". A function that searches for something may find nothing, so it returns `None`. The hint tells the reader, and the checker, that `None` is a possible answer. `Optional[str]` means the same as `str | None`, a shorter form that works in Python 3.10 and newer.
+
+`Union[int, str]` means "either a whole number or text". Use it when a value can have more than one type. In Python 3.10 and newer, `int | str` means the same thing.
+
+Here is a table of the hints you will see most often:
+
+| Hint | Means | Example value |
+| --- | --- | --- |
+| `str` | text | `"Hello"` |
+| `int` | whole number | `42` |
+| `float` | decimal number | `0.10` |
+| `list[str]` | list of text | `["hi", "bye"]` |
+| `dict[str, float]` | text keys, decimal values | `{"small": 0.10}` |
+| `Optional[float]` | a decimal, or nothing | `None` |
+| `Union[int, str]` | a whole number, or text | `"unknown"` |
+
+<Mistake>
+
+`Optional[str]` is not the same as a function argument with a default value, such as `def greet(name="you")`. The default is about what happens when you leave an argument out. `Optional` is about what a value may be, including `None`. A function can use both, for example `def greet(name: Optional[str] = None)`.
+
+</Mistake>
+
+## Dataclasses: a class that only holds data
+
+Many classes only hold data. Writing `__init__` by hand, again and again, is slow and easy to get wrong. A **dataclass** does that work for you. You put `@dataclass` above the class, list the fields with type hints, and Python writes `__init__` for you. It also writes a clear printed form of the object.
+
+```python
+from dataclasses import dataclass
+
+@dataclass
+class Message:
+    role: str
+    content: str
+```
+
+Now `Message("user", "Where is my order?")` creates one message. If you print it, you see `Message(role='user', content='Where is my order?')`. The field names and types are written once, in one place. The `@dataclass` line is a decorator. You will meet decorators in detail soon.
+
+## Iterators and generators: one item at a time
+
+An **iterator** is anything you can loop over, one item after another. A `for` loop uses an iterator behind the scenes. A list is one. A file you open is another.
+
+A **generator** is a simple way to write your own iterator. You write a normal function, but you use `yield` where you would have used `return`. The two words differ in an important way. `return` gives back a value and the function ends. `yield` gives back one value and pauses the function. When the loop asks for the next value, the function continues from the line after the `yield`.
+
+```python
+def words(answer: str):
+    for word in answer.split():
+        yield word
+```
+
+Think of a long report read aloud one sentence at a time. You do not need the whole report printed on paper first. A generator works the same way. It makes each item when it is needed, and it does not store all items at once.
+
+This saves memory when the data is big. A list of one million messages must sit in memory all together. A generator can hand over the messages one by one. Chat apps use the same idea to show an LLM answer word by word as it arrives. This is often called *streaming*.
+
+## Decorators: wrap a function with extra steps
+
+A **decorator** is a function that takes another function and returns a new one. The new function runs some extra steps around the original one. You attach a decorator with `@` on the line above a function's `def`.
+
+Writing `@announce` above a function is the same as writing `make_answer = announce(make_answer)` after it. Python swaps the function for the wrapped version.
+
+<Flow
+  steps={[
+    { title: "Your call", text: "Your code calls make_answer()" },
+    { title: "Wrapper starts", text: "The decorator does its first step" },
+    { title: "Original runs", text: "The real function does its work" },
+    { title: "Wrapper ends", text: "The decorator does a last step and returns the result" },
+  ]}
+  caption="Every call goes through the wrapper, which wraps the original function."
+/>
+
+Here is a simple decorator that prints a message before and after a function runs:
+
+```python
+from functools import wraps
+
+def announce(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        print("start")
+        result = func(*args, **kwargs)
+        print("end")
+        return result
+    return wrapper
+```
+
+The inner function `wrapper` takes any arguments, passes them on with `*args` and `**kwargs`, and returns the result. The `@wraps(func)` line is a helper. It keeps the original function's name and its help text, so the wrapped function still looks like the original.
+
+In web frameworks, decorators are used for routes. A line such as `@app.get("/")` above a function tells the framework which web address should run that function. You will see this pattern in FastAPI.
+
+## The with statement: open, use, close
+
+Some work needs a clean start and a clean finish. Opening a file is one example. Connecting to a server is another. A **context manager** is an object that handles both parts. The `with` statement starts it, runs your block, and then makes sure the finish always runs.
+
+```python
+with open("chat.txt") as file:
+    text = file.read()
+```
+
+When the indented block ends, the file closes, even if reading fails halfway. The Python reference says the exit step is always called once the start step has worked.
+
+You can write your own context manager with a generator. The code before `yield` runs at the start, and the code after it runs at the end. Here is a small version:
+
+```python
+from contextlib import contextmanager
+
+@contextmanager
+def chat_session(name):
+    try:
+        yield name
+    finally:
+        print(f"close {name}")
+```
+
+The `finally` part is code that always runs at the end, even if an error happens inside the `with` block. That is the reason to use it. You do not have to remember the cleanup step each time.
+
+## Virtual environments: a separate box for each project
+
+Your computer may have one Python installation. When you install a package, it goes into that shared installation. Now imagine two projects. Project A needs version 1 of a package. Project B needs version 2. If both share one installation, one of them will break.
+
+A **virtual environment** solves this. It is a separate folder with its own Python packages. The Python documentation describes it as a self-contained directory tree that holds a Python installation plus extra packages. Each project gets its own environment, so the packages do not clash.
+
+You create one with `python -m venv` followed by a folder name, such as `.venv`. Then you activate it, so that the `python` and `pip` commands use that folder. On Windows PowerShell, the activate command is `.venv\Scripts\Activate.ps1`. On Mac or Linux, it is `source .venv/bin/activate`. You will practise this in the next lesson. You do not have to run any of these commands in this lesson. Just know the idea: one project, one box.
+
+## Everyday idioms: f-strings, enumerate and zip
+
+Python programmers use a few short patterns many times a day. Three of them are very useful for AI code.
+
+**f-strings.** Put an `f` before a text in quotes, and write expressions inside curly brackets. The expression is replaced with its value.
+
+```python
+tokens = 1234
+print(f"tokens: {tokens:,}")
+```
+
+This prints `tokens: 1,234`. The `:,` part is a format rule. It asks for a comma every three digits. The number itself does not change.
+
+**enumerate.** This gives you a counter and the item, together, in a loop.
+
+```python
+for number, text in enumerate(["hi", "bye"], start=1):
+    print(number, text)
+```
+
+Without `start=1`, the counter would begin at 0. Many people prefer to count from 1 when they show a list to a person.
+
+**zip.** This walks through two lists at the same time, and pairs the items up. `zip` stops when the shorter list runs out, so the extra items of the longer list are dropped. Use it when two lists belong together, such as the roles and the texts of a chat.
+
+## Type checkers: catch mistakes before you run
+
+A **type checker** reads your code and its type hints. It reports places where a value does not match its hint, and it does this without running your program. mypy is a common checker that you run from a terminal, with a command such as `mypy program.py`. Its own documentation describes it as checking code without running it.
+
+An editor can do the same job while you type. Pylance is an extension for the VS Code editor that shows type warnings as you write. A wrong type shows up as a squiggly line, before you press run.
+
+Type checkers are most useful for bigger projects. When a function is used in ten places, a single change to its hint can show you all ten places that need a fix. This is why professional code uses type hints so often.
+
+## See it in code
+
+The first example is a small chat history. It uses a dataclass, a class with methods, and type hints. Its `main` function is started only through the `__name__` check.
+
+<Code file="python/intermediate-chat-history" />
+
+The `Message` dataclass writes its own `__init__`. The `ChatHistory` class keeps the list of messages, and its methods use `self` to reach that list. The `last_from` method returns `Optional[Message]`, because the role may never have spoken. The `cost_label` function accepts a number or text, so it uses `Union`. The `__len__` method lets `len(history)` work.
+
+The second example shows a decorator, a generator and a `with` block. It also uses `enumerate` and `zip`.
+
+<Code file="python/intermediate-stream-tools" />
+
+The `announce` decorator wraps `make_answer`, so the start and end lines print on every call. The `stream_words` generator gives back one word at a time, and `type(pieces).__name__` shows that it is a generator. The `chat_session` context manager prints the open and close lines around the block, and the close line still runs if an error happens. The last loop uses `enumerate` to count from 1, and `zip` to pair the roles with the texts.
+
+The third example shows that type hints do not stop wrong values while the code runs.
+
+<Code file="python/intermediate-type-hints" />
+
+The function `estimate_cost` multiplies a token count by a price per million tokens. The `find_price` function returns `Optional[float]`, so the code checks for `None` before it uses the value. The `greet` function says it takes an `int`, but we call it with text. Python runs it anyway, and prints `Hi Ana`. A type checker such as mypy would report that call before you run the program. The `show` function uses `Union[int, str]`, so it accepts both kinds of value.
+
+## Common mistakes
+
+- **"Python will stop me if a type hint is wrong."** It will not, while the code runs. Run mypy, or use an editor that checks types, to find these mistakes first.
+- **"Every program needs classes."** Use a class when data and actions belong together. A short script with a few functions is fine.
+- **"`yield` works just like `return`."** `return` ends the function. `yield` pauses it, and the function can carry on later.
+- **"A decorator's extra steps run only once."** The wrapper runs on every call to the decorated function, not just when Python reads the decorator line.
+- **"One virtual environment is enough for all my projects."** Two projects can need different versions of the same package. Give each project its own environment.
+- **"`zip` makes the two lists the same length."** It does not. It stops at the shorter list and drops the rest, so check that your lists match in length.
+
+## Try it yourself
+
+This takes about 15 minutes. You need Python 3.10 or newer, and a text editor.
+
+1. Make a new folder called `chat-practice`. Put all the files below in that folder.
+2. Create a file called `models.py`. At the top, write `from dataclasses import dataclass`. Then write a dataclass called `Message` with two fields: `role` (text) and `content` (text). Put the `@dataclass` line above the class.
+3. Create a file called `chat.py`. At the top, write `from models import Message` and `from typing import Optional`.
+4. In `chat.py`, write a class called `ChatHistory`. Its `__init__` method should set `self.messages` to an empty list. Give it the type `list[Message]`.
+5. Add a method `add(self, role: str, content: str)` that puts a new `Message` at the end of the list.
+6. Add a method `last_from(self, role: str) -> Optional[Message]`. It should search from the end of the list and return the first message with that role, or `None`.
+7. Add a block at the bottom of `chat.py` that starts with `if __name__ == "__main__":`. Inside it, write `history = ChatHistory()`, add three messages to `history`, then print the last user message. Check that the `None` case is handled.
+8. Run `python chat.py` and read the output. Then change one role to `"robot"` and run it again. Does anything break?
+9. Write a generator function `words(answer: str)` that uses `yield` to give back one word at a time. Loop over it with a `for` loop and print each word.
+
+If you have mypy, run `mypy chat.py`. If you do not, skip that step. Instead, type a wrong value, such as `history.add(42, "hi")`, and see what your editor says.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q='Why does a file need the check if __name__ == "__main__" before it runs its main code?'>
+
+The check lets a file run its main code only when it is started directly. When another file imports it, the name is the module name, so the main code does not run by accident. This is useful when you write tests or helper code in the same file.
+
+</Question>
+<Question q="What does the type hint Optional[str] tell a reader?">
+
+It says the value is either text or `None`. `None` means nothing is there. The hint warns the reader that the value may be missing, so the code should check for `None` before it uses the value.
+
+</Question>
+<Question q="Why can a generator save memory compared with building a full list?">
+
+A generator makes each item only when the loop asks for it, and it does not keep all the items in a new list. With a list of one million items, every item sits in memory at once. A generator hands them over one at a time.
+
+</Question>
+<Question q="What does the with statement guarantee when an error happens inside its block?">
+
+Once the start step has worked, the cleanup step is always called, even if the block raises an error. For a file, this means the file is closed. For your own context manager, the code in the `finally` block, after the `yield`, always runs.
+
+</Question>
+<Question q="A dataclass has the fields name: str and price: float. What does Python write for you?">
+
+Python writes an `__init__` method that takes a name and a price and stores them, and a `__repr__` method that prints the object in a clear form. You still write the field names and their types, but not the setup code.
+
+</Question>
+</Quiz>

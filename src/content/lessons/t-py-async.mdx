@@ -1,0 +1,220 @@
+## Why it matters
+
+Imagine your team builds a shopping assistant. A customer asks a question, and your code does four things. It asks an AI model to understand the question. It asks a second model to write the answer. It looks up the order in a database. It asks a third model to check the answer is polite. Each of these is a *call* to another service, and each call takes time, often one or two seconds.
+
+If your code does one call, waits for it, then does the next, the customer waits about seven seconds. If a hundred customers ask at the same time, one after another, the last one waits a very long time. Your manager asks: *"Why is the bot so slow?"*
+
+The answer is that your program spends most of its time *waiting*, not *working*. Async Python is a way to let the program do other useful things while it waits. Most AI backends need it, so you will meet it often.
+
+## Waiting is the slow part
+
+Some jobs keep the computer busy. Others keep it waiting. Programmers give these two kinds of work names.
+
+- **CPU-bound** work keeps the processor busy. Examples: resizing a large image, or counting tokens in a huge file with a slow loop.
+- **I/O-bound** work spends most of its time waiting for input or output. I/O stands for input and output: sending data over a network, reading a file from a disk, or waiting for a database. The Python documentation describes I/O-bound work as work that spends most of its time "waiting for input or output, such as a network response or a disk read, and little of it using the CPU."
+
+Calls to an AI model are I/O-bound. Your computer sends the question, then waits for the answer to travel across the internet and back. During that wait, the processor does almost nothing. That is why async helps with AI calls, and it helps much less with heavy maths on your own computer.
+
+Think of a cook in a restaurant. If the cook waits by the oven for one dish to bake before starting the next, the restaurant is slow. If the cook puts a dish in the oven, then starts chopping vegetables for the next one, many dishes finish sooner. The oven does the waiting. The cook uses the wait to do other work. Async code works the same way.
+
+## Coroutines: functions that can pause
+
+You make an async function by putting `async` in front of `def`:
+
+```python
+async def ask_model(question):
+    # Wait for the AI service to answer.
+    answer = await call_service(question)
+    return answer
+```
+
+A function written with `async def` is called a coroutine. Think of a coroutine as a recipe that can pause. When you call it, nothing runs yet. You get back a coroutine object, a bit like a ticket that says "this work is waiting to be done".
+
+The word `await` means "pause here until this is ready, and let others run in the meantime". When your code reaches `await call_service(question)`, this function pauses. The program is free to run other coroutines. When the answer arrives, the function continues from the line after the `await`.
+
+Two rules to remember:
+
+- You can use `await` only inside an `async def` function. Python gives a clear error if you try elsewhere.
+- Calling an async function without `await` does not run it. This is a common beginner trap, and we come back to it in the mistakes list.
+
+## The event loop: the host who keeps track
+
+If many coroutines are paused and waiting, who decides which one runs next? The answer is the event loop (a loop is code that repeats; the event loop repeats one job: check which waiting work is ready, and run it).
+
+Think of a restaurant host with a notebook. Guests arrive and order. The host does not stand at the kitchen door waiting for one meal. The host writes down each table, goes to take the next order, and comes back when a meal is ready. The event loop is that host. It keeps a list of paused coroutines, and it wakes each one up when its wait is over.
+
+You start the event loop with `asyncio.run()`. The `asyncio` module is Python's built-in toolkit for async code. It is in the standard library, so you need to install nothing. The Python documentation says `asyncio.run()` "should be used as a main entry point for asyncio programs, and should ideally only be called once." You will see it at the bottom of each complete example file in this lesson.
+
+## Running many waits at once with gather
+
+Here is the main idea. Suppose three calls each take one second.
+
+<Flow
+  steps={[
+    { title: "One by one", text: "Call 1 waits 1 second. Then call 2 waits 1 second. Then call 3." },
+    { title: "Total", text: "About 3 seconds. Each wait starts only after the last one ends." },
+    { title: "With gather", text: "All three start together. They wait at the same time." },
+    { title: "Total", text: "About 1 second. The slowest call decides the time." },
+  ]}
+  caption="The same three calls. The only change is when each one starts."
+/>
+
+To start several coroutines together, use `asyncio.gather`. You give it the coroutines, and it returns when all of them are finished. The results come back in the same order you gave them, even if some finished first.
+
+```python
+results = await asyncio.gather(
+    ask_model("Q1"),
+    ask_model("Q2"),
+    ask_model("Q3"),
+)
+```
+
+Look at the example file for this section. It uses `asyncio.sleep(1.0)` in place of a real call. `asyncio.sleep` is a pause that works like `await`: it gives control back to the event loop, so other coroutines can run during the pause. It is a good stand-in for a slow network call, because the program waits in the same way.
+
+<Code file="python/async-gather-speedup" />
+
+The example runs the three fake calls one after another, then again with `gather`. It measures both with a clock. The times printed in the output file are rounded to one decimal place, so you can compare them easily. Times vary slightly from one computer to another, and from one run to the next, by a few hundredths of a second. The shape stays the same: about three seconds one by one, and about one second with gather.
+
+Why is the `gather` version faster? Each fake call sits in a pause for one second. While one call is paused, the event loop starts the next. Nothing is being computed. The program is only waiting, and it can wait for all three at the same time.
+
+<Note>
+
+`gather` makes the waits overlap. It does not make the work faster. If each call takes two seconds of real computing, gather cannot make the computing shorter. It helps when most of the time is waiting.
+
+</Note>
+
+## Concurrency, parallelism, threads and processes
+
+These four words often get mixed up. Here is what each means, in plain words.
+
+| Word | What it means | Everyday comparison |
+| --- | --- | --- |
+| **Concurrency** | Several jobs make progress in overlapping time. Only one needs the processor at any moment. | One cook, several dishes in the oven at once. |
+| **Parallelism** | Several jobs run at the exact same moment on different processor cores. | Two cooks, each working on a separate dish. |
+| **Thread** | A worker inside your program that can run alongside others. Threads are good for waiting. In normal Python, only one thread runs Python code at a time. | Extra hands in the same kitchen. |
+| **Process** | A whole separate program, with its own memory and its own Python. Processes can run in parallel on several cores. | A second kitchen in another building. |
+
+Async code gives you **concurrency** on one thread. That is exactly what I/O-bound AI calls need. For heavy CPU work, you want **parallelism**. Python offers that with processes, and the `concurrent.futures` module has a `ProcessPoolExecutor` for it. The Python documentation says that this executor "uses a pool of processes to execute calls asynchronously", and that it side-steps the Global Interpreter Lock, which is a rule inside standard Python that stops threads running Python code in parallel. (Newer Python versions also offer a special build without this rule, but most people still use the normal one.) You do not need to understand the lock now. Just remember: async for waiting, processes for heavy computing.
+
+## Never block the event loop
+
+Here is the most important trap in async code. A coroutine must pause with `await` and let the event loop run other work. If it does not, the whole program freezes for everybody.
+
+Look at this pair:
+
+- `await asyncio.sleep(0.5)` pauses this coroutine only. The other coroutines keep running.
+- `time.sleep(0.5)` freezes the whole thread for half a second. The event loop cannot run anything else, because it is waiting too.
+
+The same thing happens with any slow normal function call, such as a function that reads a big file, or a library that makes a network call without async support. The Python documentation warns that blocking code "should not be called directly from the event loop thread", because every other task and I/O operation is then delayed.
+
+There is a fix. You can hand the slow normal function to a worker thread with `loop.run_in_executor`. The event loop stays free, and the worker does the blocking part. The example file for this section measures both versions. A small helper, the ticker, records the time every 0.1 seconds while the slow work runs, and we print the longest gap between two ticks.
+
+<Code file="python/async-blocking-and-timeout" />
+
+In the blocking version, the ticker is frozen for half a second, so the longest gap is about 0.5 seconds. In the version with a worker thread, the longest gap is about 0.1 seconds, which is just the ticker's normal rhythm. Times vary slightly from run to run, so the printed numbers are rounded to one decimal place.
+
+<Mistake>
+
+Many beginners think that putting `async` in front of a function makes it non-blocking. It does not. Only `await` on something that really waits gives control back to the event loop. A plain `time.sleep` inside an `async def` still freezes everything.
+
+</Mistake>
+
+## Timeouts and cancellation
+
+Real calls sometimes hang. A model might take ten seconds when you expected one, or a server might stop answering. You do not want your customer to wait forever. A **timeout** says: "if this takes longer than N seconds, stop waiting." Stopping the work is called **cancellation**.
+
+Use `asyncio.wait_for` to set a timeout. The Python documentation says that if a timeout occurs, it cancels the awaitable and raises a timeout error. You catch that error and show a friendly message instead.
+
+```python
+try:
+    # call is a slow request, such as ask_model("Q1")
+    answer = await asyncio.wait_for(call, timeout=5)
+except asyncio.TimeoutError:
+    answer = "Sorry, please try again."
+```
+
+Cancellation works on tasks too. A task is a coroutine that the event loop runs in the background. You can send a task a cancel request with `task.cancel()`. A task is a coroutine that the event loop runs in the background. The Python documentation says the call "does not stop the task, it only requests the cancellation." The task receives a `CancelledError` the next time it pauses, and it can clean up before it ends. Do not catch `CancelledError` and ignore it, unless you have a clear reason. Otherwise your program may fail to stop when it should.
+
+## Streaming: async for and async with
+
+Many AI services send their answer piece by piece, so you see words appear as they are written. This is called **streaming**. A stream is a sequence of pieces that arrive over time. In Python, you read a stream with a loop that waits for each piece.
+
+For a normal loop, Python uses `for`. For a loop that waits for each piece, use `async for`. The object you loop over is an **asynchronous iterator**. Its job is to give you the next piece, and it may need to wait first. In the example, `stream` is the easiest kind: an `async def` function that uses `yield` to hand back one piece at a time, with an `await` in between. The Python reference says that an asynchronous iterator "can call asynchronous code in its `__anext__` method."
+
+You also meet `async with`. It opens something that needs time to connect and time to close, such as a connection to a service. Python can wait while it opens the connection, and wait again while it closes it. Even if an error happens in the middle, the close step still runs.
+
+The third example shows both ideas. It has a fake client that connects, streams six words, and then disconnects.
+
+<Code file="python/async-stream-words" />
+
+The output shows the first word arriving after about 0.2 seconds. That number matters in real products. Users feel slow *first words* much more than a slow finish, so streaming makes an app feel faster, even when the full answer takes the same time.
+
+The second part of the example stops the stream after half a second. It creates a task, waits 0.5 seconds, and calls `task.cancel()`. Two words had arrived by then, so only those two are printed. Then the `async with` block still closes the connection, and the message "disconnected" appears. This is the behaviour you want when a user closes the chat window.
+
+## When not to use async
+
+Async is not a magic speed-up for everything. Use it when your program waits a lot for other systems. Do not use it in these cases:
+
+- **Simple scripts.** If your program does one task and then ends, async adds complexity and gains nothing.
+- **Heavy maths.** Counting tokens over a huge file, or training a model on your computer, keeps the processor busy. Async cannot help, because nothing is waiting. Use processes for that.
+- **Code that cannot pause.** If a library blocks and you cannot replace it, use `run_in_executor` or keep that part of the program separate.
+
+A good rule: start simple. Write normal code first. Add async when you measure waiting, such as many calls to an AI service, and the program is slow because of it.
+
+## See it in code
+
+The three example files go with this lesson. Each one prints the times that you can check yourself.
+
+The first file compares the one-by-one version with `gather`. The second file shows a blocking call that freezes the loop, the fix with a worker thread, and a timeout. The third file shows streaming, `async with`, and cancellation. Read each file from top to bottom, with the comments first. The comments explain each step in plain English.
+
+Run them yourself with `python async-gather-speedup.py`. Your numbers may differ by a few hundredths of a second, but the shape of the result should be the same.
+
+## Common mistakes
+
+- **"Adding async makes everything faster."** Async only helps when the program waits. Measure first, then decide.
+- **"I can call an async function like a normal function."** Calling it without `await` only creates a coroutine, and nothing runs. Write `await` or pass it to `gather`.
+- **"time.sleep and asyncio.sleep do the same thing."** They do not. `time.sleep` freezes the whole program. `asyncio.sleep` pauses only the current coroutine.
+- **"A timeout is optional, the call will finish eventually."** Some calls never finish. Set a timeout on every call to an outside service, so one stuck call cannot hold up your customers.
+- **"gather runs my code on several processor cores."** `gather` runs coroutines on one thread, by taking turns while they wait. For heavy computing, use processes.
+
+## Try it yourself
+
+This takes about 15 minutes. Use the first example file as your starting point.
+
+1. Copy `async-gather-speedup.py` into a new file called `my-calls.py`.
+2. Change the list of questions to five questions, such as `"Q1"` to `"Q5"`.
+3. Run the file. Write down the two times it prints. Do they match what you expect for five calls of one second each?
+4. Change `asyncio.sleep(1.0)` to `asyncio.sleep(2.0)`. Run again. What changes, and what stays the same?
+5. Keep the sleep at 2.0 seconds from step 4. Inside `ask_model`, wrap the sleep with `asyncio.wait_for` and a timeout of 1.5 seconds. If it times out, catch `asyncio.TimeoutError` and return "timed out" instead. Run the file again. All three calls should time out, because each one needs 2.0 seconds.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Why is waiting for an AI model called I/O-bound work?">
+
+Because most of the time is spent waiting for input and output over the network, while the processor does very little. Async helps most with this kind of work, because the waits can overlap.
+
+</Question>
+<Question q="What does await do inside an async function?">
+
+It pauses this coroutine until the thing being awaited is ready, and gives control back to the event loop. The event loop can run other coroutines during that pause.
+
+</Question>
+<Question q="Your async function calls time.sleep(3). Why does your other async work stop too?">
+
+Because time.sleep freezes the whole thread, and the event loop runs on that thread. Nothing else can run until the sleep ends. Use asyncio.sleep, or run the blocking function with loop.run_in_executor.
+
+</Question>
+<Question q="Three calls take one second each. Roughly how long does asyncio.gather take to finish all three, and why?">
+
+About one second. All three start together and wait at the same time, so the total is set by the slowest call, not by the sum of all three.
+
+</Question>
+<Question q="Which tool should you use to make heavy number-crunching run on several processor cores at once?">
+
+Processes, for example ProcessPoolExecutor from concurrent.futures. Async code runs on one thread, so it helps with waiting, not with heavy computing.
+
+</Question>
+</Quiz>

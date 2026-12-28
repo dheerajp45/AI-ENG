@@ -1,0 +1,311 @@
+## Why it matters
+
+Imagine you join a team that builds an AI tool for a bank. Every morning, the tool reads thousands of payment records and writes a short report. Your manager asks you to change how one part of the report is made. You open the code and see a few hundred lines of Python. If you cannot read them, you cannot help.
+
+Python is the language that most AI tools are written in. The AI library you will use in this course is Python code. Parts of the AI look advanced, but most of the code around them is ordinary Python. It stores values, repeats steps, reads files and makes decisions.
+
+This lesson is your first real step into code. You will not become a programmer in one sitting. By the end, you will be able to install Python, run a file, and read and change simple code. Each idea comes with a small example, and each example has a file you can run.
+
+## What Python is
+
+A <Term of="LLM">large language model</Term> is built with code. The code that trains it, and the code that calls it, is written in a language. A **programming language** is a set of words and rules that tells a computer what to do.
+
+Computers understand only very simple instructions. Python lets you write those instructions in something close to plain English. For example, `print("Hello")` tells the computer to show the word Hello.
+
+A few words you will meet again and again:
+
+- **Program**: a text file full of instructions.
+- **Script**: a program that runs from the first line to the last.
+- **Interpreter**: the Python program on your computer. It reads your script and carries out each line, one by one.
+
+Think of a recipe card. The card is the script. The cook is the interpreter, who follows each step in order.
+
+## Install Python and run a file
+
+### Step 1: install Python
+
+Go to python.org/downloads, the official download page. It offers installers for Windows and macOS. On Linux, the page links to the source code instead, and many Linux systems already have Python. Install the version the page offers for your system. Everything in this lesson works on Python 3.10 or newer.
+
+### Step 2: write a file
+
+Open any plain text editor. Many people use Visual Studio Code, which is free. Type this one line and save the file as `hello.py`:
+
+```python
+print("Hello, world!")
+```
+
+The ending `.py` tells your computer that this is a Python file.
+
+### Step 3: run the file
+
+Open a terminal. On Windows this is Command Prompt or PowerShell. Use `cd` to move into the folder where you saved the file. Then type this and press Enter:
+
+```
+python hello.py
+```
+
+The words `Hello, world!` appear under the command. That is your first run.
+
+<Note>
+
+On Windows, typing only the file name can open a new window instead of running the file. The official Python guide suggests putting `py` first, like `py hello.py`. Use whichever command works on your computer.
+
+</Note>
+
+<Flow
+  steps={[
+    { title: "Write", text: "Type the code into a text file" },
+    { title: "Save", text: "Name it hello.py" },
+    { title: "Run", text: "Type python hello.py in the terminal" },
+    { title: "Read", text: "Look at the output under the command" },
+  ]}
+  caption="Every program you write in this lesson follows these four steps."
+/>
+
+### The interactive mode
+
+You can also talk to Python one line at a time. Type `python` alone and press Enter. The `>>>` sign means Python is waiting for you. Type `2 + 3` and press Enter. Python shows `5` straight away.
+
+This mode is useful for testing one idea quickly. It is called interactive mode, and programmers often call it the REPL for short. To leave it, type `quit()` and press Enter. On Windows, you can also press Control and Z, then Enter.
+
+## Variables and types
+
+A **variable** is a name that holds a value. Think of a labelled box. The line `age = 36` puts the number 36 into a box labelled `age`. From then on, `age` means 36 until you change it.
+
+The equals sign means "store this value under this name". It does not mean "is equal to". You will see why that matters in the common mistakes.
+
+Every value has a **type**. The type says what kind of value it is. You can check it with `type()`:
+
+```python
+name = "Ada"
+print(type(name))
+```
+
+This prints `<class 'str'>`. The word `str` means text. Here are the four basic types you need first:
+
+| Type | What it holds | Example |
+| --- | --- | --- |
+| `str` | Text, in quotes | `"Ada"` |
+| `int` | A whole number | `36` |
+| `float` | A number with a decimal point | `1.68` |
+| `bool` | True or False | `False` |
+
+### Text with f-strings
+
+An **f-string** is text that can include values. Put the letter `f` before the opening quote. Put a variable name inside curly brackets, and Python puts its value in that spot. For example, `f"{name} is {age}"` gives `Ada is 36`.
+
+### Numbers
+
+Numbers work like a calculator. `+` adds, `-` subtracts and `*` multiplies. Division has two forms. `/` gives the exact answer, so `7 / 2` is `3.5`. `//` keeps only the whole part, so `7 // 2` is `3`.
+
+## Comparisons and logic
+
+A **comparison** asks a question about two values. The answer is always True or False.
+
+| Operator | Question it asks | Example | Answer |
+| --- | --- | --- | --- |
+| `==` | Are they equal? | `36 == 36` | True |
+| `!=` | Are they different? | `36 != 36` | False |
+| `>` | Is the left one bigger? | `36 > 18` | True |
+
+Two words combine True and False answers:
+
+- `and` is True only when both sides are True.
+- `or` is True when at least one side is True.
+- `not` flips the answer: `not True` is False.
+
+## Making decisions: if, elif and else
+
+An **if** statement runs a block of code only when a condition is True. `elif` means "else if". It checks a second condition when the first one is False. `else` runs when nothing above was True.
+
+```python
+score = 72
+if score >= 90:
+    grade = "A"
+elif score >= 70:
+    grade = "B"
+else:
+    grade = "C"
+```
+
+Look at the spaces at the start of the lines under each `if`. Python uses that indentation to know which lines belong together. Four spaces is the usual choice. The lines that belong to `if` are indented, and the first line with no indentation is the end of the block.
+
+## Repeating work: for, while, range, break and continue
+
+A **loop** repeats code for you, so you do not copy it many times.
+
+A `for` loop does something once for each item. The helper `range(3)` gives the numbers 0, 1 and 2. It starts at 0 and stops before 3. That is why counting in Python often starts at zero.
+
+```python
+for number in range(3):
+    print("loop number", number)
+```
+
+A `while` loop repeats as long as its condition stays True. You must change something inside the loop, or it never stops.
+
+Two words control a loop from inside. `break` stops the whole loop at once. `continue` skips the rest of the current step of the loop and moves on to the next one.
+
+## Lists, tuples, sets and dictionaries
+
+Python has four built-in ways to group several values. Each one fits a different job.
+
+| Kind | Written as | Order kept? | Can change? | Use it for |
+| --- | --- | --- | --- | --- |
+| List | `["apple", "pear"]` | Yes | Yes | Items in a row, like a shopping list |
+| Tuple | `(4, 9)` | Yes | No | A fixed group, like an x and y point |
+| Set | `{"red", "blue"}` | No | Yes, but no repeats | A collection of unique items |
+| Dictionary | `{"tea": 2.25}` | Pairs | Yes | Looking up a value by its name |
+
+A **list** is the one you will use most. Its items are numbered from 0. So `fruits[0]` is the first item. `len(fruits)` counts the items. `fruits.append("kiwi")` adds one item at the end.
+
+A **dictionary** stores pairs. Each value has a **key**, which is its name. `prices["tea"]` gives the price of tea. `prices["juice"] = 4.00` adds a new pair.
+
+A **set** keeps only unique items. If you add `"red"` twice, it appears once. You check whether an item is in a set with `in`, as in `"blue" in colours`.
+
+### Comprehensions
+
+A **comprehension** builds a new list in one line. Read `[n * n for n in range(5)]` like a sentence: "for each n in range 5, give n times n". It gives `[0, 1, 4, 9, 16]`. Add `if` at the end to keep only some items. Use `{ }` with a `key: value` pair to build a dictionary the same way.
+
+## Functions
+
+A **function** is a named block of code that you can reuse. You write it once with `def`, then call it by name whenever you need it.
+
+The names inside the round brackets `( )` after `def` are **parameters**. These are slots. The values you pass in when you call the function are **arguments**. The `return` line sends a result back to the caller.
+
+```python
+def double(number):
+    return number * 2
+
+print(double(4))
+```
+
+This prints `8`. The function is written once, and then used.
+
+Two extra features make functions flexible. A **default value** is used when the caller leaves a value out. For example, `greeting="Hello"` in the brackets means greeting is Hello unless you give another one. A **keyword argument** names the value you pass, like `greet("Sam", greeting="Good morning")`. Names make the call easier to read.
+
+## Reading and writing files, and JSON
+
+Programs often need to save data or read it back. The function `open()` opens a file. The second part of the call says what you want to do. `"r"` means read. `"w"` means write. It replaces anything that was already in the file, so use it with care.
+
+Always open files with `with`, like this:
+
+```python
+with open("notes.txt", "w", encoding="utf-8") as f:
+    f.write("Hello file")
+```
+
+The `with` block closes the file for you at the end, even when something goes wrong. The official Python tutorial recommends this form.
+
+**JSON** is a common text format for storing lists and dictionaries. It looks like a Python dictionary, but it is only text, so other programs can read it too. The Python module `json` moves data between Python and JSON text. `json.dump` writes to a file, and `json.load` reads from a file. Python types map to JSON like this:
+
+| Python | JSON |
+| --- | --- |
+| dict | object, in curly brackets |
+| list | array, in square brackets |
+| str | string |
+| int or float | number |
+| True or False | true or false |
+| None | null |
+
+## Modules and the standard library
+
+A **module** is a file that holds ready-made code. You bring it into your program with `import`:
+
+```python
+import json
+print(json.dumps({"ok": True}))
+```
+
+Python comes with many modules built in. This collection is called the **standard library**. Because it ships with Python, you can use it with no install step. Our examples use only the standard library.
+
+## Errors: try, except, finally and raise
+
+An **exception** is Python's name for an error that stops a line from working. For example, `int("forty")` cannot turn that text into a number, so Python raises a `ValueError`. Without help, your program stops and shows an error.
+
+A `try` block runs code that might fail. An `except` block handles the named error, so the program can keep going. A `finally` block runs whether an error happened or not. You can also cause an error yourself with `raise`, when the input is wrong.
+
+```python
+try:
+    number = int("forty")
+except ValueError:
+    print("not a number")
+```
+
+## See it in code
+
+The examples live in four files. Each one starts with comments, which are lines that begin with `#`. Python skips comments, but they explain the code to people. The output is saved next to each file, so you can compare what you see with what the code should print.
+
+The first file covers variables, types, operators, decisions and loops.
+
+<Code file="python/fundamentals-basics" />
+
+Look at the `if` chain near the middle. Only one branch runs. The `score` is 72, so the `elif` line runs and sets the grade to B. The `continue` and `break` lines in the last loop explain the output: the number 2 is skipped, and the loop stops before it reaches 5.
+
+The second file covers lists, tuples, sets, dictionaries and comprehensions.
+
+<Code file="python/fundamentals-data" />
+
+Notice that the set has three items, not four. The second `"red"` is not kept. The dictionary loop uses two names at once, `drink` and `price`, to read each pair. The three comprehensions build two lists and one dictionary, each in one line.
+
+The third file covers functions and error handling.
+
+<Code file="python/fundamentals-functions" />
+
+The `total_price` calls show how keyword arguments change the result. The function receives the values you name, and the defaults fill in the rest. The `safe_number` function catches the error inside itself, prints a message, and returns 0. The `except` block catches the error and prints a message. The `finally` block then prints `check done`, even though there was an error.
+
+The last file covers files and JSON. It writes a small list to a file, reads it back, and adds up the totals.
+
+<Code file="python/fundamentals-files" />
+
+The `with` lines open and close the file. The loop uses `get()`, which returns 0 when a category is new. This avoids an error. At the end, the program deletes the file, so a run that works leaves nothing behind. If the program stops with an error, the file can stay in the folder. You can delete it by hand. Remember that the program writes a file while it runs, so it needs permission to save in its folder.
+
+## Common mistakes
+
+- **"A single equals sign checks whether two things are equal."** It stores a value. Use `==` to check for equal values, and `=` to store a value under a name.
+- **"Lists start counting at 1."** They start at 0. The first item of `fruits` is `fruits[0]`, and `range(3)` gives 0, 1 and 2.
+- **"Spaces at the start of a line do not matter."** In Python they do. Lines under an `if` or a loop must be indented the same way, or the program will not run.
+- **"Looking up a missing key in a dictionary just gives nothing."** It raises a `KeyError`. Use `get()` when a key might be missing, because it returns a default value instead.
+- **"A file is safe to leave open."** Use `with open(...)`, so Python closes the file for you, even after an error.
+- **"A red error message means my computer is broken."** Most errors are small. Read the last line of the message first. It names the problem. Then look at the lines above it to find the file name and line number.
+
+## Try it yourself
+
+This takes about 15 minutes. Start from `fundamentals-files.py`. Make a copy in a new folder, so you keep the original.
+
+1. Add a new expense to the list: `{"category": "food", "amount": 5.0}`. Put it after the last item, and keep the commas right.
+2. Run the file with `python` and your file name. Check that the food total is now `25.00`.
+3. Add a new category called `"books"` with an amount of `9.99`. Run the file again and check that a new line for books appears.
+4. Change one `amount` to the text `"ten"`. Run the file. You should see an error. Adding text to a number raises a `TypeError`. Put a `try` block around the line that adds the amount, use `except TypeError` to catch it, print a message, and skip that item.
+5. Write one sentence about the change. What did `get()` do for the new category, and why was it useful?
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="What does range(4) give you, and what is the last number in it?">
+
+It gives 0, 1, 2 and 3. Counting starts at 0, and the end number 4 is not included. So the last number is 3.
+
+</Question>
+<Question q="What is the result of 7 // 2, and how is it different from 7 / 2?">
+
+`7 // 2` gives 3, the whole part only. `7 / 2` gives 3.5, the exact answer. Use `//` when you need a whole number.
+
+</Question>
+<Question q="You need a collection of names where no name may appear twice. Which kind should you use: list, tuple, set or dictionary?">
+
+A set. It keeps only unique items. A list would keep duplicates, and a dictionary is for pairs of key and value.
+
+</Question>
+<Question q="What is the job of a return line inside a function?">
+
+It sends a result back to the code that called the function. The caller can store that result in a variable or use it in another line. Without return, the caller gets nothing back to use.
+
+</Question>
+<Question q="What is an exception, and what does the except part of a try block do?">
+
+An exception is Python's name for an error that stops a line from working. The `try` block runs the risky code. If an error matches the named exception, the `except` block runs, so the program can keep going.
+
+</Question>
+</Quiz>
