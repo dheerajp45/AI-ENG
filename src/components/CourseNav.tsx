@@ -6,55 +6,95 @@ import { useEffect, useRef } from "react";
 import { useOutline } from "@/components/CourseContext";
 import { Icon } from "@/components/Icon";
 import { StatusMark } from "@/components/StatusMark";
-import { lessonHref, lessonStatus, moduleCount, statusOf } from "@/lib/outline";
+import { lessonHref, lessonStatus, moduleCount, statusOf, type OutlineModule } from "@/lib/outline";
 import { useProgress } from "@/lib/progress";
 
-/** The course outline. Only the module you are inside shows its lessons. */
-function CourseNav() {
+/** The module a lesson or project page belongs to. Nothing on a module's own page. */
+function useCurrentModule() {
+  const path = usePathname();
+  return useOutline().find(
+    (m) => path.startsWith(`/modules/${m.slug}/`) || m.projects.some((p) => path === `/projects/${p.id}`)
+  );
+}
+
+/** Module pages list every module. */
+function AllModules() {
   const path = usePathname();
   const outline = useOutline();
   const state = useProgress();
-
   return (
-    <nav className="course-nav" aria-label="Course">
-      <ol>
-        {outline.map((m) => {
-          const href = `/modules/${m.slug}`;
-          const open = path.startsWith(`${href}/`) || m.projects.some((p) => path === `/projects/${p.id}`);
+    <ol>
+      {outline.map((m) => {
+        const href = `/modules/${m.slug}`;
+        return (
+          <li key={m.slug}>
+            <Link className="nav-module" href={href} aria-current={path === href ? "page" : undefined}>
+              <span className="num">{m.num}</span>
+              <span>{m.title}</span>
+              {statusOf(moduleCount(state, m)) === "done" && <StatusMark status="done" />}
+            </Link>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Lesson and project pages list only the module they are in. */
+function OneModule({ module: m }: { module: OutlineModule }) {
+  const path = usePathname();
+  const state = useProgress();
+  const done = m.lessons.filter((l) => lessonStatus(state, l) === "done").length;
+  return (
+    <>
+      <div className="nav-top">
+        <Link className="nav-back" href="/#modules-title">
+          <Icon name="back" />
+          <span>All modules</span>
+        </Link>
+        <Link className="nav-current" href={`/modules/${m.slug}`}>
+          <span className="num">{m.num}</span>
+          <span>
+            <strong>{m.title}</strong>
+            <small>
+              {done} of {m.lessons.length} done
+            </small>
+          </span>
+        </Link>
+      </div>
+      <ol className="nav-lessons">
+        {m.lessons.map((l) => {
+          const href = lessonHref(m, l);
           return (
-            <li key={m.slug}>
-              <Link className="nav-module" href={href} aria-current={path === href ? "page" : undefined} data-open={open}>
-                <span className="num">{m.num}</span>
-                <span>{m.title}</span>
-                {statusOf(moduleCount(state, m)) === "done" && <StatusMark status="done" />}
+            <li key={l.id}>
+              <Link href={href} aria-current={path === href ? "page" : undefined}>
+                <StatusMark status={lessonStatus(state, l)} />
+                <span>{l.title}</span>
               </Link>
-              {open && (
-                <ol className="nav-lessons">
-                  {m.lessons.map((l) => {
-                    const to = lessonHref(m, l);
-                    return (
-                      <li key={l.id}>
-                        <Link href={to} aria-current={path === to ? "page" : undefined}>
-                          <StatusMark status={lessonStatus(state, l)} />
-                          <span>{l.title}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                  {m.projects.map((p) => (
-                    <li key={p.id}>
-                      <Link href={`/projects/${p.id}`} aria-current={path === `/projects/${p.id}` ? "page" : undefined}>
-                        <Icon name="build" />
-                        <span>{p.navLabel}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              )}
+            </li>
+          );
+        })}
+        {m.projects.map((p) => {
+          const href = `/projects/${p.id}`;
+          return (
+            <li key={p.id}>
+              <Link href={href} aria-current={path === href ? "page" : undefined}>
+                <Icon name="build" />
+                <span>{p.navLabel}</span>
+              </Link>
             </li>
           );
         })}
       </ol>
+    </>
+  );
+}
+
+function CourseNav() {
+  const current = useCurrentModule();
+  return (
+    <nav className="course-nav" aria-label={current ? "This module" : "All modules"}>
+      {current ? <OneModule module={current} /> : <AllModules />}
     </nav>
   );
 }
@@ -70,7 +110,8 @@ export function CourseSidebar() {
     if (!box || !current) return;
     const a = box.getBoundingClientRect();
     const b = current.getBoundingClientRect();
-    if (b.top < a.top + 24 || b.bottom > a.bottom - 24) box.scrollTop += b.top - a.top - a.height / 3;
+    const pinned = box.querySelector<HTMLElement>(".nav-top")?.offsetHeight ?? 24;
+    if (b.top < a.top + pinned || b.bottom > a.bottom - 24) box.scrollTop += b.top - a.top - a.height / 3;
   }, [path]);
 
   return (
@@ -83,10 +124,11 @@ export function CourseSidebar() {
 /** The same outline for small screens. It starts closed on every page. */
 export function CourseMenu() {
   const path = usePathname();
+  const current = useCurrentModule();
   return (
     <details className="course-menu" key={path}>
       <summary>
-        Course outline
+        {current ? "Lessons in this module" : "All modules"}
         <Icon name="chevron" />
       </summary>
       <CourseNav />

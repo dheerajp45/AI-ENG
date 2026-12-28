@@ -276,7 +276,8 @@ a[data-current="true"] > .num { background: var(--mark); color: var(--ink); }
   height: calc(100dvh - var(--topbar));
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--s6) var(--s3) var(--s7) 0;
+  padding: 0 var(--s3) var(--s7) 0;
+  scroll-padding-top: 10rem;
   border-right: 1px solid var(--line);
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
@@ -292,11 +293,19 @@ a[data-current="true"] > .num { background: var(--mark); color: var(--ink); }
 .course-nav a[aria-current="page"] { background: var(--mark); color: var(--ink); }
 .course-nav a[aria-current="page"] .num { color: inherit; }
 .nav-module { color: var(--ink-soft); }
-.nav-module[data-open="true"], .nav-module[aria-current="page"] { color: var(--ink); font-weight: 650; }
-.nav-module .num { flex: none; width: 1.125rem; text-align: center; }
+.nav-module[aria-current="page"] { color: var(--ink); font-weight: 650; }
+.nav-module .num, .nav-current .num { flex: none; width: 1.125rem; text-align: center; }
+/* Stays in view while a long module scrolls, so the way back is never lost. */
+.nav-top { position: sticky; top: 0; z-index: 1; background: var(--bg); }
+.course-side .nav-top, .course-side .course-nav > ol:first-child { padding-top: var(--s6); }
+.nav-back { color: var(--ink-soft); }
+.nav-back .icon { width: 1.125rem; height: 1.125rem; margin-top: 0.1rem; }
+.nav-back:hover { color: var(--ink); }
+.course-nav .nav-current { margin-top: var(--s3); padding-bottom: var(--s3); }
+.nav-current strong { display: block; font-size: 1.0625rem; line-height: 1.35; }
+.nav-current small { color: var(--ink-faint); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .course-nav a[aria-current="page"] .status { border-color: var(--ink); }
 .nav-module .status { margin-left: auto; margin-top: 0.1rem; }
-.nav-lessons { margin: var(--s1) 0 var(--s4); }
 .nav-lessons .status { width: 1rem; height: 1rem; margin: 0.15rem 0.0625rem 0; }
 .nav-lessons .icon[data-icon="build"] { width: 1.125rem; height: 1.125rem; margin-top: 0.1rem; }
 
