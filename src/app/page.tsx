@@ -12,7 +12,7 @@ export default function HomePage() {
           </p>
           <ContinueCard />
           <p className="hero-note">
-            A personal learning project — may have mistakes. Spot one?{" "}
+            A personal learning project, made with AI help and may have mistakes. Spot one?{" "}
             <a href="mailto:hi@dheerajp.in">hi@dheerajp.in</a>
           </p>
         </div>
@@ -52,6 +52,10 @@ export default function HomePage() {
           </li>
           <li>
             Code examples that call paid APIs use your own keys — you are responsible for your keys and bills.
+          </li>
+          <li>
+            Made with the help of AI tools and checked by me, but it can still have mistakes. Always verify with
+            the linked sources.
           </li>
           <li>External links go to sites I do not control.</li>
           <li>
