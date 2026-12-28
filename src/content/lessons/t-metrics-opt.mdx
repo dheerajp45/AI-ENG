@@ -1,0 +1,249 @@
+## Why it matters
+
+Your AI feature works. Users like it. Then two problems appear. The bill is much bigger than you planned. Or a user waits eight seconds, sees nothing, and closes the page.
+
+Both problems can be fixed. But you can only fix what you can measure. An AI engineer does not say "it feels faster." They say "the slow requests now take 700 milliseconds instead of 980, and the answers are just as good."
+
+This lesson shows you how to measure cost, speed and quality. Then it shows the main ways to improve them: caching, batching, model routing and prompt trimming. The habit is always the same. Measure a baseline, change one thing, measure again, and report the before and after.
+
+## The four things to record
+
+Every call to a model has four things worth writing down.
+
+- **Tokens.** A token is a small piece of text. It can be a whole word or part of one. Count the tokens you send in and the tokens you get back.
+- **Cost.** This is the money the call cost. It comes from the tokens and the price per token.
+- **Time.** This is how long the call took, from the moment you sent it to the moment the answer was complete.
+- **Outcome.** Did you get an answer, an error, or a timeout? An answer that arrives too late is still a failure for the user.
+
+There is one more time to record: <Term of="Time to first token (TTFT)">time to first token</Term>, or TTFT. This is the wait before the first word appears. Users feel TTFT as "is it working?" The total time matters too, but TTFT is what makes a reply feel fast or slow.
+
+<Note>
+
+The examples in this lesson use a pretend provider. The pretend provider's answers are written in advance, so the output is the same every time you run it. It needs no key and no internet. In real code, you change one line: the `client = ...` line. Real code also needs an `OPENAI_API_KEY` environment variable. The examples do not need one. The one exception is the cache example, which needs `python -m pip install sentence-transformers numpy` and one online first run that downloads the embedding model.
+
+</Note>
+
+The pretend provider answers at once, so it cannot show real waiting. The examples therefore use fixed, made-up times for latency and TTFT. In real life, you measure them with a clock. Start the timer before the call, and stop it when the answer is complete. For TTFT, stop the timer when the first piece of text arrives.
+
+## Averages lie: p50, p95 and p99
+
+Latency means how long a request takes. The first number most people look at is the average. The average is useful, but it can hide the slow requests that users remember.
+
+Imagine ten requests. Nine take 0.3 seconds. One takes 3 seconds. The average is 0.57 seconds, which looks fine. But one user in ten waited three seconds, and that user is the one who complained.
+
+Percentiles fix this. A percentile tells you the value that a given share of requests stay under.
+
+- **p50** is the middle request. Half are faster, half are slower. It is also called the median.
+- **p95** is the value that 95 out of every 100 requests beat. It shows what the slowest one in twenty users waits.
+- **p99** shows the slowest one in a hundred. It is harsher, and it is useful when many people use the feature.
+
+<Term of="p50 / p95 / p99">p95</Term> is a number many teams report to managers, because it matches what unhappy users feel. The Google Site Reliability Engineering book makes the same point. It warns that if you do not look at the spread of your times, the average can hide a slow tail of requests. It recommends percentiles and histograms instead.
+
+### How to compute a percentile
+
+The simplest method is called nearest rank. Sort your times from smallest to largest. Then take the value at position *ceiling of (p divided by 100, times n)*, where n is how many values you have. With 20 values, the p95 position is 19. You take the 19th value in the sorted list.
+
+You do not need a statistics package for this. A few lines of Python do it, and the example file does exactly that.
+
+## What one request costs, and what it costs at scale
+
+The cost of one request is simple arithmetic.
+
+- Multiply the input tokens by the price of input tokens.
+- Multiply the output tokens by the price of output tokens.
+- Add the two, and divide by one million, because prices are usually written per million tokens.
+
+Output tokens usually cost more than input tokens. A long prompt costs more too, which is why a RAG system that stuffs ten document chunks into every question can get expensive. You learned about RAG in [the RAG lesson](/modules/core-ai/t-rag).
+
+Prices change often, so this lesson does not state any price as fact. The examples use example prices, clearly labelled in the code. Look up the real prices on the provider's pricing page before you make any plan.
+
+Then project the cost. If one request costs a tiny amount, a million requests a month can still cost a lot. Always multiply your cost per request by the number of requests you expect.
+
+## Caching: reuse an answer you already have
+
+<Term of="Caching">Caching</Term> means saving a result and reusing it when the same thing comes again. For AI work there are three kinds. Two of them you build yourself. The third the provider does for you.
+
+### Exact cache
+
+An exact cache stores each answer under its question. The key is a fingerprint, called a hash, of the question text. Before a call, you check whether the fingerprint is already stored. If it is, you return the saved answer and skip the model.
+
+First, normalise the text. Lower-case it, remove punctuation and collapse spaces. Then "What is a token?" and "what is a token ?" have the same key.
+
+An exact cache is cheap, simple and safe. Its weakness is that people rarely type the same words twice. A hit happens only when the text matches.
+
+### Semantic cache
+
+A semantic cache matches on meaning. You learned about [embeddings](/modules/core-ai/t-embeddings-vectordb): lists of numbers that capture what a text means. Two questions with similar meaning have embeddings that point in similar directions.
+
+To compare two embeddings, use cosine similarity. It gives a score from minus one to one. A score near one means the meanings are close.
+
+<Flow
+  steps={[
+    { title: "Exact match?", text: "Yes: return the saved answer." },
+    { title: "Similar enough?", text: "Score at or above the threshold: return it." },
+    { title: "Call the model", text: "Only when both checks fail." },
+    { title: "Save the answer", text: "Store the question, its embedding and the answer." },
+  ]}
+  caption="The lookup order for a two-level cache"
+/>
+
+The threshold is the key setting. Set it too low and you return a wrong answer for a question that only looks similar. Set it too high and you miss hits you should have had. There is no perfect number. You tune it on your own questions and check the wrong hits by reading them.
+
+The example uses a small local embedding model, `all-MiniLM-L6-v2`. To run it, install the packages with `python -m pip install sentence-transformers numpy`. The first run must be online, to download the model. After that it runs offline. The model card says it turns sentences into 384 numbers. In the run, twelve questions gave five hits: two exact and three semantic. The question "How does temperature change an answer?" did not match "What does temperature mean?". Its score was below the threshold. That is a missed hit. It costs money, but it does not give a wrong answer. A wrong hit is worse, so a cautious threshold is usually the safer start.
+
+### Prompt-prefix caching
+
+Prompt-prefix caching is different. You do not store anything yourself. The provider keeps the start of your prompt in memory, so the next request with the same start is faster and cheaper.
+
+Both OpenAI and Anthropic describe how this works in their official docs. The main rules are the same for both.
+
+- **The match is exact and starts at the beginning.** The provider compares your prompt token by token from the first token. If something changes early on, everything after that point cannot be reused.
+- **Put stable things first.** Instructions, tool definitions and long reference documents go at the top. The user's question and anything that changes each time, such as a timestamp, go at the bottom.
+- **Do not edit old messages.** Add new messages at the end instead. Rewriting earlier turns breaks the prefix.
+- **A hit needs enough length.** Anthropic's docs list a minimum cacheable length that depends on the model. OpenAI's prompt caching page says: "The minimum cacheable prompt length is 1,024 tokens for GPT-5.6 and later and varies by request settings for earlier models." A short prompt is not cached.
+- **Lifetime is limited.** Anthropic's default lifetime is five minutes. Each hit refreshes it. An option for one hour costs more to write. OpenAI's docs describe its own default and retention settings.
+
+Anthropic makes the cache points visible in code. You mark the end of the stable part with `cache_control`. Here is the shape of it. This does not run here, because it needs a real key.
+
+```python
+# (not run here) Needs ANTHROPIC_API_KEY and the internet.
+# Mark the end of the long, stable part of the prompt.
+response = client.messages.create(
+    model="claude-haiku-5-5",
+    max_tokens=300,
+    system=[{"type": "text", "text": LONG_RULES,
+             "cache_control": {"type": "ephemeral"}}],
+    messages=[{"role": "user", "content": question}],
+)
+```
+
+Check that it worked by reading the usage fields. Anthropic reports `cache_creation_input_tokens` when it writes an entry and `cache_read_input_tokens` when it reuses one. If both are zero, your prompt was not cached. The most common reason is that it was too short, or something changed before the marked point.
+
+Cache reads cost less than fresh input tokens. Cache writes can cost more than normal input. So caching saves money only when the same prefix is reused. The exact rates change, so read them on the pricing page.
+
+## Batching: group the small jobs
+
+<Term of="Batching">Batching</Term> means putting many small jobs into fewer calls. Suppose you need to turn 500 document chunks into embeddings. You could make 500 separate calls. Each call has overhead, and each one waits for its own network trip. Many embedding tools accept a list of texts in one call, so you can send groups of chunks instead.
+
+Batching trades one thing for another. It reduces the number of trips, so the total work often gets cheaper. But one slow item can hold up its whole group. Some providers also offer a batch interface, where you send a large job and get the results later. It is slower, so it suits jobs that nobody is waiting for. Check the provider's pricing page for its discount, if any.
+
+## Model routing: cheap for easy, strong for hard
+
+<Term of="Model routing">Model routing</Term> means choosing a model for each request. Easy requests go to a small, cheap model. Hard requests go to a large, strong model. Anthropic's guide to building agents describes this pattern as routing: classify the input, then send it to a task that suits it. Its example sends simple questions to a lighter model and harder ones to a more capable model.
+
+The two model families differ in what they are built for. OpenAI's models page describes `gpt-6-luna` as its most efficient model for focused, high-volume work. It describes `gpt-6.3-astra` as its flagship for the hardest projects. Anthropic's models overview describes `claude-haiku-5-5` as the choice for high-volume, latency-sensitive tasks such as classification and routing. It describes `claude-sonnet-5-6` as the best mix of speed and intelligence. Use those descriptions as a starting point, then measure on your own questions.
+
+How does the router decide? The simplest router uses rules. Ours sends a question to the strong model if it has more than 12 words or contains a word such as "explain", "compare" or "debug". Rules are free and easy to read. But they make mistakes. A short, hard question with no trigger word goes to the cheap model. You will see this mistake in the run below.
+
+## Prompt optimisation: send less
+
+Every token you send costs money and adds waiting time. So a common lever is to send less. There are four practical moves.
+
+- **Trim the prompt.** Remove text the model does not need, such as old chat history, repeated rules and long greetings.
+- **Retrieve better, not more.** In RAG, five good chunks often beat twenty loose ones. Better search means a shorter, more useful context.
+- **Use fewer examples.** Each example in a few-shot prompt costs tokens on every call. Test whether two examples do the job as well as five.
+- **Ask for short answers.** Set a sensible output limit, and say in the prompt how long the answer should be.
+
+Anthropic's article on context engineering suggests the aim is the smallest possible set of high-signal tokens. It also describes context rot, where a model recalls less well as its context grows.
+
+Every trim can hurt quality, so measure after each change. An optimisation that saves money and breaks the answers is not an improvement.
+
+## Streaming: faster feel, same work
+
+Streaming sends the answer a few words at a time, so the first words appear sooner. It lowers TTFT, but the total time and the cost stay about the same.
+
+## Quality against cost and speed
+
+Every lever above can hurt quality. A smaller model can answer wrongly. A trimmed prompt can drop a fact. A semantic cache can return an answer to a different question. So the trade-off must be a decision you make on purpose.
+
+Write the quality target first. For example: "at least 90 percent of test questions answered correctly." Then cut cost or time only while the target still holds.
+
+To measure quality, you need an <Term of="Eval">eval</Term>. An eval is a test set of questions, each with a good answer or a rule for checking it. Score every version against the same set. For some tasks a simple rule works, such as checking that a keyword appears. For open answers, a stronger model can act as the judge, which is called an LLM judge. Keep the test set fixed while you compare versions.
+
+## See it in code
+
+The examples below are in the `examples/evals` folder. Each one starts with a short comment and prints fixed output, so you can compare your run with the saved output.
+
+The first example is the tracker. It wraps each call, writes a record with the tokens, cost, time, TTFT and outcome, and then reports the averages and percentiles. It also includes one pretend rate-limit error, so you can see how outcomes are counted.
+
+<Code file="evals/metrics_tracker" />
+
+The tracker shows the average total time of 401 milliseconds and the p95 of 980 milliseconds. The average looks fine. The p95 shows what the slow tail feels like. The cost per request is 0.000077 dollars at the example prices, so a million requests come to about 77 dollars.
+
+The second example stacks two caches in front of the model. It checks the exact cache first, then the semantic cache, and only then calls the model. It counts the hits and estimates the money they saved.
+
+<Code file="evals/metrics_cache" />
+
+Twelve questions produced five hits, a hit rate of 0.417. The model was called seven times. The cost without the cache, at the example prices, was about 0.000907 dollars. The hits saved about 0.000378 dollars, which is about 42 percent of the total. This is an estimate, because it assumes each hit would have cost the same as an average call.
+
+The third example is the router. It sends easy questions to the cheap model and hard ones to the strong model. Then it runs the same twenty questions with the strong model alone, so we can compare the two plans.
+
+<Code file="evals/metrics_router" />
+
+The router sent 13 questions to the cheap model. One of them was a hard question that had no trigger word, so the router sent it to the cheap model by mistake. That is why the quality fell. The example is written this way on purpose. A router that looks good on questions you chose is not proven. You must test it on questions it has not seen.
+
+## Before and after, honestly
+
+Here is the before and after for the router, from the printed output. The times come from a made-up speed rule in the code: a fixed delay plus a fixed time per output token. The cost depends on the example prices. Both plans use the same twenty questions, and the fake models are scripted. Only the pattern is meaningful: routing lowers cost, and the p95 moves only when the slowest requests change. The quality column shows the method, not how good real models are.
+
+| Plan | Cost per 1,000 requests | Average time | p95 time | Quality |
+| :--- | ---: | ---: | ---: | ---: |
+| A. All strong | $0.3354 | 565 ms | 700 ms | 100.0% |
+| B. Router | $0.2027 | 343 ms | 700 ms | 95.0% |
+
+The router cut the cost by 39.6 percent and the average time fell. The p95 did not change. The reason is that the slowest questions are the long, hard ones. Both plans send them to the strong model, so both plans have the same slowest time. The quality fell by five points, because one hard question went to the cheap model. A good report says all of this, not only the cost saving.
+
+## Common mistakes
+
+- **"The average is fine, so most users are happy."** Check the p95 and p99. The slow tail is where users give up.
+- **"A semantic cache returns the right answer whenever the questions are similar."** Similar words can have different meanings. Set the threshold with care, and read some of the hits yourself.
+- **"Caching works, so I can put the timestamp at the top of the prompt."** A changing part near the top breaks the prefix. Put the stable parts first and the changing parts last.
+- **"Routing always saves money with no loss of quality."** Routing can send a hard question to a cheap model. Measure quality for each plan before you ship it.
+- **"Streaming makes the answer faster."** Streaming makes the first words arrive sooner. The total time and the cost stay about the same.
+- **"I changed five things and got a 40 percent saving, so they all helped."** Change one thing at a time, and measure after each change. Otherwise you cannot tell which change did the work.
+
+## Try it yourself
+
+This takes about 15 minutes. You will change the router and see what happens to cost, speed and quality.
+
+1. Create a new folder, for example `my-router`. Copy `metrics_router.py` and `fake_llm.py` into it. Then run `python -m pip install openai httpx`.
+2. Run `python metrics_router.py`. Write down the four numbers in the table: cost, average time, p95 and quality.
+3. Add two hard questions to `DATASET`. Give each one a keyword a good answer would mention, and mark it `True`. Run the file again. Did the router send them to the strong model?
+4. Add the word `"faster"` to `HARD_WORDS`. Run the file again. The expected result: all 12 easy questions still go to the cheap model, the stealth question now goes to the strong model, quality returns to 100 percent, and cost rises by about 11 percent (from 0.2027 to 0.2259 dollars per 1,000 requests, at the example prices). Check this by running your copy, not the example file.
+5. Write your own before and after table with the same columns. In one sentence, say which change you would keep and why.
+
+## Check yourself
+
+<Quiz>
+
+<Question q="Why is the p95 a better number to report than the average for a slow-feeling feature?">
+
+The average can hide a slow tail. The p95 is the time that 95 out of 100 requests beat, so it shows what the slowest one in twenty users waits.
+
+</Question>
+
+<Question q="What must stay the same at the start of a prompt for prompt-prefix caching to help?">
+
+The text from the start up to the marked point must match exactly, token by token. Stable things such as instructions and tool definitions go first, and changing things such as the user's question go last.
+
+</Question>
+
+<Question q="Why can a semantic cache return a wrong answer?">
+
+Two questions can use similar words but mean different things. If the similarity threshold is too low, the cache treats them as the same question and returns the wrong saved answer.
+
+</Question>
+
+<Question q="In the router example, why did the p95 time stay the same after routing?">
+
+The slowest questions are the long, hard ones. Both plans send them to the strong model, so the slowest time is the same in both.
+
+</Question>
+
+<Question q="What should an honest before and after report include?">
+
+The same test set for both versions, the method used, the cost, the speed (average and p95), the quality score, and any loss in quality. A report that shows only the saving hides the trade-off.
+
+</Question>
+
+</Quiz>

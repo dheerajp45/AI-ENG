@@ -1,0 +1,76 @@
+{
+  "lead": "Turn real user behaviour into new eval cases, test changes safely with A/B tests and shadow runs, and roll out with automatic rollback.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Develop tests",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+      "usedFor": "The empirical evaluation loop and keeping held-out eval cases."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Current model name gpt-6-luna used in the shadow comparison example."
+    },
+    {
+      "title": "How Not to Run an A/B Test",
+      "by": "Evan Miller",
+      "year": "2010",
+      "url": "https://www.evanmiller.org/how-not-to-run-an-ab-test.html",
+      "usedFor": "Why peeking early inflates false positives and why sample size must be fixed before starting."
+    },
+    {
+      "title": "Sample Size Calculator",
+      "by": "Evan Miller",
+      "year": "2026",
+      "url": "https://www.evanmiller.org/ab-testing/sample-size.html",
+      "usedFor": "Estimating the required sample size per group before running an A/B test."
+    },
+    {
+      "title": "Comparison of two proportions",
+      "by": "NIST/SEMATECH e-Handbook of Statistical Methods",
+      "year": "2026",
+      "url": "https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm",
+      "usedFor": "The two-proportion z-test formula used in the A/B test example."
+    },
+    {
+      "title": "Canary Release",
+      "by": "Martin Fowler",
+      "year": "2014",
+      "url": "https://martinfowler.com/bliki/CanaryRelease.html",
+      "usedFor": "Gradual traffic ramp-up and fast rollback to limit blast radius."
+    },
+    {
+      "title": "Dark Launching",
+      "by": "Martin Fowler",
+      "year": "2013",
+      "url": "https://martinfowler.com/bliki/DarkLaunching.html",
+      "usedFor": "Running a new version silently on live requests before showing it to users."
+    },
+    {
+      "title": "Trustworthy Online Controlled Experiments",
+      "by": "Ron Kohavi, Diane Tang, and Ya Xu, Cambridge University Press",
+      "year": "2020",
+      "url": "https://www.cambridge.org/core/books/trustworthy-online-controlled-experiments/D97B26382EB0EB2DC2019A7A7B518F59",
+      "usedFor": "Why offline metrics often disagree with online user impact and why online experiments are the gold standard."
+    },
+    {
+      "title": "sqlite3 — DB-API 2.0 interface for SQLite databases",
+      "by": "Python Software Foundation",
+      "year": "2026",
+      "url": "https://docs.python.org/3/library/sqlite3.html",
+      "usedFor": "Storing and querying traces with feedback signals in the SQLite example."
+    },
+    {
+      "title": "math — Mathematical functions",
+      "by": "Python Software Foundation",
+      "year": "2026",
+      "url": "https://docs.python.org/3/library/math.html",
+      "usedFor": "math.erf and math.sqrt for the two-proportion z-test."
+    }
+  ]
+}

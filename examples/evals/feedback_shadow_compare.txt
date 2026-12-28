@@ -1,0 +1,5 @@
+req_1: live_ok=True, cand_ok=True
+req_2: live_ok=False, cand_ok=True
+req_3: live_ok=True, cand_ok=True
+Live pass rate:      0.667
+Candidate pass rate: 1.0

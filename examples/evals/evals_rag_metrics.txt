@@ -1,0 +1,10 @@
+question | recall@1 | recall@2 | precision@2 | faithful
+How long do refunds take? | 1.0 | 1.0 | 0.5 | 1.0
+  answer: Refunds go to the original card in 5 to 7 business days.
+Can I get my money back? | 0.0 | 1.0 | 0.5 | 0.0
+  answer: Yes, refunds are paid in gold coins within 2 days.
+When is the shop open? | 1.0 | 1.0 | 0.5 | 1.0
+  answer: Our shop is open 9am to 5pm, Monday to Friday.
+mean recall@2: 1.0
+mean precision@2: 0.5
+mean faithfulness: 0.667

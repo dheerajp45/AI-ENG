@@ -1,0 +1,4 @@
+candidate      | train | val   | test
+---------------+-------+-------+------
+overfit_rules  | 1.0   | 0.25  | 0.25 
+general_rules  | 1.0   | 1.0   | 1.0  

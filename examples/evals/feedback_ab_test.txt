@@ -1,0 +1,5 @@
+Tiny sample (20 per group):
+  A=0.5, B=0.65, z=0.96, p=0.3373, win=False
+Bigger sample (1000 per group):
+  A=0.5, B=0.56, z=2.688, p=0.0072, win=True
+Needed per group for +5% lift from 0.50: 1563

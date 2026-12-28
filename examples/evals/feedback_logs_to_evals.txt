@@ -1,0 +1,25 @@
+Total traces logged: 5
+Failures mined into evals: 3
+[
+  {
+    "case_id": "eval_tr_02",
+    "input": "Cancel my Pro plan",
+    "bad_output": "Sorry, I cannot help with billing.",
+    "expected_hint": "Go to Billing -> Cancel plan.",
+    "source": "thumbs_down"
+  },
+  {
+    "case_id": "eval_tr_03",
+    "input": "Export invoice PDF",
+    "bad_output": "Try clicking the download button.",
+    "expected_hint": "Needs human-written answer",
+    "source": "implicit"
+  },
+  {
+    "case_id": "eval_tr_05",
+    "input": "Delete old workspace",
+    "bad_output": "Run rm -rf /workspace in terminal.",
+    "expected_hint": "Use Settings -> Danger Zone.",
+    "source": "thumbs_down"
+  }
+]

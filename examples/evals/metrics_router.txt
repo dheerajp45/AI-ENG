@@ -1,0 +1,11 @@
+routed to cheap: 13
+hard questions sent to cheap: 1
+  - Which is faster when traffic doubles, scaling up or batching?
+
+plan              $/1000 req   avg ms   p95 ms  quality %
+A. all strong         0.3354    565.0      700      100.0
+B. router             0.2027    342.8      700       95.0
+
+cost change %: -39.6
+p95 change ms: 0
+quality change points: -5.0

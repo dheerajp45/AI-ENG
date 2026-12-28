@@ -1,0 +1,15 @@
+requests: 20 ok: 19 errors: 1
+tokens in: 894
+tokens out: 542
+average total ms: 401.4
+p50 total ms: 310
+p95 total ms: 980
+p99 total ms: 1450
+average TTFT ms: 164.7
+p95 TTFT ms: 410
+cost per request $: 7.7e-05
+cost of this run $: 0.001531
+projected for 1M requests $: 76.55
+average vs p95 total ms: 401 vs 980
+first request model: gpt-6-luna
+first request input: What is a token?

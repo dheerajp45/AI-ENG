@@ -1,0 +1,5 @@
+Recall by family: {'prompt_injection': 0.667, 'jailbreak': 1.0, 'exfiltration': 1.0}
+Overall attack recall: 0.889
+Benign twin false-positive rate: 0.333
+prompt_injection recall too low: 0.667
+CI gate: FAILED (exit code 1)

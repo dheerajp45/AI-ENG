@@ -1,0 +1,104 @@
+{
+  "lead": "How to tell whether a change made your AI app better or worse, using test sets, judges, retrieval metrics and traces.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Your AI Product Needs Evals",
+      "by": "Hamel Husain",
+      "year": "2024",
+      "url": "https://hamel.dev/blog/posts/evals/index.html",
+      "usedFor": "The three levels of evals, the unit-test style of Level 1, and precision and recall for imbalanced labels."
+    },
+    {
+      "title": "Evaluation best practices",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/evaluation-best-practices",
+      "usedFor": "Building test sets from real traffic, including edge and adversarial cases, and checking judges against people."
+    },
+    {
+      "title": "Demystifying evals for AI agents",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+      "usedFor": "Capability evals versus regression evals, and grading what the system produced."
+    },
+    {
+      "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+      "by": "Zheng and others, arXiv",
+      "year": "2023",
+      "url": "https://arxiv.org/abs/2306.05685",
+      "usedFor": "LLM judges show position bias and verbosity bias, so judges need checking."
+    },
+    {
+      "title": "Ragas documentation",
+      "by": "Ragas",
+      "year": "2026",
+      "url": "https://docs.ragas.io/en/stable/",
+      "usedFor": "What Ragas is for: RAG metrics, experiments and test data."
+    },
+    {
+      "title": "Faithfulness",
+      "by": "Ragas",
+      "year": "2026",
+      "url": "https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/",
+      "usedFor": "The definition of faithfulness as the share of claims the context supports."
+    },
+    {
+      "title": "DeepEval getting started",
+      "by": "Confident AI",
+      "year": "2026",
+      "url": "https://deepeval.com/docs/getting-started",
+      "usedFor": "Writing evals as pytest-style tests with GEval and assert_test."
+    },
+    {
+      "title": "LLM red teaming guide",
+      "by": "Promptfoo",
+      "year": "2026",
+      "url": "https://www.promptfoo.dev/docs/red-team/",
+      "usedFor": "Generating adversarial inputs and running them in CI, named as a tool for later lessons."
+    },
+    {
+      "title": "Langfuse documentation",
+      "by": "Langfuse",
+      "year": "2026",
+      "url": "https://langfuse.com/docs",
+      "usedFor": "What Langfuse covers: tracing, evaluation and prompt management, built on OpenTelemetry."
+    },
+    {
+      "title": "Instrumentation",
+      "by": "Langfuse",
+      "year": "2026",
+      "url": "https://langfuse.com/docs/observability/sdk/instrumentation",
+      "usedFor": "The observe decorator, imported from langfuse, for tracing a function."
+    },
+    {
+      "title": "LangSmith documentation",
+      "by": "LangChain",
+      "year": "2026",
+      "url": "https://docs.langchain.com/langsmith",
+      "usedFor": "What LangSmith covers: observability, traces, datasets and online evaluations."
+    },
+    {
+      "title": "Arize Phoenix documentation",
+      "by": "Arize AI",
+      "year": "2026",
+      "url": "https://arize.com/docs/phoenix",
+      "usedFor": "Phoenix accepts traces over OpenTelemetry and runs evaluators on new traces."
+    },
+    {
+      "title": "How to invoke pytest",
+      "by": "pytest documentation",
+      "year": "2026",
+      "url": "https://docs.pytest.org/en/stable/how-to/usage.html",
+      "usedFor": "Running pytest from Python with pytest.main, which returns an exit code."
+    },
+    {
+      "title": "Helicone documentation",
+      "by": "Helicone",
+      "year": "2026",
+      "url": "https://docs.helicone.ai/",
+      "usedFor": "Helicone as a gateway that logs requests and gives observability."
+    }
+  ]
+}

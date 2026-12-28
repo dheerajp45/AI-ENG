@@ -1,0 +1,2 @@
+good_with_recovery -> {'right_tool': True, 'valid_args': True, 'used_result': True, 'recovered': True, 'step_score': 1.0, 'end_to_end': True}
+wrong_amount_no_recovery -> {'right_tool': True, 'valid_args': True, 'used_result': False, 'recovered': False, 'step_score': 0.5, 'end_to_end': False}

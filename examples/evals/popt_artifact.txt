@@ -1,0 +1,26 @@
+Saved and validated JSON artifact:
+{
+  "name": "ticket_triage",
+  "version": "v1.2.0",
+  "model": "gpt-6-luna",
+  "metric_name": "exact_match",
+  "val_score": 1.0,
+  "test_score": 1.0,
+  "instruction": "Classify the ticket into billing, bug, feature. Reply with one word only.",
+  "demos": [
+    {
+      "ticket": "Charged twice on invoice",
+      "label": "billing"
+    },
+    {
+      "ticket": "App crashes on Export PDF",
+      "label": "bug"
+    },
+    {
+      "ticket": "Please add dark mode",
+      "label": "feature"
+    }
+  ]
+}
+
+Smoke test (v1.2.0): billing

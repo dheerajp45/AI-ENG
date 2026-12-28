@@ -1,0 +1,266 @@
+## Why it matters
+
+A small online shop builds a support bot. It answers questions about orders, refunds and passwords. One day, an engineer changes one line of the instructions to make the answers shorter. The team tries five questions by hand. All five answers look fine, so the change goes live.
+
+A week later, customers complain. The bot answers "How do I change my password?" with a short reply that leaves out the first step. Nobody saw it, because nobody checked the other questions.
+
+An AI engineer needs a way to know, after every change, whether the bot got better, worse or stayed the same. The method is called an <Term of="Eval">eval</Term>, short for evaluation. An eval has two parts: a list of test questions, and a way to score each answer. Run it after every change, and you see problems before customers do.
+
+By the end of this lesson you will be able to:
+
+- Build a small test set from real cases.
+- Write checks that run on every change.
+- Use an LLM to grade answers, and control its mistakes.
+- Measure a RAG app's search and its answers separately.
+- Record one request and debug a bad answer from its record.
+
+## Why vibe checks fail
+
+A "vibe check" means you ask a few questions and see if the answers feel right. It is a fine first step. It is a poor last step, for three reasons.
+
+First, the answers change. A model can give a different reply to the same question, depending on settings such as <Term of="Temperature">temperature</Term>. So a good answer today does not prove much.
+
+Second, people remember the good answers. A bad answer on the fifth try is easy to miss, and an answer that looked great last week is easy to forget.
+
+Third, a fix in one place can break another. You change the instructions to help refunds, and password answers get worse. If you only tried refund questions, you will never see it.
+
+The fix: write the cases down. Score every answer the same way, every time. Compare the scores before and after each change. That is an eval.
+
+## Build a test dataset
+
+A <Term of="Test dataset">test dataset</Term> is a list of cases. Each case has an input, such as a customer question, and a rule for what a good answer must do. The rule can be a simple check, or a longer note that a judge reads later.
+
+Where do the cases come from? Start with real questions from your logs or support tickets, and remove any personal details first. Add a few hand-written edge cases, such as a question with a typo, or two questions in one message. You can also ask a model to write extra cases, but a person should read them before you trust them.
+
+Try to cover three kinds of case: typical questions, unusual ones, and risky ones, such as an attempt to get the bot to reveal private data. OpenAI's evaluation guide says the same: build the set from real traffic.
+
+Save the dataset as JSON lines. That means one JSON object on each line, so a file can hold hundreds of cases and still be easy to read. Each case needs an id, so you can point to it later.
+
+Around 25 good cases beat 500 careless ones. Grow the set slowly, adding a case whenever a customer shows you a new kind of failure.
+
+## Level 1: checks you run on every change
+
+The essay "Your AI Product Needs Evals" by Hamel Husain describes three levels of eval. The first level is a set of plain checks, much like unit tests. Each check asks a simple question about the answer. Does it contain the step the customer needs? Does it avoid a wrong day, or a made-up price?
+
+Level 1 checks are cheap and fast. You do not need a model to grade them, so you can run them on every change.
+
+Not every check has to pass. Husain points out that a 100 percent pass rate is not always the goal. The team decides how many failures they can accept, and whether a failure blocks a release. That is a product decision, not a math rule.
+
+## Level 2: read the traces with people and models
+
+The second level looks at real requests. A <Term of="Tracing">trace</Term> is the full record of one request. At this level, you read a sample of traces, label each one good or bad, and check whether an automatic grader agrees with the labels.
+
+Use a simple sheet. One row per trace, with the question, the answer, and your label. Fifty rows is enough to start. Look for patterns: do most bad answers come from one kind of question? Those patterns tell you what to add to the Level 1 checks.
+
+Husain suggests a practical tip. Suppose most traces are good. A grader that calls everything good still agrees with you most of the time, so plain agreement looks high even when the grader is weak. Measure its "bad" label instead, with two numbers. Precision asks: of the answers the grader called bad, how many really were bad? Recall asks: of the answers that really were bad, how many did the grader catch? Example: the grader flags 10 answers and 8 are truly bad, so precision is 8 out of 10, or 0.8. There are 12 truly bad answers and it caught 8, so recall is 8 out of 12, about 0.667.
+
+## LLM-as-judge needs a rubric and controls
+
+Some answers are hard to check with a rule. Is this reply polite and complete? Does it explain the refund steps in the right order? For these, you can use an <Term of="LLM-as-judge">LLM-as-judge</Term>: a model that reads an answer and grades it.
+
+A judge needs a rubric. A rubric is a short, written list of what a good answer looks like. For example: "A better answer is correct, and says which policy it relies on. Reply with only A or B." Be specific. "Is this good?" gives a judge nothing to work with.
+
+Judges have known biases. The MT-Bench paper by Zheng and others found that judge models can prefer the answer shown first, which is called position bias. Some also prefer longer answers. Your judge may have its own habits, so test it before you trust it.
+
+Here is a simple way to control position bias. Show the two answers in one order, record the winner. Then swap them, and ask again. If the winner changes with the order, the judge is reacting to position, not quality. Count that pair as a tie. This costs two calls instead of one.
+
+Last, check the judge against people. Take a few pairs that a person has labelled, and see how often the judge agrees. The example below does this on six pairs. In that example the judge is scripted, so the numbers show the method, not how good a real model is. With a real judge, use more pairs, and record the agreement each time you change the rubric.
+
+## RAG: measure retrieval and faithfulness separately
+
+A RAG app works in two steps. First it searches for useful text. Then the model writes an answer from that text. If the answer is bad, you need to know which step failed, so measure each one.
+
+For the search step, use two numbers. <Term of="Recall@k">Recall@k</Term> asks: of the documents that really answer the question, how many appear in the top k results? <Term of="Precision@k">Precision@k</Term> asks: of the top k results, how many are the right documents? If recall is low, the model never saw the answer. Fix the search, the chunks, or the wording of the documents.
+
+For the answer step, check <Term of="Faithfulness">faithfulness</Term>. Is every claim in the answer backed by the retrieved text? An answer that adds a fact nobody wrote down is not faithful. That is a form of <Term of="Hallucination">hallucination</Term>, and the cure is to keep the answer <Term of="Grounding">grounded</Term> in the text you gave it.
+
+The two numbers help you decide what to fix. Low recall and low faithfulness usually means search is broken, and the model had nothing to use. High recall with low faithfulness means search did its job, but the model made things up. The fix then is in the prompt, or in a different model.
+
+Ragas is an open-source library with ready-made faithfulness metrics. The example below uses a simpler word-share check, which shows the idea but is less careful than real tools.
+
+## Regression tests in CI
+
+A regression is a change that breaks something that used to work. A new prompt makes refund answers better, but password answers worse. A model upgrade fixes one problem and creates another. Regression tests catch these changes before they reach customers.
+
+Run your eval on every change: a prompt edit, a new model, a new chunking rule. Put the run in CI, which stands for continuous integration. CI is a service that runs your checks automatically when someone changes the code. If the pass rate falls below a bar you chose, the change is blocked, and the team looks at the failures first.
+
+Anthropic's engineering article "Demystifying evals for AI agents" separates two kinds of eval. Capability evals ask what the system can do well, and they start with a low pass rate, so there is room to improve. Regression evals ask whether it still does what it did before, and they should sit near 100 percent. When a capability eval becomes reliable, move it into the regression set.
+
+Keep a record of the scores over time, not just the latest run. A slow drop over five releases is hard to see from one run, and easy to see on a chart.
+
+## Tracing one request
+
+A trace records what one request did, step by step. For a RAG app, a useful trace holds the input question, the text the search returned, any tool calls and their results, the final output, the number of <Term of="Token">tokens</Term> in and out, and the latency. Latency is the time from start to finish.
+
+Write one JSON line per request, appended to a file. You do not need a special database to begin with.
+
+Traces hold user text, so limit who can read them, and remove personal details before you share them.
+
+Without the retrieved text you cannot tell a search problem from a model problem.
+
+## Monitoring in production
+
+Evals on a test set tell you about the cases you wrote. Production tells you about the cases customers actually send. <Term of="Observability">Observability</Term> means you can see what your system is doing from the records it keeps.
+
+Watch a small set of numbers on a dashboard. Quality can be the share of sampled answers that a judge or a person marks bad. Cost is the average <Term of="Cost per request">cost per request</Term>. Latency shows how long customers wait. The <Term of="Error rate">error rate</Term> shows how often a request fails. Use percentiles for latency, not only the average. A percentile is a cut-off point. The p50, also called the median, is the time that half of the requests beat. The p95 is the time that 95 out of 100 requests beat, so the slowest 5 percent are above it. An average can hide a tail of very slow requests, and the p95 shows it. For more on latency, see /modules/metrics-eval/t-metrics-opt.
+
+Quality drift is the slow change in those numbers, such as bad answers growing from 3 to 9 percent over a month.
+
+Set alerts for big changes, such as a sudden rise in errors. Judge only a sample of traces, because grading every request costs time and money.
+
+<Flow
+  steps={[
+    { title: "Request", text: "A customer asks a question" },
+    { title: "Trace saved", text: "Input, search results, output and tokens are logged" },
+    { title: "Sample", text: "A small share of traces is picked" },
+    { title: "Grade", text: "A judge or a person marks each one good or bad" },
+  ]}
+  caption="The loop that keeps watch on real traffic. Each sampled grade feeds the dashboard."
+/>
+
+## Debugging a bad output from its trace
+
+When a customer reports a bad answer, do not guess. Open its trace, and go through it in order.
+
+First, read the input exactly as the app received it. Second, check the retrieved text. Was the right document there? If not, the problem is search, and no prompt change will fix it. Third, check the tool calls and their arguments. A wrong argument can send the search to the wrong place. Fourth, compare the output with the context. Does the answer follow from what was retrieved? Fifth, look at the numbers. A huge input token count can point to a chunk that is too long.
+
+Only after these steps should you decide the cause. Then change one thing, and re-run the eval, so you can see whether the change helped or hurt something else. Some tools can replay a saved trace with a new setting. That is called <Term of="Trace replay">trace replay</Term>, and it lets you test a fix on the exact request that failed.
+
+Write down what you found. A short note, such as "search missed the returns policy because the word returned did not match return," helps the next person, and it can become a new test case.
+
+## Tracing tools you will meet
+
+You can build your own trace file, as in this lesson. Many teams use a tool instead. Three popular ones are worth knowing.
+
+LangSmith is a platform from LangChain. Its documentation covers tracing, evaluation and datasets, and it has a setup guide for adding tracing with environment variables or the SDK.
+
+Langfuse is an open-source platform for tracing, evaluation and prompt management. It uses OpenTelemetry, which is a common standard for trace data. Its Python SDK has a decorator that records a function call as a trace. You can see a short sketch in the next part of this lesson.
+
+Arize Phoenix is an open-source tool for observing and scoring AI apps. It accepts traces over OpenTelemetry, and it can run evaluators on new traces as they arrive.
+
+## Named eval tools
+
+Some tools are built for evals. Three names come up often.
+
+Ragas is a library for RAG metrics, such as faithfulness, and it can help create test questions. DeepEval is a testing framework that lets you write evals as pytest-style tests. You build a test case, add a metric such as an LLM-judged rubric, and check the result with a function called assert_test. Helicone is a gateway between your app and the model provider that logs your requests.
+
+Promptfoo is another popular tool, with red-team features that generate attack inputs. The next lesson in this module covers red-teaming in depth. Read the official docs for each tool before you use it, because these projects change quickly.
+
+For cost and speed, see the metrics and optimisation lesson: /modules/metrics-eval/t-metrics-opt. For the RAG side of the story, see /modules/core-ai/t-rag, and for safety checks, see /modules/core-ai/t-guardrails.
+
+## See it in code
+
+The examples use a pretend provider. Its answers are written in advance, so the output is the same every time you run the file. No key is needed and no internet is used. Real code changes three things. Remove the `fake_llm` import, the scripted replies and the `FakeServer(...)` line, then change `client = openai_client(server)` to `client = OpenAI()`. Remove any `server.requests` line, because no fake server is recording anything. Set `OPENAI_API_KEY` in your environment, and the code itself never contains a key.
+
+<Note>
+
+The pretend provider does not think. Its answers come from rules that we wrote, so the scores show how the method works. They do not show how good a real model is.
+
+</Note>
+
+The first example runs a support bot on a small dataset, writes the answers to a JSON lines file, and checks them with pytest. It prints one line per case, and it reports the pass rate.
+
+<Code file="evals/evals_dataset" />
+
+Three of the four cases pass. The password answer leaves out the word Settings, so that check fails, and the script prints what the bot said. The file also shows the core idea of Level 1: the checks are plain assertions, and pytest runs them from a temporary folder.
+
+The second example is an LLM-as-judge. The judge is a scripted function with one fixed rule. It picks B only when B contains "source:" and A does not. In every other case, including when both answers or neither answer contain "source:", it picks A. That fixed preference for A is the position bias that the swap is meant to catch. The script compares a single pass with a swapped pass, and checks both against six human labels.
+
+<Code file="evals/evals_judge" />
+
+The single pass agrees with the humans on four of six pairs. The swapped version agrees on five of six. Swapping cost twelve judge calls for six pairs, which is the price of the control. The one miss is a pair where both answers cite a source. The rule counts it as a tie, while the human picked answer 2.
+
+The third example measures retrieval with recall@k and precision@k, and then checks faithfulness on the answers.
+
+<Code file="evals/evals_rag_metrics" />
+
+The second question shows the difference clearly. Recall at one is zero, so the search put the wrong document first. The answer then invents a fact about gold coins, and the faithfulness check scores it zero. Keep the two numbers apart, so you know which step to fix.
+
+The fourth example records one request as a trace, then finds the bad answer in the saved file and says which step failed.
+
+<Code file="evals/evals_trace" />
+
+The debugging shows a retrieval problem. The search returned only the shipping document, because the word returned did not match return. The model then answered from the text it had, and that text did not contain the policy.
+
+For a real tool, short sketches look like this. They are not run here. The Langfuse decorator is documented at langfuse.com, and the DeepEval example follows the quickstart at deepeval.com, checked on 28 December 2026.
+
+```python
+# (not run here) Langfuse: wrap a function to record a trace.
+from langfuse import observe
+
+@observe()
+def answer_question(question: str) -> str:
+    ...  # your RAG code goes here
+```
+
+```python
+# (not run here) DeepEval: one eval written like a pytest test.
+from deepeval import assert_test
+from deepeval.metrics import GEval
+from deepeval.test_case import LLMTestCase, SingleTurnParams
+
+def test_refund_answer():
+    metric = GEval(name="Correctness", criteria="Is the answer correct?",
+                   evaluation_params=[SingleTurnParams.ACTUAL_OUTPUT,
+                                      SingleTurnParams.EXPECTED_OUTPUT],
+                   threshold=0.5)
+    case = LLMTestCase(input="How long does a refund take?",
+                       actual_output="...",  # your app's reply
+                       expected_output="5 to 7 business days.")
+    assert_test(case, [metric])
+```
+
+Run it with `deepeval test run test_example.py`, the command in the quickstart.
+
+The Ragas faithfulness metric is imported like this, and it is also not run here: `from ragas.metrics.collections import Faithfulness`. Check the current version of each library before you copy any of these lines, because the APIs change.
+
+## Common mistakes
+
+- **"Five questions tried by hand are enough."** A small test set that you never write down cannot show a regression. Keep the cases in a file, and run them on every change.
+- **"A judge's score is the truth."** A judge has biases, such as position and length. Swap the order of answers, and check the judge against human labels before you trust it.
+- **"If the answer is wrong, the prompt is wrong."** A bad answer can come from search, which never found the right text. Check recall first, then faithfulness.
+- **"Average latency tells us how customers feel."** An average hides the slow requests. Look at p95 and p99, because those are the waits that make customers leave.
+- **"Logging the answer is enough."** Without the retrieved text, tool calls and token counts, you cannot tell why a bad answer happened. Record the full trace.
+- **"One good run means the change is safe."** A single run is one sample. Keep the history of scores, and watch for slow drops over several releases.
+
+## Try it yourself
+
+This takes about 15 minutes.
+
+1. Create a folder called `my_evals`. Inside it, make two subfolders: `coreai` and `evals`. Copy `fake_llm.py` into `coreai`, and copy `evals_dataset.py` into `evals`. Then run `python -m pip install openai pytest`.
+2. Open a terminal in the `evals` folder and run `python evals_dataset.py`. Confirm that three cases pass and the password case fails.
+3. In `evals_dataset.py`, add a fifth case to `CASES`. Use the id `receipt`, the question "How do I get a receipt?", and `"must_include": ["email"], "must_not_include": []`. Add `"receipt": "Receipts are sent by email."` to `SCRIPT`. Run the file again and check that the pass rate is now 0.8.
+4. Change the `hours` reply in `SCRIPT` so it no longer contains "Monday". Run the file and check that the hours case fails and the bot's answer is printed. Then restore the reply.
+5. Write down the pass rate before and after each change, in a small table. This is the habit you will use with real projects.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Why do we keep the Level 1 checks as plain code, rather than asking a model to grade every answer?">
+
+Plain checks are cheap and fast, so they can run on every change, and they give the same result each time. A check like "must include 5 to 7" needs no judge at all. Judges are useful for the harder questions, but they cost more and can make mistakes.
+
+</Question>
+<Question q="A judge picks answer A in both passes when you show the answers in one order and then swap them. What does that tell you?">
+
+The judge is reacting to position, not to quality. You should count that pair as a tie, and not as a win for either answer. Repeat the check on more pairs before you trust the judge.
+
+</Question>
+<Question q="In a RAG app, recall@3 is 0.2, but the answer is faithful to the text it was given. What is the most likely problem?">
+
+Search is the weak step. The right documents are rarely in the top three results, so the model never sees the facts it needs. The answer can still be faithful, because it follows the wrong text correctly. Fix chunking, the search method, or the document wording first.
+
+</Question>
+<Question q="What must a trace record so you can tell a search problem from a model problem?">
+
+It must record the input, the retrieved text with its document ids, any tool calls and their arguments, the output, the token counts and the latency. Without the retrieved text, you cannot check whether the right document was sent to the model.
+
+</Question>
+<Question q="Why is a pass rate of 100 percent not always the goal for a Level 1 eval?">
+
+Some failures are acceptable, and the team decides how many. A product decision sets the bar, such as "no more than 5 percent of cases fail, and no safety case fails." Forcing 100 percent can hide the cases that really matter, or push the team to write checks that are too easy.
+
+</Question>
+</Quiz>
