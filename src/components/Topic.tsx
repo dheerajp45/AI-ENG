@@ -8,7 +8,7 @@ import type { Lesson, Module, Read, Video } from "@/lib/content";
 
 const LEVEL: Record<string, string> = { beginner: "Best for beginners", deep: "Goes deeper" };
 
-function Videos({ videos }: { videos: Video[] }) {
+export function Videos({ videos }: { videos: Video[] }) {
   return (
     <ul className="resources">
       {videos.map((v) => (
@@ -33,7 +33,7 @@ function Videos({ videos }: { videos: Video[] }) {
   );
 }
 
-function Reads({ reads }: { reads: Read[] }) {
+export function Reads({ reads }: { reads: Read[] }) {
   return (
     <ul className="resources">
       {reads.map((r) => (

@@ -1,0 +1,328 @@
+{
+  "lead": "What really happens when you type a question into ChatGPT or Claude. Explained from zero, with no maths.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "What are tokens and how to count them?",
+      "by": "OpenAI Help Center",
+      "year": "2026",
+      "url": "https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them",
+      "usedFor": "The rules of thumb for English, input and output tokens, and hidden reasoning tokens."
+    },
+    {
+      "title": "Byte-Pair Encoding tokenization",
+      "by": "Hugging Face LLM Course",
+      "year": "2026",
+      "url": "https://huggingface.co/learn/llm-course/chapter6/5",
+      "usedFor": "How a tokenizer learns its pieces."
+    },
+    {
+      "title": "tiktoken: which model uses which tokenizer",
+      "by": "OpenAI, GitHub",
+      "year": "2026",
+      "url": "https://github.com/openai/tiktoken/blob/main/tiktoken/model.py",
+      "usedFor": "Different models can use different tokenizers. Our token counts were made with this tool."
+    },
+    {
+      "title": "Why Do Large Language Models Struggle to Count Letters?",
+      "by": "Fu and others, arXiv",
+      "year": "2024",
+      "url": "https://arxiv.org/abs/2412.18626",
+      "usedFor": "The “strawberry” problem."
+    },
+    {
+      "title": "API pricing",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/pricing",
+      "usedFor": "Token prices for GPT-6 Luna and GPT-6.3 Astra."
+    },
+    {
+      "title": "Pricing",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "usedFor": "Token prices for the Claude models."
+    },
+    {
+      "title": "Gemini API pricing",
+      "by": "Google",
+      "year": "2026",
+      "url": "https://ai.google.dev/gemini-api/docs/pricing",
+      "usedFor": "Checking the price difference between input and output."
+    },
+    {
+      "title": "Mastering LLM Techniques: Inference Optimization",
+      "by": "NVIDIA",
+      "year": "2023",
+      "url": "https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/",
+      "usedFor": "Why input is read together but output is written one token at a time."
+    },
+    {
+      "title": "Conversation state",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/conversation-state",
+      "usedFor": "Why a model does not remember earlier requests."
+    },
+    {
+      "title": "Memory in ChatGPT",
+      "by": "OpenAI Help Center",
+      "year": "2026",
+      "url": "https://help.openai.com/en/articles/8590148-memory-in-chatgpt",
+      "usedFor": "What the memory feature in a chat app does."
+    },
+    {
+      "title": "Context windows",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/context-windows",
+      "usedFor": "What counts towards the window, and what happens when it is full."
+    },
+    {
+      "title": "Create a model response",
+      "by": "OpenAI API reference",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/reference/resources/responses/methods/create",
+      "usedFor": "A request that is too long fails unless you turn on truncation."
+    },
+    {
+      "title": "Models overview",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/models/overview",
+      "usedFor": "The size of the context window in current Claude models."
+    },
+    {
+      "title": "Web search",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/tools-web-search",
+      "usedFor": "How a search tool brings in new web pages."
+    },
+    {
+      "title": "Retrieval",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/retrieval",
+      "usedFor": "How an app finds the right parts of your own documents."
+    },
+    {
+      "title": "Long context",
+      "by": "Google Gemini API",
+      "year": "2026",
+      "url": "https://ai.google.dev/gemini-api/docs/long-context",
+      "usedFor": "The size of the window, and putting the question at the end."
+    },
+    {
+      "title": "Long context prompting tips",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/long-context-tips",
+      "usedFor": "Putting long documents above the question."
+    },
+    {
+      "title": "Lost in the Middle: How Language Models Use Long Contexts",
+      "by": "Liu and others, arXiv",
+      "year": "2023",
+      "url": "https://arxiv.org/abs/2307.03172",
+      "usedFor": "The test with 20 documents."
+    },
+    {
+      "title": "Context Rot",
+      "by": "Hong, Troynikov and Huber, Chroma",
+      "year": "2025",
+      "url": "https://www.trychroma.com/research/context-rot",
+      "usedFor": "18 models became less reliable with longer text."
+    },
+    {
+      "title": "Transformers, the tech behind LLMs",
+      "by": "Grant Sanderson, 3Blue1Brown",
+      "year": "2024",
+      "url": "https://www.3blue1brown.com/lessons/gpt",
+      "usedFor": "The loop from text to the next token, and embeddings."
+    },
+    {
+      "title": "Attention in transformers, step-by-step",
+      "by": "Grant Sanderson, 3Blue1Brown",
+      "year": "2024",
+      "url": "https://www.3blue1brown.com/lessons/attention",
+      "usedFor": "How attention mixes information between words."
+    },
+    {
+      "title": "Attention Is All You Need",
+      "by": "Vaswani and others, arXiv",
+      "year": "2017",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "usedFor": "The original transformer paper."
+    },
+    {
+      "title": "Vector embeddings",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/embeddings",
+      "usedFor": "What embeddings measure, and that close means related."
+    },
+    {
+      "title": "all-MiniLM-L6-v2 model card",
+      "by": "Sentence Transformers, Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+      "usedFor": "The small model behind the map and the meaning example."
+    },
+    {
+      "title": "all-MiniLM-L6-v2 for JavaScript",
+      "by": "Xenova, Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/Xenova/all-MiniLM-L6-v2",
+      "usedFor": "The same model for the JavaScript example."
+    },
+    {
+      "title": "The Llama 3 Herd of Models",
+      "by": "Grattafiori and others, Meta, arXiv",
+      "year": "2024",
+      "url": "https://arxiv.org/abs/2407.21783",
+      "usedFor": "Pre-training, and the size of the training text."
+    },
+    {
+      "title": "How many words do we read per minute?",
+      "by": "Marc Brysbaert, PsyArXiv",
+      "year": "2019",
+      "url": "https://doi.org/10.31234/osf.io/xynwg",
+      "usedFor": "A normal reading speed, for the 89,000 years."
+    },
+    {
+      "title": "Training language models to follow instructions with human feedback",
+      "by": "Ouyang and others, OpenAI, arXiv",
+      "year": "2022",
+      "url": "https://arxiv.org/abs/2203.02155",
+      "usedFor": "Base models, the recipe example, and why post-training matters."
+    },
+    {
+      "title": "Constitutional AI: Harmlessness from AI Feedback",
+      "by": "Bai and others, Anthropic, arXiv",
+      "year": "2022",
+      "url": "https://arxiv.org/abs/2212.08073",
+      "usedFor": "Another model can compare the answers during training."
+    },
+    {
+      "title": "DeepSeek-R1",
+      "by": "DeepSeek-AI, arXiv",
+      "year": "2025",
+      "url": "https://arxiv.org/abs/2501.12948",
+      "usedFor": "Training reasoning models on problems with checkable answers."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "The knowledge cut-off date for GPT-6 Luna."
+    },
+    {
+      "title": "Glossary",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/about-claude/glossary",
+      "usedFor": "Temperature, and why answers can differ even at 0."
+    },
+    {
+      "title": "The Curious Case of Neural Text Degeneration",
+      "by": "Holtzman and others, arXiv",
+      "year": "2019",
+      "url": "https://arxiv.org/abs/1904.09751",
+      "usedFor": "Why always picking the likeliest token makes dull text, and top-p."
+    },
+    {
+      "title": "Migrating to API version 2026-10-21",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/api/migration-2026-10-21",
+      "usedFor": "Claude's newest API refuses temperature."
+    },
+    {
+      "title": "Create a Message",
+      "by": "Anthropic API reference",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/api/messages/create",
+      "usedFor": "Stop sequences and the output limit."
+    },
+    {
+      "title": "Using GPT-6",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra",
+      "usedFor": "OpenAI models refuse temperature while they are reasoning."
+    },
+    {
+      "title": "Text generation",
+      "by": "Google Gemini API",
+      "year": "2026",
+      "url": "https://ai.google.dev/gemini-api/docs/text-generation",
+      "usedFor": "New Gemini models ignore temperature."
+    },
+    {
+      "title": "Defeating Nondeterminism in LLM Inference",
+      "by": "Horace He, Thinking Machines Lab",
+      "year": "2025",
+      "url": "https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/",
+      "usedFor": "The test with 1,000 identical requests, and the reason for the differences."
+    },
+    {
+      "title": "Why Language Models Hallucinate",
+      "by": "Kalai and others, OpenAI and Georgia Tech",
+      "year": "2025",
+      "url": "https://openai.com/index/why-language-models-hallucinate/",
+      "usedFor": "The causes of hallucination, and the comparison of two models."
+    },
+    {
+      "title": "RAGTruth: A Hallucination Corpus",
+      "by": "Niu and others, ACL",
+      "year": "2024",
+      "url": "https://aclanthology.org/2024.acl-long.585/",
+      "usedFor": "Models can still make mistakes with the right document in front of them."
+    },
+    {
+      "title": "Mata v. Avianca, Inc., opinion and order",
+      "by": "US District Court, Southern District of New York",
+      "year": "2023",
+      "url": "https://www.law.berkeley.edu/wp-content/uploads/archive/2025/12/Mata-v-Avianca-Inc.pdf",
+      "usedFor": "The court case, the fine, and what the lawyers did."
+    },
+    {
+      "title": "New York lawyers sanctioned for using fake ChatGPT cases in legal brief",
+      "by": "Sara Merken, Reuters",
+      "year": "2023",
+      "url": "https://finance.yahoo.com/news/york-lawyers-sanctioned-using-fake-220310305.html",
+      "usedFor": "The number of invented decisions."
+    },
+    {
+      "title": "Text generation guide",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/text",
+      "usedFor": "Message roles, and that instructions come before user messages."
+    },
+    {
+      "title": "Mid-conversation system messages",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages",
+      "usedFor": "The system prompt wins when it disagrees with the user."
+    },
+    {
+      "title": "LLM01:2025 Prompt Injection",
+      "by": "OWASP",
+      "year": "2025",
+      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "usedFor": "Why a system message is not a lock."
+    },
+    {
+      "title": "Developer quickstart",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/quickstart",
+      "usedFor": "The shape of the first API request."
+    }
+  ]
+}

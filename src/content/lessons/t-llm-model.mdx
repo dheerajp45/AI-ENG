@@ -1,0 +1,468 @@
+import { Chances, ContextWindow, Highlighter, MeaningMap, Messages, Tokens } from "@/components/lesson/diagrams";
+
+## Why it matters
+
+You type a question into ChatGPT, Claude or Gemini, and a clear answer appears. The part that writes the answer is a <Term of="LLM">large language model</Term>, or **LLM** for short. OpenAI makes ChatGPT, Anthropic makes Claude, and Google makes Gemini.
+
+As an AI engineer, you will not build an LLM yourself. You will take one that already exists and build a useful product around it. To do that well, you need a simple and correct picture of what happens inside.
+
+<Example>
+
+In 2023, a lawyer in New York used ChatGPT to look for earlier court decisions that could help a client. It gave six decisions that did not exist. They looked real, with names, dates and quotes, so they were put into a document for the court. The judge ordered two lawyers and their firm to pay $5,000.
+
+ChatGPT was not broken. It works by guessing likely words, so it can invent things that sound real. The lawyers did not check the decisions, and they kept using them even after others asked whether they existed.
+
+</Example>
+
+By the end of this lesson you will be able to answer questions that confuse most beginners:
+
+- Why did it make that up?
+- Why did it forget what I said earlier?
+- Why did the same question give two different answers?
+- Why was this month's bill so high?
+
+You need no maths and no coding for this lesson. There is a little code near the end, and you can read it like a recipe. If one part is not clear the first time, keep going. The parts explain each other.
+
+## What an LLM does
+
+An LLM does one small job. It looks at some text and guesses what comes next.
+
+You can do this too. Finish this sentence: *"Please close the …"*
+
+You probably thought of *door*, or maybe *window*. You did not think of *banana*. You have heard thousands of sentences, so you know what usually comes next.
+
+An LLM has had far more practice than you. For every piece of text that could come next, it works out how likely it is, as a percentage. One piece is picked and added to the end. Then the model looks at the new, longer text and guesses again. A long answer is this one small step, repeated hundreds of times.
+
+<Flow
+  steps={[
+    { title: "Text so far", text: "Please close the" },
+    { title: "The model", text: "Works out how likely each possible next piece is" },
+    { title: "Pick one", text: "door 71%, window 18%, book 4%" },
+    { title: "Add it", text: "Please close the door" },
+  ]}
+  loop="Go back to the start with the longer text. Stop when the answer is finished."
+  caption="How an LLM writes: one piece at a time. The percentages here are made up to show the idea."
+/>
+
+This picture already explains a lot:
+
+- **On its own, it does not look anything up.** It writes a new answer, piece by piece. Some apps add a search tool next to the model. Then the tool finds web pages, and the model reads them before it answers.
+- **A likely answer can still be wrong.** The model is good at text that *sounds* right. Often it is right, but not always.
+- **Small changes matter.** Different words in your question lead to different guesses, and so to a different answer.
+
+Next, let us look at those "pieces". They have a name: tokens.
+
+## Tokens: the pieces it reads
+
+A computer works with numbers, not with words. So before the model sees your text, a tool called a <Term>tokenizer</Term> cuts the text into small pieces and gives each piece a number. These pieces are <Term of="token">tokens</Term>.
+
+A token can be a whole word, a part of a word, or a full stop. The space before a word usually belongs to the word, so " sun" with its space is one token.
+
+<Figure
+  alt="Three texts cut into tokens. “The sun rises in the east.” becomes 7 tokens: six words and the full stop. “Unbelievable!” becomes 4 tokens: Un, bel, ievable and the exclamation mark. “strawberry” becomes 3 tokens: st, raw and berry."
+  caption="Real cuts made by a tokenizer that several OpenAI models use. A dot shows a space."
+>
+  <Tokens
+    rows={[
+      { label: "Common words are often one token each: 7 tokens", tokens: ["The", " sun", " rises", " in", " the", " east", "."] },
+      { label: "Longer or rarer words are cut into parts: 4 tokens", tokens: ["Un", "bel", "ievable", "!"] },
+      { label: "The cuts do not follow meaning: 3 tokens", tokens: ["st", "raw", "berry"] },
+    ]}
+  />
+</Figure>
+
+### Why not use whole words?
+
+New words appear all the time: names, spelling mistakes, slang. A list of whole words would never be complete. Single letters would work for any word, but then every text would be very long and slow to process. Tokens are the middle way. Common words stay whole, and rare words are built from parts, like using both big and small toy bricks.
+
+### How many tokens is my text?
+
+For normal English, a useful rule is:
+
+- 1 token is about 4 characters (letters, spaces and signs)
+- 100 tokens are about 75 words
+
+This rule is only for English. Other languages and code often need more tokens for the same meaning. "The sun rises in the east." takes 7 tokens. The same sentence translated into Hindi takes 10, and in Telugu it takes 13. Different models can also use different tokenizers, so the same text can have a different count on another model.
+
+### Tokens are what you pay for
+
+When you use the ChatGPT app, you pay nothing or a fixed price each month. As a developer you pay in a different way. Your app sends text to the model, and the company charges you for every token. There are two prices:
+
+- **Input tokens**: everything you send. Your question, your instructions, the earlier chat, any documents.
+- **Output tokens**: everything the model writes back.
+
+Output costs more. When we checked on 28 December 2026, all the models in this table cost **five times more** for output than for input. One reason is that a model can read many input tokens at the same time, but it has to write output tokens one after another.
+
+Each company sells several models. Small ones are cheap and fast. Large ones are better at hard tasks. The names change all the time, so do not try to learn them.
+
+| Example model | 1 million input tokens | 1 million output tokens |
+| --- | --- | --- |
+| Claude Haiku 5.5 (small) | $0.10 | $0.50 |
+| GPT-6 Luna (small) | $0.10 | $0.50 |
+| Claude Opus 5.6 (large) | $4 | $20 |
+| Gemini 4 Carbon (large) | $4 | $20 |
+| GPT-6.3 Astra (large) | $8 | $40 |
+
+<Example>
+
+You send 1,000 input tokens to GPT-6.3 Astra and get 200 tokens back. The input costs $0.008. The output is five times shorter but costs five times more per token, so it also costs $0.008. The total is $0.016, which is less than 2 US cents. That sounds like nothing. But if your app does this 100,000 times a day, you pay $1,600 a day.
+
+</Example>
+
+These are the normal prices for short requests. Very long requests can cost more. Prices change often, so always check the company's own price page. Some models also write hidden notes for themselves before they answer. This is called *thinking*. You may not see those tokens, but you pay for them as output.
+
+<More title="Why can a model get the letters in “strawberry” wrong?">
+
+People laughed when chatbots miscounted the letter *r* in *strawberry*. It is easy to blame tokens. The model does not see ten letters. It sees three numbers, one each for `st`, `raw` and `berry`.
+
+But that is not the full story. In one study, models could often find the right letters and still got the number wrong. The counting itself was the hard part. If you need an exact count, use normal code.
+
+</More>
+
+## The context window: what it can see
+
+A model can only use the text you give it right now. Each time your app sends text to a model, we call that one **request**. The most tokens that fit into one request is the <Term>context window</Term>.
+
+Think of a desk. Everything the model should use must lie on the desk: your instructions, the chat so far, any documents, and the new question. If something is not on the desk, the model cannot see it. The answer is written on the same desk too, so there must be some free space left.
+
+<Figure
+  alt="A box that stands for the context window. From top to bottom it holds the system message, documents and search results, the earlier chat, the new question, and free space for thinking and the answer."
+  caption="Everything shares one window, and the answer needs space too."
+>
+  <ContextWindow
+    parts={[
+      { name: "Your instructions", text: "how the model should behave", share: 2.5 },
+      { name: "Documents", text: "files, search results", share: 4 },
+      { name: "Earlier chat", text: "sent again with each question", share: 5 },
+      { name: "New question", text: "what the person just asked", share: 2.5 },
+      { name: "Free space", text: "for thinking and the answer", share: 4, free: true },
+    ]}
+  />
+</Figure>
+
+At the end of 2026, the newest models from OpenAI, Anthropic and Google all have a window of about 1 million tokens. That is as much text as several thick books.
+
+### The model has no memory
+
+This surprises most people. After each answer, the model forgets everything. A chat only *feels* like a memory. The app keeps the conversation, and sends the earlier messages again with each new question.
+
+Imagine calling a helpful person who forgets you as soon as the call ends. Every time you call, you first read them your notes from all the earlier calls.
+
+This has a price. In a long chat, each new question brings many old messages with it, and they count as input tokens.
+
+Some chat apps have a "memory" feature. The model itself still learns nothing. The app keeps details about you and uses the ones that matter in your next chats.
+
+### What happens when the window is full?
+
+Many tutorials say that old text is quietly forgotten. That is only half true:
+
+- **In a chat app**, the app often shortens or leaves out the oldest messages, so that you can keep talking. You may not notice.
+- **In your own code**, a request that is too long normally fails with an error. You have to decide what to leave out or shorten. OpenAI has a setting that drops the oldest messages for you, but it is off until you turn it on.
+
+### More text is not always better
+
+A big window does not mean the model uses every part of it equally well. In 2023, researchers gave a model 20 documents and hid the answer in just one of them. Then they moved that document around:
+
+| Where the answer was | Questions answered correctly |
+| --- | --- |
+| In the first document | 76% |
+| In the middle (10th) | 54% |
+| In the last document | 63% |
+| No documents, only what the model already knew | 56% |
+
+With the answer in the middle, the model did *worse* than with no documents. The researchers called this "lost in the middle".
+
+That was an old model, and today's models are much better at this. But in 2025 another team tested 18 models, and all of them became less reliable as the text grew longer. So give the model what it needs for this question and leave out the rest. With long documents, Anthropic and Google both advise you to put the documents first and your question at the end.
+
+## Embeddings: meaning as numbers
+
+A token's number is only a label, like a number on a door. It does not tell the model what the word means. So the model has a second thing for each token: a long list of numbers that *does* stand for its meaning. This list is called an <Term>embedding</Term>.
+
+Think of a map. Every city has two numbers that say where it is. Cities that are near each other have similar numbers. An embedding does the same for words, but with hundreds or thousands of numbers instead of two. Words with related meanings end up near each other.
+
+<Figure
+  alt="A map of nine words. Mango, apple and rice are close together. Joy, anger and fear are close together. Train, boat and bicycle are close together. The three groups are far apart."
+  caption="Nine words placed by a real embedding model, squeezed from 384 numbers each down to 2, so that we can draw them. Nobody told the model what food or a feeling is."
+>
+  <MeaningMap
+    groups={[
+      { label: "feelings", x: 113, y: 80, rx: 72, ry: 40 },
+      { label: "food", x: 292, y: 172, rx: 74, ry: 48 },
+      { label: "ways to travel", x: 92, y: 248, rx: 86, ry: 36 },
+    ]}
+    points={[
+      { word: "joy", x: 91, y: 75, side: "left" },
+      { word: "anger", x: 120, y: 64 },
+      { word: "fear", x: 100, y: 101 },
+      { word: "mango", x: 310, y: 167 },
+      { word: "apple", x: 250, y: 148 },
+      { word: "rice", x: 279, y: 201 },
+      { word: "train", x: 102, y: 269 },
+      { word: "boat", x: 83, y: 235 },
+      { word: "bicycle", x: 70, y: 230, side: "left" },
+    ]}
+  />
+</Figure>
+
+How does a model learn this? By practice. The model behind this map practised on many pairs of sentences that belong together. Step by step, texts with related meanings got similar numbers.
+
+You will use embeddings directly later in this course. You can turn a whole sentence into one list of numbers and find other sentences with a similar meaning, even when they use different words. "I lost my bike" and "My bicycle is missing" come out very close. Smart search works like this.
+
+<Mistake>
+
+Close does not mean the same, and it does not mean true. We tested "The shop is open." and "The shop is closed." with a real model. On a scale where 1 is the closest and 0 means not related, they scored 0.83. Both are about the same thing, a shop and its opening hours. Close only means *about the same topic*.
+
+</Mistake>
+
+## Attention: using the words around
+
+Read these two sentences:
+
+- "We took the boat to the other **bank**."
+- "She needed cash, so she went to the **bank**."
+
+The first bank is the side of a river. The second is a place for money. You knew that, because you looked at the other words: *boat* in the first, *cash* in the second. An LLM does this too. The step is called <Term>attention</Term>. When the model writes, each token can look back at all the tokens before it and take in what helps.
+
+<Figure
+  alt="The sentence: We took the boat to the other bank. The word bank is outlined. The word boat is highlighted strongly, other and took a little, and the rest hardly at all."
+  caption="Think of attention as a highlighter pen. When the model works on “bank”, it marks the words that help most. This is a drawing of the idea, not a measurement."
+>
+  <Highlighter
+    focus={7}
+    words={[["We", 0.1], ["took", 0.3], ["the", 0.05], ["boat", 1], ["to", 0.15], ["the", 0.05], ["other", 0.4], ["bank", 0]]}
+  />
+</Figure>
+
+The model does this in many rounds, called **layers**. Early layers may notice simple things, like which words belong together. Later layers build on that. After the last layer, the model turns everything it has collected into a chance for every possible next token.
+
+This design is called a <Term>transformer</Term>. A team at Google described it in 2017, in a paper with a famous title: *Attention Is All You Need*. Many older models had to read a text one word after another. A transformer can read all the words of a text at the same time, so it could learn from far more text. Only writing is still one token at a time. Most LLMs today use this design. The name GPT even says so: it is short for *Generative Pre-trained Transformer*.
+
+## Training: where its skill comes from
+
+Inside, a model is a huge collection of numbers, called <Term of="Parameter (weight)">parameters</Term> or *weights*. At the start they are random, so the model's guesses are nonsense. **Training** means adjusting these numbers, again and again, until the guesses are good. It happens in two stages.
+
+<Flow
+  steps={[
+    { title: "Pre-training", text: "Guess the next token in a huge amount of text" },
+    { title: "Base model", text: "Can continue any text" },
+    { title: "Post-training", text: "Learn from good answers and feedback" },
+    { title: "Chat model", text: "Can answer you" },
+  ]}
+/>
+
+### Stage 1: pre-training
+
+The model gets many pieces of text with the next token hidden. It guesses them all. Then the guesses are compared with the right tokens, and its numbers are adjusted a tiny bit. This goes on until it has made trillions of guesses. One trillion is a million millions.
+
+The amount of text is hard to imagine. Meta described this openly for its largest Llama 3 model: about 15.6 trillion tokens. If all of it were English, a person who reads 250 words a minute, day and night without a break, would need about 89,000 years.
+
+After this stage we have a <Term>base model</Term>. It can continue any text, but it does not know that you want *help*. In 2022, OpenAI researchers gave a base model a recipe and asked it for a shopping list. They did not get a list. The model wrote the next step of the recipe instead, because that is what usually comes next in a recipe.
+
+### Stage 2: post-training
+
+Now the model learns to be useful:
+
+1. **Good examples.** It studies many questions together with good answers.
+2. **Comparing answers.** People, or another trained model, compare two answers and choose the better one. The model learns to write more like that.
+3. **Practice with a score.** Some models, called <Term of="Reasoning model">reasoning models</Term>, also practise on maths and code problems where a program can check the answer. They learn to work through the steps before they answer.
+
+This stage matters more than you might think. In the same 2022 research, people preferred the answers of a small model *with* this training to the answers of a model more than 100 times bigger *without* it.
+
+### What "pre-trained" means for you
+
+A <Term>pre-trained model</Term> has already done this learning before you use it, and someone else has paid for it. You can use it over the internet and pay for each token, or download a free one and run it yourself. That is what makes your job possible. But it comes with four limits:
+
+- **Its knowledge stops at a date.** This is the <Term>knowledge cut-off</Term>. For example, OpenAI lists 18 May 2026 for GPT-6 Luna. Do not trust the model on anything after that date. It can also be out of date on some things before it.
+- **It does not know your data.** Do not expect it to know your company's private files, your customers or your current prices.
+- **It can be unfair.** People wrote its training text, and some of that text is unfair, for example about women or about other cultures. The model learns some of that too.
+- **It does not learn from your chat.** Its numbers are fixed. If you correct a mistake today, the model can make the same mistake tomorrow in a new chat.
+
+Real products get around the first two limits in a simple way. They put the missing facts into the context window, next to the question. A web search tool can bring in new web pages. <Term of="RAG">Retrieval</Term> does it with your own documents, and you will build that in Module 4.
+
+## Sampling: how it picks the next token
+
+The model has now worked out how likely each possible next token is. Something still has to pick one. This step is called <Term>sampling</Term>. It works like drawing a ticket from a bag, where likely tokens have more tickets.
+
+Picking the likeliest token every time sounds safest, but the text can become boring and repeat itself. A little luck makes the writing more natural. It is also why the same question can give you different answers.
+
+### The settings
+
+These settings change how the pick is made:
+
+| Setting | What it does | Think of it as |
+| --- | --- | --- |
+| **Temperature** | A number, often from 0 to 2. Low: keep to the likeliest tokens. High: give unusual ones a better chance. | Your usual dish, or something new from the menu |
+| **Top-p** | Choose only from the top tokens whose chances add up to, for example, 90%. | A short list of the strongest candidates |
+| **Maximum output tokens** | Stop after this many tokens, even in the middle of a sentence. | A page that has run out of lines |
+| **Stop sequence** | Stop when the model writes a piece of text you chose. Not every API has this. | Telling a friend: stop reading when you reach this word |
+
+<Figure
+  alt="Bar charts of the next word after The sky is. At temperature 0.2, blue has 99 percent and clear 1 percent. At temperature 1, blue 68, clear 25, falling 6, green 1. At temperature 2, blue 49, clear 30, falling 14, green 7."
+  caption="The same four scores after “The sky is”, at three temperatures. These numbers come from the code example further down."
+>
+  <Chances
+    sets={[
+      { title: "Temperature 0.2", note: "Almost always the favourite", chances: [["blue", 0.99], ["clear", 0.01], ["falling", 0.0005], ["green", 0]] },
+      { title: "Temperature 1", note: "The model's own chances", chances: [["blue", 0.68], ["clear", 0.25], ["falling", 0.06], ["green", 0.01]] },
+      { title: "Temperature 2", note: "More surprises", chances: [["blue", 0.49], ["clear", 0.3], ["falling", 0.14], ["green", 0.07]] },
+    ]}
+  />
+</Figure>
+
+<Mistake>
+
+Many courses tell you to set the temperature every time. In December 2026 that advice is out of date. An <Term>API</Term> is how your app talks to a model, and Claude's newest API answers with an error if you send a temperature. OpenAI says to leave it out for several GPT-6 models when they think first. Google's newest Gemini models accept it, but do nothing with it. Many of these models have a different setting, called **effort** or **thinking level**. It guides how much work the model puts into an answer. It does not control the luck. Always check the page of the model you use.
+
+</Mistake>
+
+### Can I get the same answer every time?
+
+Not with certainty. Temperature 0 means "always take the likeliest token", so there should be no luck left. But in one test, researchers sent the same question 1,000 times at temperature 0, and they got 80 different answers.
+
+They found the cause. The computer answers many people at the same time, in groups. It rounds its numbers a tiny bit, and the size of the group changes the rounding. When two tokens are almost equally likely, that tiny difference can make the other one win. From there, the rest of the answer goes a different way.
+
+**What this means for your work:** do not test an AI feature by checking for one exact sentence. Check what must be true about the answer. Is the total correct? Is it in the right format? Does it mention the refund date? Then check it on many examples, not one.
+
+## Hallucination: why it makes things up
+
+Sometimes a model states something false as if it were a fact. This is called a <Term>hallucination</Term>. You now know enough to see where it comes from:
+
+1. **It learned to write likely text, not to check facts.** A wrong date looks exactly like a right one.
+2. **Some facts have no pattern.** You can learn grammar from examples. You cannot work out a stranger's birthday from examples. If a fact appeared very rarely in the training text, the model may not remember it, and may guess instead.
+3. **Guessing was rewarded.** Many tests for models give one point for a right answer, and nothing for a wrong answer *or* for "I don't know". Think of a school exam where wrong answers cost nothing. You would guess every time.
+
+In 2025, OpenAI showed why this is a problem. It gave the same questions to two of its own models:
+
+| | Right | Wrong | Did not answer |
+| --- | --- | --- | --- |
+| o4-mini, which almost always answers | 24% | 75% | 1% |
+| gpt-5-thinking-mini, which is more careful | 22% | 26% | 52% |
+
+If you only look at the *right* column, the first model wins. But it is wrong almost three times as often. Which one would you put in a hospital app?
+
+<Note>
+
+A confident tone is not proof. The model writes true and false sentences in the same smooth voice, so the voice tells you nothing.
+
+</Note>
+
+### What helps
+
+- **Give it the facts.** Put the document in the context window, and ask it to answer only from that document.
+- **Allow it to say "I don't know".** Say in your instructions what to do when the answer is missing.
+- **Check what matters.** Open the source it names. Use normal code for sums. Let a person approve anything serious.
+
+The first two can help the model make fewer mistakes. The third one catches mistakes before they do harm. But nothing removes the problem completely. A model can still misread a document that is right in front of it. So the question for an AI engineer is never "Can it be wrong?" It is "What happens when it is wrong, and who will notice?"
+
+## Roles: who is speaking
+
+An app can send a model one single question. But most apps send a list of messages, and each message has a <Term of="System / user / assistant roles">role</Term> that says who is speaking.
+
+<Figure
+  alt="A list of four messages. System: You are a polite helper for a book shop. Only talk about books. User: Do you have anything about space? Assistant: Yes! Do you prefer facts or stories? User: Facts, please, for a ten-year-old."
+  caption="One request to a model. The app sends the whole list, and the model writes the next assistant message."
+>
+  <Messages
+    rows={[
+      { role: "System", text: "You are a polite helper for a book shop. Only talk about books." },
+      { role: "User", text: "Do you have anything about space?" },
+      { role: "Assistant", text: "Yes! Do you prefer facts or stories?" },
+      { role: "User", text: "Facts, please, for a ten-year-old." },
+    ]}
+  />
+</Figure>
+
+- **System**: your instructions as the developer. The person using the app normally does not see them. OpenAI calls this *instructions* or *developer*, Anthropic calls it *system*, and Google calls it *system instruction*.
+- **User**: what the person typed.
+- **Assistant**: what the model answered before.
+
+Models are trained to follow the system message over the user message when the two disagree. OpenAI and Anthropic both say this in their guides.
+
+<Note>
+
+A system message is a strong request, not a lock. A user can type tricky text that makes the model ignore its rules. Such text can also hide in a web page that the model reads. Never put passwords in a system message. Rules that really matter, such as who may see an order, belong in your own code.
+
+</Note>
+
+## See it in code
+
+Code is a list of instructions for a computer. You do not have to run anything here, and you do not have to understand every line. Read the comments first. A comment is a note for people. It starts with `#` or `//`, and the computer skips it. You will learn to write code like this in the next modules.
+
+### Count tokens
+
+This program cuts four texts into tokens and counts them. It runs on your own computer, with no account and no cost.
+
+<Code file="foundations/count-tokens" />
+
+Look at the last four lines. `Unbelievable!` became four numbers, and each number stands for one piece of text. Those numbers are all the model ever sees.
+
+### Pick the next word
+
+This is sampling in a few lines. It starts with four made-up scores for the next word, turns them into chances at three temperatures, and then picks ten times.
+
+<Code file="foundations/pick-next-word" note="The last line can change each time you run it. That is the point." />
+
+### Compare meaning
+
+A small free model turns each sentence into 384 numbers. Then we measure how close the sentences are. A score near 1 means very close, and near 0 means not related.
+
+<Code file="foundations/compare-meaning" note="The first run downloads about 90 MB. After that it works without internet." />
+
+We compared three sentences with "I lost my bike." The closest one is "My bicycle is missing", although the two share only one small word: *my*. The model compares meaning, not spelling.
+
+### Ask a real model
+
+For now, only read this one. To run it, you need an account at OpenAI and a secret key, and every request costs a small amount. You will set that up in Module 4. Look for four things: the system message, the user message, the limit on output tokens, and the number of tokens you pay for.
+
+<Code file="foundations/first-call" needsKey note="We checked this code against OpenAI's guide and package, but did not run it with a real key. If the model uses up the whole limit on thinking, the answer can be empty." />
+
+## Common mistakes
+
+- **"One token is one word."** Often, but not always. Long words, names and other languages are cut into more pieces.
+- **"If I correct it, it will learn."** Only for this chat. Its numbers do not change.
+- **"It sounds sure, so it must be right."** The tone is the same for true and false answers.
+- **"A bigger window means I should send everything."** Extra text costs money and can hide the part that matters.
+- **"It has read the whole internet, so it knows our product."** It only knows what was in its training text, and what you give it now.
+
+## Try it yourself
+
+This takes about 15 minutes. You need a browser, and no code.
+
+1. Open [Tiktokenizer](https://tiktokenizer.vercel.app), a free website that shows how a text is cut into tokens.
+2. Paste a short email in English. Write down the number of words and the number of tokens.
+3. Paste the same email in another language you know. Is the number of tokens higher or lower?
+4. Copy a few lines from a code box above and paste them. Then try an unusual name. What is cut into the most pieces?
+5. Now open any chatbot and ask the same question twice, in two new chats: *"Suggest a name for a small tea shop."* Compare the answers.
+6. In your own words, write five sentences that explain how an LLM produces an answer. Read them to a friend who is not in tech. If your friend gets lost, find the sentence that lost them and make it simpler.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="A friend asks a chatbot for a book list, and two of the books do not exist. Why does this happen?">
+
+The model writes text that is likely, one token at a time. It does not look the books up. A title that *sounds* right can be more likely than "I don't know", so it writes one, in the same confident voice as the real ones. It helps to give the model a real book list to choose from. And somebody, or your code, should check the titles before anyone relies on them.
+
+</Question>
+<Question q="You have an English text of 1,500 words. About how many tokens is that, and why do you care?">
+
+About 2,000, because 100 tokens are about 75 words. You care because you pay for each token, both in and out, and because the text has to fit into the context window. In another language, or with a lot of code, it could be many more.
+
+</Question>
+<Question q="What does a low temperature do, and when would you want it?">
+
+It makes the model keep to its likeliest choices, so the answers change less from one time to the next. That is good for tasks with one right answer, such as pulling a date out of an email. A higher temperature suits tasks like finding names for a shop. Remember that many new models ignore or refuse this setting, and that a low temperature does not make an answer true.
+
+</Question>
+<Question q="A user says: “I told the bot my order number an hour ago and now it has forgotten it.” What probably happened?">
+
+The model itself remembers nothing. The app sends the earlier messages again with each new question. If the chat had become long, the app may have left out the oldest messages, and the order number with them. Or the number was still there, and the model missed it in all that text. A better app would save the order number itself and send it every time.
+
+</Question>
+<Question q="Is a system message enough to stop users from seeing other people's orders?">
+
+No. It is only guidance, and clever text can get around it. Your own code has to check who the user is, and give the model only that person's orders.
+
+</Question>
+</Quiz>

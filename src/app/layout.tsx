@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { CourseProvider } from "@/components/CourseContext";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getOutline } from "@/lib/content";
+import { LS_CODE } from "@/lib/codeLang";
 import { LS_THEME } from "@/lib/theme";
 import "./globals.css";
 
@@ -26,8 +27,8 @@ export const metadata: Metadata = {
     "A beginner-to-production curriculum for AI engineers. Modules, lessons and projects, in order, one screen at a time.",
 };
 
-/* Sets the theme before the first paint, so dark mode never flashes white. */
-const themeScript = `(function(){var t;try{t=localStorage.getItem("${LS_THEME}")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()`;
+/* Sets the theme and the code language before the first paint, so neither one flashes. */
+const themeScript = `(function(){var t;try{t=localStorage.getItem("${LS_THEME}")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t);try{if(localStorage.getItem("${LS_CODE}")==="js")document.documentElement.setAttribute("data-code","js")}catch(e){}})()`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

@@ -1,4 +1,5 @@
 import { glossary, modules, projectName } from "@/lib/content";
+import { getLessonInfo, hasFullLesson } from "@/lib/lessons";
 import { termId, type SearchEntry } from "@/lib/search";
 
 /* Built once, and fetched the first time someone opens search. */
@@ -15,7 +16,7 @@ export function GET() {
         where: m.title,
         text: l.summary,
         tags: l.tags ?? [],
-        items: l.checklist ?? [],
+        items: [...(hasFullLesson(l.id) ? getLessonInfo(l.id).sections.map((s) => s.label) : []), ...(l.checklist ?? [])],
       });
     }
     for (const p of m.projects ?? []) {

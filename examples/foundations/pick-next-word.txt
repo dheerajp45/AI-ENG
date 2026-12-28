@@ -1,0 +1,4 @@
+temperature 0.2: blue 99%, clear 1%, falling 0%, green 0%
+temperature 1.0: blue 68%, clear 25%, falling 6%, green 1%
+temperature 2.0: blue 49%, clear 30%, falling 14%, green 7%
+ten picks: blue blue falling blue blue blue clear blue clear clear

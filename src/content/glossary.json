@@ -26,13 +26,13 @@
   },
   {
     "term": "LLM (Large Language Model)",
-    "def": "A huge neural network trained to predict the next token of text; the model you call via API to build features.",
-    "example": "Calling an API that turns your support ticket into a short suggested reply."
+    "def": "An AI model that has learned from a huge amount of text to guess what comes next. ChatGPT, Claude and Gemini are apps built on LLMs.",
+    "example": "You send it a customer's question, and it writes a reply piece by piece."
   },
   {
     "term": "Token",
-    "def": "A chunk of text (roughly ¾ of a word) that models read and generate. Models count and bill in tokens, not words.",
-    "example": "The sentence 'I love AI' might be three or four tokens, not three words."
+    "def": "A small piece of text with its own number. It can be a whole word, part of a word, a space or a full stop. Models read, write and bill in tokens.",
+    "example": "'Unbelievable!' is 4 tokens in one common tokenizer: Un, bel, ievable and !"
   },
   {
     "term": "Input / output tokens",
@@ -41,13 +41,13 @@
   },
   {
     "term": "Context window",
-    "def": "The maximum number of tokens a model can consider at once (input + output). Text beyond it is truncated or forgotten.",
-    "example": "A 128k window can hold roughly a short book; past that, early instructions get dropped."
+    "def": "The most tokens a model can work with in one request. It covers everything you send plus everything the model writes back.",
+    "example": "A long chat fills the window, so the app has to shorten or leave out older messages."
   },
   {
     "term": "Embedding",
-    "def": "A list of numbers (a vector) representing the meaning of text, so similar meanings have vectors that sit close together.",
-    "example": "The vectors for 'puppy' and 'dog' sit closer together than 'puppy' and 'car'."
+    "def": "A list of numbers that stands for the meaning of a text. Texts with related meanings get similar numbers, so a computer can compare them.",
+    "example": "The numbers for 'puppy' and 'dog' are closer together than the numbers for 'puppy' and 'car'."
   },
   {
     "term": "Vector database",
@@ -66,13 +66,13 @@
   },
   {
     "term": "Transformer",
-    "def": "The neural-network architecture behind modern LLMs, built on an 'attention' mechanism that weighs how tokens relate.",
-    "example": "The attention step that lets the model weigh 'bank' differently in 'river bank' vs 'bank account'."
+    "def": "The design behind almost all modern LLMs. It uses attention, so every token can take in information from the other tokens around it.",
+    "example": "It is the T in GPT."
   },
   {
     "term": "Temperature",
-    "def": "A sampling parameter controlling randomness. Low (near 0) = focused/repeatable; higher = more varied/creative.",
-    "example": "Setting temperature to 0 for a JSON extractor so the same input almost always returns the same shape."
+    "def": "A setting that controls how boldly a model picks its next token. Low keeps to the likeliest choices, high allows more surprising ones. Many newer models ignore or refuse it.",
+    "example": "At a low temperature, 'The sky is' almost always continues with 'blue'."
   },
   {
     "term": "Top-p (nucleus sampling)",
@@ -81,8 +81,8 @@
   },
   {
     "term": "Sampling",
-    "def": "The process of picking each next token from the model's probability distribution; why outputs vary run to run.",
-    "example": "Running the same prompt twice and getting two slightly different answers because each next token was sampled."
+    "def": "Picking the next token from all the possible ones, with some chance involved. Likely tokens are picked more often.",
+    "example": "The same question can get two different answers, because the picks were different."
   },
   {
     "term": "Prompt",
@@ -96,8 +96,8 @@
   },
   {
     "term": "System / user / assistant roles",
-    "def": "The message roles in a chat request: system sets behaviour, user is the request, assistant is the model's reply.",
-    "example": "System: 'You are a billing assistant.' User: 'What is my last invoice?' Assistant: the model's reply."
+    "def": "Labels that tell the model who is speaking. System is the developer's instructions, user is the person asking, and assistant is the model.",
+    "example": "System: 'You help customers of a book shop.' User: 'Do you have anything about space?'"
   },
   {
     "term": "Few-shot prompting",
@@ -121,8 +121,8 @@
   },
   {
     "term": "RAG (Retrieval-Augmented Generation)",
-    "def": "Retrieving relevant documents and adding them to the prompt so the model answers from your data, grounded and current.",
-    "example": "Fetching the top three policy paragraphs and pasting them into the prompt before the model answers."
+    "def": "First find the right pieces of text, then give them to the model together with the question, so that it answers from them.",
+    "example": "A help bot finds the refund page of your website and answers from that page."
   },
   {
     "term": "Chunking",
@@ -146,8 +146,8 @@
   },
   {
     "term": "Hallucination",
-    "def": "When a model states something false or made-up with confidence.",
-    "example": "The model invents a non-existent refund policy with a confident tone."
+    "def": "When a model states something false as if it were a fact.",
+    "example": "It invents a refund rule your shop never had, in a confident voice."
   },
   {
     "term": "Agent",
@@ -716,8 +716,8 @@
   },
   {
     "term": "Pre-trained model",
-    "def": "A model already trained on a large amount of data, which you use as your starting point instead of training one yourself.",
-    "example": "Calling Claude or downloading Gemma: the expensive training was finished before you arrived."
+    "def": "A model that somebody else has already trained. You use it as it is, instead of training your own.",
+    "example": "Using Claude or Gemini in your app: the expensive training was finished before you arrived."
   },
   {
     "term": "Vibe coding",
@@ -818,5 +818,45 @@
     "term": "Agent orchestration",
     "def": "The logic that decides which agent or step runs next, with what input, and what happens when one fails.",
     "example": "A supervisor sends research to one agent and writing to another, and retries the one that timed out."
+  },
+  {
+    "term": "Tokenizer",
+    "def": "The tool that cuts text into tokens before the model sees it, and turns the model's tokens back into text. Each model family has its own.",
+    "example": "The same Hindi sentence took 26 tokens in one tokenizer and 10 in a newer one."
+  },
+  {
+    "term": "Vector",
+    "def": "A list of numbers. Models turn text into vectors so that a computer can compare and combine meanings.",
+    "example": "A small embedding model turns 'I lost my bike' into a vector of 384 numbers."
+  },
+  {
+    "term": "Attention",
+    "def": "The step inside a transformer where each token looks at the tokens around it and takes in what helps. It is how the model tells which meaning of a word fits.",
+    "example": "In 'We took the boat to the other bank', the word 'boat' tells the model that 'bank' means the side of a river."
+  },
+  {
+    "term": "Parameter (weight)",
+    "def": "One of the numbers inside a model that training adjusts. Together they hold everything the model learned. They do not change while you chat.",
+    "example": "An '8B' model has about 8 billion parameters."
+  },
+  {
+    "term": "Knowledge cut-off",
+    "def": "The date where a model's training data stops. It does not know about later events unless you tell it or give it a search tool.",
+    "example": "Asked about last week's match, a model without web search has to guess or say it does not know."
+  },
+  {
+    "term": "Base model",
+    "def": "A model that has only been trained to continue text. It has not yet been taught to answer questions or follow instructions.",
+    "example": "Give it a question and it may write three more questions instead of an answer."
+  },
+  {
+    "term": "Stop sequence",
+    "def": "A piece of text you choose. When the model writes it, the answer ends there.",
+    "example": "Stopping at 'END' so the model does not carry on after the list you asked for."
+  },
+  {
+    "term": "API (Application Programming Interface)",
+    "def": "A way for one program to ask another program to do something, using an agreed format.",
+    "example": "Your app sends a question to a model provider's API and gets the answer back as text."
   }
 ]
