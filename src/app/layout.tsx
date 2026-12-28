@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { getOutline } from "@/lib/content";
 import { LS_CODE } from "@/lib/codeLang";
 import { LS_THEME } from "@/lib/theme";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, pageMeta } from "@/lib/site";
 import "./globals.css";
 
 const sans = Atkinson_Hyperlegible_Next({
@@ -23,9 +24,9 @@ const mono = Atkinson_Hyperlegible_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "AI Engineer Roadmap", template: "%s · AI Engineer Roadmap" },
-  description:
-    "A beginner-to-production curriculum for AI engineers. Modules, lessons and projects, in order, one screen at a time.",
+  ...pageMeta({ description: SITE_DESCRIPTION, path: "/" }),
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
   authors: [{ name: "dheerajp.in", url: "https://dheerajp.in" }],
 };
 

@@ -4,6 +4,7 @@ import { Crumb } from "@/components/Crumb";
 import { ModuleProgress } from "@/components/LessonProgress";
 import { ModuleLessons, ModuleProjects } from "@/components/ModuleLessons";
 import { getModule, modules } from "@/lib/content";
+import { pageMeta } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -13,7 +14,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const mod = getModule((await params).slug);
-  return mod ? { title: mod.title, description: mod.summary } : {};
+  return mod ? pageMeta({ title: mod.title, description: mod.summary, path: `/modules/${mod.slug}` }) : {};
 }
 
 export default async function ModulePage({ params }: Props) {

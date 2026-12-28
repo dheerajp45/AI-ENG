@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProjectBrief } from "@/components/ProjectBrief";
 import { getProject, modules, projectName } from "@/lib/content";
+import { pageMeta } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -11,7 +12,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = getProject((await params).id);
-  return found ? { title: projectName(found.project.title) } : {};
+  if (!found) return {};
+  const { project } = found;
+  return pageMeta({ title: projectName(project.title), description: project.idea, path: `/projects/${project.id}` });
 }
 
 export default async function ProjectPage({ params }: Props) {
