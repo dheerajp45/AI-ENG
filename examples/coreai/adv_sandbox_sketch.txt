@@ -1,0 +1,7 @@
+Tool output: {"exit_code": 0, "stdout": "Balance after 3 years: 1157.63", "stderr": ""}
+Agent answer: After 3 years at 5%, $1,000 grows to $1,157.63.
+
+Safety check 1 (infinite loop):
+  {'exit_code': -1, 'stdout': '', 'stderr': 'Killed after 1s timeout.'}
+Safety check 2 (reading host env secret):
+  {'exit_code': 0, 'stdout': 'None', 'stderr': ''}

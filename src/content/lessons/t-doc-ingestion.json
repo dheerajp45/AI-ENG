@@ -1,0 +1,111 @@
+{
+  "lead": "How to turn messy PDFs, scans, tables, web pages and Office files into clean, structured chunks that a RAG assistant can find and cite.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Extract Text from a PDF",
+      "by": "pypdf maintainers",
+      "year": "2026",
+      "url": "https://pypdf.readthedocs.io/en/stable/user/extract-text.html",
+      "usedFor": "How pypdf pulls text out of each page, and the PDF pitfalls it names: headers, footers and page numbers, ligatures, tables as positioned text, and scans that need OCR."
+    },
+    {
+      "title": "The Basics",
+      "by": "Artifex, PyMuPDF documentation",
+      "year": "2026",
+      "url": "https://pymupdf.readthedocs.io/en/latest/the-basics.html",
+      "usedFor": "Opening a PDF, reading text page by page, finding tables, and the built-in OCR entry point used in the PyMuPDF snippet."
+    },
+    {
+      "title": "Page: tables",
+      "by": "Artifex, PyMuPDF documentation",
+      "year": "2026",
+      "url": "https://pymupdf.readthedocs.io/en/latest/classes/page/tables.html",
+      "usedFor": "find_tables() strategies for tables with and without borders, extract() for cells, and to_markdown() for LLM and RAG feeds."
+    },
+    {
+      "title": "Docling documentation",
+      "by": "Docling project, IBM Research",
+      "year": "2026",
+      "url": "https://docling-project.github.io/docling/",
+      "usedFor": "What Docling is: supported formats, layout and reading order, table structure, one document model, exports to Markdown, HTML and JSON, and running locally."
+    },
+    {
+      "title": "Quickstart",
+      "by": "Docling project",
+      "year": "2026",
+      "url": "https://docling-project.github.io/docling/getting_started/quickstart/",
+      "usedFor": "The DocumentConverter and export_to_markdown() lines in the tools section."
+    },
+    {
+      "title": "Chunking",
+      "by": "Docling project",
+      "year": "2026",
+      "url": "https://docling-project.github.io/docling/concepts/chunking/",
+      "usedFor": "The token-aware HybridChunker, merging small neighbouring chunks, headings attached to chunks, and repeated table headers when a table spans chunks."
+    },
+    {
+      "title": "OCR in Docling",
+      "by": "Docling project",
+      "year": "2026",
+      "url": "https://docling-project.github.io/docling/concepts/OCR/",
+      "usedFor": "Support for several OCR engines, choosing the OCR language, and replace_broken_text_layer for pages whose text layer is garbage."
+    },
+    {
+      "title": "Overview of the open source library",
+      "by": "Unstructured",
+      "year": "2026",
+      "url": "https://docs.unstructured.io/open-source/introduction/overview",
+      "usedFor": "Partitioning documents into elements, chunking by document elements, and the limits of the open-source library compared with the paid API."
+    },
+    {
+      "title": "Document elements and metadata",
+      "by": "Unstructured",
+      "year": "2026",
+      "url": "https://docs.unstructured.io/open-source/concepts/document-elements",
+      "usedFor": "Element types such as Title, NarrativeText, ListItem, Table, Header and Footer, and the metadata they carry: page_number, filename, parent_id, category_depth and text_as_html."
+    },
+    {
+      "title": "Quickstart",
+      "by": "Unstructured",
+      "year": "2026",
+      "url": "https://docs.unstructured.io/open-source/introduction/quick-start",
+      "usedFor": "The partition_pdf() snippet and the system dependencies: Poppler, Tesseract, LibreOffice and Pandoc."
+    },
+    {
+      "title": "Improving the quality of the output",
+      "by": "Tesseract OCR project",
+      "year": "2026",
+      "url": "https://tesseract-ocr.github.io/tessdoc/ImproveQuality",
+      "usedFor": "OCR error causes and fixes: 300 dpi images, noise, deskewing, borders, page segmentation modes, word lists, and problems with tables."
+    },
+    {
+      "title": "Introducing Contextual Retrieval",
+      "by": "Anthropic",
+      "year": "2024",
+      "url": "https://www.anthropic.com/news/contextual-retrieval",
+      "usedFor": "Chunk size guidance, the fact that chunks lose their context, and adding a short context to each chunk before indexing."
+    },
+    {
+      "title": "Evaluating Chunking Strategies for Retrieval",
+      "by": "Brandon Smith and Anton Troynikov, Chroma",
+      "year": "2024",
+      "url": "https://research.trychroma.com/evaluating-chunking",
+      "usedFor": "Evidence that the choice of chunking strategy changes retrieval recall, and that naive default settings can be poor."
+    },
+    {
+      "title": "hashlib: Secure hashes and message digests",
+      "by": "Python Software Foundation",
+      "year": "2026",
+      "url": "https://docs.python.org/3/library/hashlib.html",
+      "usedFor": "Hashing a file in blocks with sha256(), update() and hexdigest(), and that file_digest() was added in Python 3.11."
+    },
+    {
+      "title": "sqlite3: DB-API 2.0 interface for SQLite databases",
+      "by": "Python Software Foundation",
+      "year": "2026",
+      "url": "https://docs.python.org/3/library/sqlite3.html",
+      "usedFor": "Using a connection as a context manager so a file's chunks are replaced in a single transaction that commits or rolls back."
+    }
+  ]
+}

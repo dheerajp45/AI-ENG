@@ -1,0 +1,261 @@
+## Why it matters
+
+Imagine you build a help-desk assistant for a company with 400 employees. Every week, someone asks about vacation days, travel budgets, or remote work rules. You send the question straight to an LLM, and it writes a smooth, confident answer—except it says staff get 15 vacation days when the company actually gives 20, and it invents a travel limit that changed last month.
+
+The model is not broken. Its training stopped months ago, and it has never seen your company's private handbook. If you paste the entire 200-page handbook into every request, you pay for tens of thousands of extra tokens on every question, and the model is more likely to miss the one sentence that matters.
+
+Instead, you can look up just the two or three relevant paragraphs and hand them to the model right before it answers. That pattern is called <Term>RAG</Term> (Retrieval-Augmented Generation), and it is one of the most common ways engineers put LLMs to work on private or changing data.
+
+## The RAG pipeline end to end
+
+RAG works like an open-book exam. Instead of hoping the model memorized a fact during training, your program finds the right pages first and puts them on the desk next to the question.
+
+<Flow
+  steps={[
+    { title: "1. Load & chunk", text: "Read files and split them into small passages" },
+    { title: "2. Embed & store", text: "Turn each chunk into numbers and save it" },
+    { title: "3. Retrieve", text: "Find the chunks closest to the question" },
+    { title: "4. Augment & generate", text: "Put those chunks in the prompt and ask the LLM" },
+  ]}
+  caption="The two halves of RAG: preparing your documents ahead of time (steps 1–2) and answering a question (steps 3–4)."
+/>
+
+A full RAG system has seven steps, split into two phases.
+
+### Phase 1: preparing your documents (offline)
+
+You run this part whenever your documents are added or updated:
+
+1. **Load.** Read text from PDFs, web pages, Markdown files, or databases. You saw how to clean messy files in [Document parsing & ingestion pipelines](/modules/core-ai/t-doc-ingestion).
+2. **Chunk.** Split long documents into short passages—usually a few sentences or a short paragraph each.
+3. **Embed.** Pass each chunk through an embedding model to turn its meaning into a list of numbers (a vector), as covered in [Embeddings & vector databases](/modules/core-ai/t-embeddings-vectordb).
+4. **Store.** Save the chunk text, its embedding vector, and useful labels (such as the file name or team) in a vector database or a NumPy array.
+
+### Phase 2: answering a question (at runtime)
+
+You run this part every time a user asks a question:
+
+5. **Retrieve.** Turn the user's question into an embedding using the exact same embedding model, then find the stored chunks with the closest vectors.
+6. **Augment.** Build a prompt that places the retrieved chunks above the user's question, along with clear rules on how to use them.
+7. **Generate.** Send that augmented prompt to the LLM so it writes a grounded answer.
+
+## Why RAG beats fine-tuning for changing knowledge
+
+Beginners often ask: *"Why not just train the model on our company documents?"* Continuing to train a model on your own examples is called <Term>Fine-tuning</Term>. It is useful, but it solves a different problem.
+
+| | RAG | Fine-tuning |
+| --- | --- | --- |
+| **What it teaches** | New facts, policies, and current data | Style, tone, format, or a narrow task |
+| **When data changes** | Update or re-index the changed document | Collect examples and re-train the model |
+| **Can it cite sources?** | Yes, you know which chunk it read | No, facts are mixed into weights |
+| **Access control** | Filter chunks by who is asking | Hard to hide data once trained in |
+
+Think of fine-tuning like studying for a closed-book exam: once the exam starts, you cannot update what is in your head, and you cannot point to a page number. RAG is an open-book exam. When HR changes the vacation policy on Tuesday, you re-index that one document, and every answer from Wednesday on uses the new rule.
+
+<Note>
+
+Use RAG for knowledge that is private, large, or changes often. Save fine-tuning for teaching a model *how* to speak or format output when prompt instructions are not enough.
+
+</Note>
+
+## Chunking strategies and retrieval quality
+
+<Term>Chunking</Term>—how you cut a document into pieces—has a huge effect on whether retrieval finds the right answer.
+
+If a chunk is **too large** (say, 2,000 words), its single embedding vector averages together five different topics. A specific question about meal budgets may not match that blurred average closely. It also wastes input tokens when you send all 2,000 words to the LLM.
+
+If a chunk is **too small** (say, one short sentence like *"Up to 5 days carry over"*), it loses who and what it refers to. Vacation days? Sick days? For part-time staff or full-time staff?
+
+Common chunking strategies balance size and meaning:
+
+- **Fixed-size with overlap.** Cut every 200 to 400 tokens (or words), and repeat the last 30 to 50 tokens at the start of the next chunk. That overlap stops a key sentence from being sliced in half at a boundary.
+- **Paragraph or sentence splits.** Split on blank lines or sentence endings so you never cut mid-sentence, then group sentences until you reach your target size.
+- **Structure-aware splits.** Split Markdown by headings (`##`), or keep tables together. Attaching the section heading (for example, `"Vacation Policy > Carryover"`) to the top of each chunk gives the embedding model—and the LLM—vital context.
+
+<Example>
+
+Suppose a 10-page employee handbook has a section titled *"Remote Work"*. A chunk near the bottom says: *"Tuesdays are in-office days for team meetings."* Without the heading, a search for `"remote work office days"` might miss it. Prepending `"Section: Remote Work"` to the chunk keeps the context attached.
+
+</Example>
+
+## Retrieval: top-k, similarity thresholds, and metadata filters
+
+Once your chunks are stored, you need to pick the right ones for each question. Most retrievers use three simple controls together:
+
+- **Top-k.** Ask for the `k` highest-scoring chunks (for example, `top_k=3` or `top_k=5`). Fetching too few risks missing the answer; fetching too many adds noise and cost.
+- **Similarity threshold.** A score—often <Term>Cosine similarity</Term>, which runs from -1 to 1 and is usually between 0 and 1 for text—tells you how close a chunk is to the question. Setting a minimum threshold (such as `0.30`) drops weak matches instead of forcing unrelated text into the prompt.
+- **Metadata filters.** Attach labels like `team="hr"`, `year=2026`, or `access="public"` to every chunk when you store it. Filtering by metadata *before* or *during* search stops finance documents from showing up in HR searches, and enforces permissions in your own code rather than trusting the LLM.
+
+## Prompt construction and citations
+
+Finding the right chunks is only half the job. You also have to instruct the model how to read them. In [Prompt engineering & structured outputs](/modules/core-ai/t-prompting), you learned that clear rules belong in your instructions. For RAG, that means **<Term>Grounding</Term>**—tying the model's answer strictly to the retrieved text.
+
+Two habits make grounded prompts much more reliable:
+
+1. **Put the context above the question.** Anthropic's guide recommends placing long documents first and the user's question at the end. Try the same layout with other models and check the results.
+2. **Tell the model to use only the context and cite IDs.** Give each chunk a short label like `[pto#0]` and tell the model to place that label after every claim it makes.
+
+Citations do two things at once. First, they let the user click or verify where a number came from. Second, asking the model to point to `[pto#0]` nudges it to check the text rather than guess from memory. Some APIs, such as Claude's Citations feature, even return exact character or page offsets in structured metadata.
+
+## Handling "not in the documents" gracefully
+
+What happens when a user asks *"What is the office Wi-Fi password?"* and your handbook does not mention Wi-Fi?
+
+If you send the top-3 chunks anyway, all three will be about unrelated topics like vacation or travel. A helpful-sounding LLM may still try to guess, or waste tokens reading junk. That kind of made-up answer is a <Term>Hallucination</Term>.
+
+You can stop this in two layers:
+
+- **In your retrieval code (before the LLM).** Check the similarity scores. If *no* chunk passes your threshold, skip the LLM call completely and return `"Not found in the documents."` You save money, save latency, and the model never gets a chance to guess when nothing relevant was found. (A wrong chunk can still pass the threshold, so this removes one cause of hallucination, not all of them.)
+- **In your prompt (for borderline cases).** Sometimes a chunk passes the threshold because it shares words with the question (for example, it mentions *"office"*), even though it lacks the answer. Explicitly tell the model: *"If the context does not contain the answer, say 'Not in the documents.' Do not guess."*
+
+## Advanced retrieval upgrades
+
+Basic vector search gets you surprisingly far, but it has blind spots. Exact product codes (`ERR-402`), people's names, or vague user questions can trip up pure embedding search. Before reaching for complex architectures, engineers usually try three upgrades:
+
+- **Query rewriting / expansion.** Users often type messy questions like *"how much for lunch?"* An LLM step can rewrite or expand that into `"daily meal reimbursement budget travel policy"` before searching.
+- **<Term>Hybrid search</Term>.** Combine semantic vector search (which understands meaning) with keyword search such as BM25 (which matches exact words and codes), then merge the two ranked lists.
+- **Re-ranking.** Fetch a wider net first (say, top 20 chunks with fast vector search), then pass those 20 pairs to a slower, more accurate **re-ranker** model (a cross-encoder) that reads the question and chunk together and keeps only the best 3.
+
+When questions require connecting facts across many documents or deciding on multiple search steps, you move into patterns like GraphRAG and Agentic RAG, covered in [Advanced RAG patterns](/modules/core-ai/t-advanced-rag).
+
+## Evaluating RAG: retrieval vs faithfulness
+
+When a RAG answer is wrong, there are two completely different places it could have failed:
+
+1. **Retrieval failed:** the right chunk never made it into the prompt.
+2. **Generation failed:** the right chunk was in the prompt, but the LLM ignored it, misread it, or added outside claims.
+
+Because these have different fixes, you measure them separately:
+
+- **<Term>Recall@k</Term>** measures retrieval. Out of all test questions, how often did the expected source chunk appear in the top `k` retrieved results? If `recall@3` is 0.60, your retriever is missing 40% of answers—tuning your prompt will not help. Fix chunking, embeddings, or hybrid search instead.
+- **Faithfulness** measures generation. Given the retrieved chunks, did the LLM stick strictly to what those chunks say without inventing extra facts? You can check this by hand on small test sets or with an automated check where a second LLM grades the answer. That is called LLM-as-judge, and you will learn it in the evaluation module.
+
+## Keeping the index fresh
+
+Documents in real companies do not sit still. Policies are edited, old products are retired, and pages are deleted. If your vector store still holds last year's chunks, your RAG bot will confidently quote outdated rules.
+
+To keep an index fresh without re-embedding everything every night:
+
+- **Track a document ID and content hash (or updated timestamp).** Only re-chunk and re-embed a document when its hash changes.
+- **Delete old chunks before inserting new ones.** If `pto.md` shrinks from 5 chunks to 3, leaving old chunks `pto#3` and `pto#4` behind creates "ghost" answers.
+- **Run updates on a schedule or webhook.** Trigger re-indexing when a file is saved in your CMS or pushed to Git.
+
+## Frameworks vs plain code
+
+You can build a clean RAG pipeline in about 100 lines of plain Python using `numpy`, `sentence-transformers`, and the `openai` SDK. That is the best way to learn because nothing is hidden behind magic abstractions.
+
+Once you move to larger projects with dozens of file types and vector databases, frameworks can save boilerplate:
+
+- **<Term>LangChain</Term>** gives you ready-made document loaders, text splitters, and chains wired with `|`. Here is the shape of a LangChain retrieval chain (not run here):
+
+```python
+# (not run here)
+chain = (
+    {"context": retriever | format_docs, "question": RunnablePassthrough()}
+    | prompt
+    | llm
+)
+answer = chain.invoke("What is RAG?")
+```
+
+- **LlamaIndex** focuses on indexing documents and turning an index into a query engine in a few lines (not run here):
+
+```python
+# (not run here)
+index = VectorStoreIndex.from_documents(documents)
+query_engine = index.as_query_engine(similarity_top_k=3)
+response = query_engine.query("What is the travel policy?")
+```
+
+- **Haystack** (by deepset) lets you wire modular components—such as a retriever, prompt builder, and generator—into an explicit pipeline graph (not run here):
+
+```python
+# (not run here)
+pipe = Pipeline()
+pipe.add_component("retriever", retriever)
+pipe.add_component("prompt_builder", prompt_builder)
+pipe.connect("retriever.documents", "prompt_builder.documents")
+```
+
+- **RAGFlow** is a ready-made, open-source RAG engine (often deployed with Docker) that includes its own deep document parsing for messy PDFs and tables, hybrid search, and citation tracking out of the box.
+
+Frameworks are handy for getting a system running quickly, especially when you need connectors to 20 data sources. Plain code is still better for learning, and often easier to debug in production.
+
+## See it in code
+
+The three examples below need no API key. The first run downloads the small embedding model `all-MiniLM-L6-v2` (about 90 MB) from the internet; after that they run offline. Embedding and similarity search are real, using `all-MiniLM-L6-v2` and `numpy`. For the LLM generation step, they use a pretend provider (`fake_llm.py`) whose replies are scripted in advance so no API key or internet is needed. In real code, you replace the `FakeServer` lines with `client = OpenAI()` (with `OPENAI_API_KEY` set) and remove the lines that print `server.requests`.
+
+### 1. End-to-end RAG pipeline
+
+This script loads three short handbook documents, chunks them with overlap, embeds them locally, filters by `team="hr"` and a similarity threshold, builds a grounded prompt with chunk IDs, and prints both the answer and the exact prompt the OpenAI SDK sent.
+
+<Code file="coreai/rag_pipeline" />
+
+Notice how `server.requests[0]["input"]` shows the exact text sent over the wire: instructions first, then the two `[pto#0]` and `[pto#1]` chunks, and finally the question.
+
+### 2. Handling "not in the documents"
+
+This example tests two questions against a `0.30` similarity threshold. The vacation question scores `0.875` and calls the model. The Wi-Fi password question scores `0.14`, so the code returns `"Not found in the documents."` immediately without making a second LLM call.
+
+<Code file="coreai/rag_not_found" />
+
+Checking the threshold before calling the LLM saves money and prevents the model from guessing when nothing relevant was found.
+
+### 3. Measuring retrieval with recall@k
+
+Before trusting a RAG app, measure whether retrieval actually surfaces the right document. This script evaluates four labelled questions and computes `recall@1` and `recall@2`.
+
+<Code file="coreai/rag_eval" />
+
+All four questions found their expected document in the top result, giving `recall@1 = 1.0`. On larger, messier datasets, tracking `recall@k` tells you right away whether a bad answer came from retrieval or from the LLM.
+
+## Common mistakes
+
+- **"Using a different embedding model for queries than for documents."** Embeddings from different models live in completely different number spaces. Always use the exact same model for indexing and querying.
+- **"Skipping the similarity threshold and always sending top-k chunks."** If nothing in your documents matches, top-k still returns `k` unrelated chunks, encouraging the model to hallucinate.
+- **"Cutting chunks without overlap or headings."** Splitting mid-sentence or dropping section titles strips away who or what a fact applies to.
+- **"Trying to fix retrieval failures by tweaking the prompt."** If the right chunk was never retrieved, no prompt wording can make the model know it. Measure `recall@k` first.
+- **"Forgetting to delete old chunks when a document updates."** Leaving stale chunks behind makes your assistant quote old rules alongside new ones.
+
+## Try it yourself
+
+This takes about 15 minutes.
+
+1. Create a new folder, copy `fake_llm.py` and `rag_pipeline.py` into it, and install the packages you need:
+   `python -m pip install openai numpy sentence-transformers`
+2. Run `python rag_pipeline.py` once to confirm it prints the retrieved chunks, the answer, and the prompt.
+3. Add a fourth document to `DOCS` in `rag_pipeline.py`—for example, `"equipment"` under `"team": "it"` explaining how to request a new laptop.
+4. In `rag_pipeline.py`, change `question` to a laptop question and the `team` value in the `retrieve(...)` call to `"it"`. Look at which chunks are printed. (The fake model's answer is written in advance, so it will not change; only the retrieved chunks will.) Then try a question that is *not* in any document, such as `"What is the lunch menu?"`, and check that no chunk passes the threshold.
+5. Raise or lower `min_score` (try `0.20` vs `0.40`) and watch how the retrieved chunks change.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Why is RAG usually better than fine-tuning for a company help-desk bot?">
+
+Company policies, prices, and schedules change often. With RAG, you update one document in your index and answers reflect the change immediately, with source citations. Fine-tuning bakes patterns into the model's weights, so updating facts requires re-training and still cannot cite exact source passages.
+
+</Question>
+<Question q="What does chunk overlap prevent, and what happens if chunks are way too large?">
+
+Overlap repeats a few tokens between neighbouring chunks so a key sentence or fact is not cut in half at a boundary. If chunks are too large, each embedding averages many topics together—making retrieval less accurate—and every query wastes input tokens sending irrelevant text to the LLM.
+
+</Question>
+<Question q="Why do we use both a similarity threshold and a prompt instruction for 'not in the documents'?">
+
+The similarity threshold catches obvious misses *before* calling the LLM, saving cost and stopping unrelated chunks from entering the prompt. The prompt instruction is a second safety net for borderline cases where a chunk shares a few keywords with the question but does not actually contain the answer.
+
+</Question>
+<Question q="Your RAG bot gives a wrong answer, and recall@3 on your test set is 0.55. What should you fix first?">
+
+Fix retrieval first. A `recall@3` of 0.55 means the right document is missing from the top 3 results almost half the time, so the LLM never even sees the facts it needs. Improve your chunking, add headings to chunks, or try hybrid search and re-ranking before tuning the generation prompt.
+
+</Question>
+<Question q="When might you choose a framework like LangChain, LlamaIndex, Haystack, or RAGFlow instead of plain Python?">
+
+Plain Python is best for learning and for small, focused pipelines where you want full control and easy debugging. A framework or engine helps when you need many pre-built document loaders, vector-store connectors, or—in the case of RAGFlow—built-in parsing for complex PDFs and tables out of the box.
+
+</Question>
+</Quiz>

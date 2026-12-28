@@ -1,0 +1,15 @@
+--- Run 1 ---
+Number: INV-2026-0042
+Date: 2026-12-03
+Lines: 2
+Total: 24.20
+OK: all checks passed
+--- Run 2 ---
+Number: INV-2026-0099
+Date: 2026-02-31
+Lines: 2
+Total: 25.00
+FLAG: date is not real: 2026-02-31
+FLAG: subtotal + tax is not the total 25.00
+FLAG: invoice number not on page: INV-2026-0099
+FLAG: total not on page: 25.00

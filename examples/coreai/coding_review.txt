@@ -1,0 +1,22 @@
+
+--- Patch 1: the careless agent ---
+Files changed: 3
+Lines added: 5, removed: 0
+BLOCK [secrets] config/prod.toml line 3 looks like an API key
+BLOCK [secrets] src/support/priority.py line 4 looks like a hard-coded password or secret
+BLOCK [scope] config/prod.toml is outside the ticket scope
+BLOCK [scope] docs/notes.md is outside the ticket scope
+BLOCK [tests] no test file was added or changed
+Verdict: SEND BACK (5 problems)
+
+--- Patch 2: the careful agent ---
+Files changed: 2
+Lines added: 10, removed: 0
+PASS  [secrets] none found in 10 added lines
+PASS  [scope] all 2 changed files are allowed
+PASS  [tests] tests/test_priority.py adds 2 tests
+Verdict: ACCEPT FOR HUMAN REVIEW
+A person still reads the diff and runs the tests.
+
+This checker only catches simple mistakes.
+It cannot tell you if the code is correct or clear.

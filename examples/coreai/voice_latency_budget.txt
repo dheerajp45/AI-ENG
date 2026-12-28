@@ -1,0 +1,10 @@
+Example voice latency budgets (time to first audio):
+----------------------------------------------------
+Chained (non-streaming):   2200 ms
+Chained (streaming):        830 ms
+Speech-to-speech model:     410 ms
+----------------------------------------------------
+Human conversation gap:   ~ 300 ms
+Noticeably slow above:      500 ms
+
+Streaming cuts chained wait by 1370 ms.

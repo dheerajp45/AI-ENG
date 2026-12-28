@@ -1,0 +1,9 @@
+Case 1 status: 400
+Case 1 message: input is missing
+Case 1 calls made: 1
+Case 2 answer: Done after one retry.
+Case 2 calls made: 2
+Case 3 status: 429
+Case 3 calls made: 1
+Case 4: each try waits at most 20 seconds.
+Case 4 answer: Hi back.

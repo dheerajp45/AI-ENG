@@ -1,0 +1,5 @@
+Case 1 (retry after bad JSON):
+Attempt 1 failed: Invalid JSON: EOF while parsing a value at line 1 column 24
+{'status': 'ok', 'ticket': {'category': 'billing', 'urgency': 'high'}}
+Case 2 (model refusal):
+{'status': 'refused', 'reason': 'I cannot help with private passwords.'}

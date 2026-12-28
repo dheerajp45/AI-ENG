@@ -1,0 +1,21 @@
+file: handbook.pdf
+title from metadata: Return Policy
+pages found: 2
+
+--- page 1 (37 words) ---
+source: handbook.pdf
+| ACME Help Center
+| Return Policy
+| Most items can be returned within 30 days.
+| Items must be in their original packaging.
+| Open boxes are fine, but the return ship-
+| ping label must be attached.
+| Page 1 of 2
+
+--- page 2 (25 words) ---
+source: handbook.pdf
+| ACME Help Center
+| Damaged items
+| Report damage within 48 hours of delivery.
+| Attach a photo of the item and the box.
+| Page 2 of 2

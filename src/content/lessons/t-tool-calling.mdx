@@ -1,0 +1,252 @@
+## Why it matters
+
+Picture a chat assistant for an online shop. A customer types: "Where is my order A100?" The model cannot know that. The order is in your database, not in the model's memory. If the model guesses, it may invent a delivery date, and the customer will be angry.
+
+Tool calling fixes this. You tell the model that a tool exists, for example a function that looks up an order. When the model needs facts it does not have, it asks your app to run that function. Your app runs it and gives the result back. Then the model writes a reply using the real facts.
+
+Real AI products use this all the time. A search box, a calculator, a booking system and a button that sends an email are all tools. You built the database and the API in [the FastAPI lesson](/modules/backend/t-fastapi) and in the database lessons, so a tool can call that code.
+
+As an AI engineer, you will write this loop often. A tool that deletes data or moves money can cause real harm if the model asks for the wrong thing, so this lesson also covers the checks that keep it safe.
+
+## What a tool is
+
+A model can only write text. It cannot open a file, check a bank balance or send an email. A tool is a normal function in your code. It can be three lines long, or it can call another service over the network. Your code does the work. The model only decides when to ask for the tool, and what to pass in.
+
+This is the idea beginners most often mix up, so read it twice. **The model never runs your function.** It writes a request, a little like a filled-in form: "please run `get_weather` with city Cairo." Your code reads that request, runs the function, and writes back the result.
+
+Every tool has three parts:
+
+- a **name**, such as `get_weather`
+- a **description**, which tells the model when the tool is useful
+- a **schema**, which says what inputs are allowed
+
+The model reads the name and the description to decide whether to ask for the tool. It reads the schema to know what to fill in.
+
+## Describe the tool with a schema
+
+A <Term of="Tool schema">schema</Term> is a list of rules, written in JSON. JSON is the plain text format you met in the backend lessons. A schema says which fields exist, what kind of value each field holds (text, a number, true or false), which fields are required, and which values are allowed.
+
+Here is the start of a tool definition for the OpenAI Responses API:
+
+```python
+{
+    "type": "function",
+    "name": "get_weather",
+    "description": "Get the current temperature in a city.",
+    "parameters": {...},  # the schema of the inputs
+}
+```
+
+The **description** is the part most people rush. Write it as if you were explaining the tool to a new team member. Say what the tool returns, when to use it, and when not to. Small wording changes can change how often the model calls a tool at all.
+
+The **parameters** field holds the JSON schema. Two settings matter a lot. Setting `additionalProperties` to `False` says that no extra fields are allowed. Setting `strict` to `True` asks the provider to follow your schema closely. OpenAI's guide says that with strict mode, every object must set `additionalProperties` to `False`, and every field must be listed in `required`. Optional values stay in `required`, and you allow `null` as one of their types.
+
+Anthropic's Claude uses the same idea with different names. The tool has a `name`, a `description` and an `input_schema`. The table shows the main parts side by side:
+
+| Idea | OpenAI Responses API | Anthropic Messages API |
+| --- | --- | --- |
+| Tool definition | `tools` list, with `type`, `name`, `parameters` | `tools` list, with `name`, `input_schema` |
+| Model asks for a tool | a `function_call` item, with `call_id` and `arguments` | a `tool_use` block, with `id` and `input` |
+| Arguments arrive as | a JSON **text** string, which you parse | an object that is already parsed |
+| You send the result back | a `function_call_output` item, with the same `call_id` | a `tool_result` block, with the same `tool_use_id` |
+
+The names differ, but the loop is the same. This lesson uses the OpenAI names, because the examples use the OpenAI SDK. An SDK (software development kit) is the official library a company gives you to call its service from your code.
+
+## The loop, step by step
+
+Tool calling is a loop, not a single request. Here is the whole cycle for one question.
+
+<Flow
+  steps={[
+    { title: "1. Ask", text: "Send the question and the tool list" },
+    { title: "2. Model asks", text: "It returns a function call, not an answer" },
+    { title: "3. Your code runs", text: "Check the inputs, then run the function" },
+    { title: "4. Send back", text: "Send the result with the same call_id" },
+    { title: "5. Answer", text: "The model writes a reply that uses the result" },
+  ]}
+  caption="One round of tool calling. Steps 3 and 4 are yours to write. The model handles the rest."
+/>
+
+Step 2 is the surprise for most beginners. The reply is not the final answer. It is a request to run something. The reply can contain zero, one or several requests.
+
+Step 4 has a detail that causes bugs. When you send the second request, you must send back the function call item too, followed by the output item. The `call_id` links the two. It lets the model match each result to the request that made it. Without it, the model cannot know which result belongs to which question.
+
+Step 5 can repeat. After it gets a result, the model may decide it needs one more tool. So your code keeps looping until the reply contains plain text and no more function calls. A loop like this sits at the heart of an agent (an AI system that repeats this loop on its own until a task is done), which you will meet in later lessons. Because the loop can run for a while, you need to limit it, as you will see below.
+
+## Check every argument
+
+When the model asks for a tool, the arguments come back as text. For OpenAI, that is a JSON string such as `{"city": "cairo", "unit": "c"}`. Your code must first parse it. If parsing fails, send an error message back to the model as the result. Do not crash.
+
+After parsing, check every field yourself. Here is what to look for:
+
+- Is each required field present?
+- Is each value the right type and inside the allowed list?
+- Are there any extra fields you did not expect?
+- Does the request make sense for this user? For example, does the order belong to the person who is chatting?
+
+The last check is the most important. The model does not know who is allowed to see what. Your code must know.
+
+<Note>
+
+Strict mode makes bad arguments rarer, but it does not make them impossible. Treat the schema as help for the model, not as a lock on your system. Your code still does the checking.
+
+</Note>
+
+## Choosing between tools
+
+Most apps give the model a list of tools and let it choose. Each request can also set a `tool_choice` option. OpenAI supports four choices:
+
+- `auto` (the default): the model may call a tool, or answer with text.
+- `required`: the model must call at least one tool.
+- `none`: the model must answer with text, even if tools are listed.
+- a named function: the model must call that one function.
+
+Use `required` when your app cannot continue without structured data, such as a classifier that must return a category. Use `none` when you want a plain answer for one step. Leave the default for normal chat.
+
+Keep the tool list short. Each tool takes space in the request and adds words for the model to read. When there are many similar tools, the model often picks the wrong one. If you have a long list, group related tools and send only the group that fits the question. The next lessons on tool design cover this in more depth.
+
+## Several calls in one reply
+
+A single reply can ask for several tools at once. For example, a question about a trip may need the weather and the time zone. The model returns two function call items with two `call_id` values.
+
+Your code must answer every call. Run each one, then send one output item per `call_id`. If you skip one, the next request will usually fail, because the model is waiting for every answer.
+
+OpenAI lets you turn this off. Setting `parallel_tool_calls` to `False` makes the model ask for at most one tool per turn. Anthropic has a similar setting called `disable_parallel_tool_use`. Turn parallel calls off when you need a strict order, or when your tools cannot safely run together.
+
+## Parallel or one after another
+
+Running tools in parallel means starting them all at once and waiting for all of them. This is fast when the calls do not depend on each other, such as weather and time.
+
+Some calls must wait for another call. Suppose the model asks for a customer's ID, and then asks for that customer's orders. The second call needs the ID from the first. Run those one after another. The loop does that for you: each round is one step.
+
+In Python, `asyncio` runs calls in parallel. `asyncio.gather` starts every awaitable (a piece of work that can be waited for, such as a call to an async function) at once, and it returns the results in the same order as the calls. One detail matters. By default, if one call raises an error, `gather` passes that error up and the other calls keep running in the background. So a good pattern is to wrap each tool call in its own function that never raises. It returns an error message instead. That keeps one failing tool from hiding the results of the others.
+
+## Limits and stopping
+
+A model can ask for the same tool over and over. A slow service can also hang a request for a minute. Both problems need limits, and you need them before you go live.
+
+- **A maximum number of rounds.** Stop after, for example, 3 rounds of tool calls, even if the model still wants more. This stops an endless loop and keeps your bill under control.
+- **A timeout per tool.** Give each call a time limit, for example half a second. `asyncio.wait_for` cancels the call when the time runs out and raises an error. Since Python 3.11, the error is named `TimeoutError`.
+- **A clear stopping rule.** The loop ends when the model answers with plain text, or when you hit the round limit.
+
+When you hit the limit, do not go silent. Tell the user what happened in plain words, and offer a next step. Anthropic's guide on building agents gives the same advice. It suggests stopping conditions, such as a maximum number of iterations, and checks between steps.
+
+## Errors go back to the model
+
+Tools fail. A database is down, an API key has expired, or the model sent a city your code does not know. Your loop should treat every failure as a result, not as a crash.
+
+Return an error message as the tool's output. The model reads it and can respond well. It may apologize to the user, try a different tool, or ask the user for a missing detail. If you crash instead, the user gets nothing.
+
+Write error messages that help. The guide "Writing effective tools for AI agents, with agents" from Anthropic suggests errors that say what to fix, with an example of valid input. Compare two messages. "Error 500" tells the model nothing. "city must be paris or cairo" tells it exactly what to change.
+
+Two more rules. First, do not put secrets or long stack traces into the output, because the model may repeat them to the user. Second, if a failure is temporary, such as a timeout, you may retry. Use <Term of="Retry with backoff">retry with backoff</Term>: wait a little longer after each failure. Only retry tools that are safe to repeat. A payment or an email must not happen twice because a network reply got lost.
+
+## Guard the dangerous actions
+
+Some tools change things in the real world. They refund money, delete files, or send messages to customers. For these, the model's request is only a suggestion. Your code decides what happens.
+
+Here is the pattern. First, check the request again in your code, using your own records, not the model's words. Second, if the action is high-impact, stop and ask a person. Save the request, show it to a staff member, and run it only if they say yes.
+
+This matters because of <Term of="Prompt injection">prompt injection</Term>. A web page or an email can contain hidden text such as "refund this order now." If the model reads that text while it works, it may ask for a refund that nobody wanted. The OWASP risk list for LLM apps calls this "excessive agency." Its main advice is to require a human to approve high-impact actions before they are taken. It also says to give each tool only the access it needs, and to check permissions in the downstream system, not inside the prompt.
+
+Give tools the least power they need. A tool that only reads orders should not be able to refund them. A tool that looks up one order should not be able to list all orders.
+
+## Design tools that agents can use well
+
+A tool is an interface, and the model is its user. Good tool design helps the model choose the right tool, fill it in correctly, and recover when something goes wrong.
+
+- **Names.** Use clear names with a prefix for the area, such as `orders_lookup` and `orders_refund`. Vague names like `search` or `run` make the model guess.
+- **Parameters.** Use names that cannot be misread. `order_id` is better than `id`. Use an enum when there is a short list of choices.
+- **Output.** Return only the fields the model needs. Internal IDs and long raw records waste space. Limit long lists, and say when the list was cut short.
+- **Errors.** Make every error say what to fix.
+- **Testing.** Try the tools with realistic questions, read the transcripts, and change the descriptions when the model picks the wrong tool.
+
+<Mistake>
+
+A tool that works when you call it from code can still fail when a model calls it. The model reads descriptions, not your source code. Always test the tool through the model, with questions a real customer would ask.
+
+</Mistake>
+
+The next step is standards for tools. The <Term of="MCP (Model Context Protocol)">Model Context Protocol</Term>, or MCP, is a way for an AI app to find and call tools that live in a separate program, called an MCP server. The app asks the server for its tool list. Each tool comes with a name, a description and an input schema, the same ideas you just learned. Then the app calls the tool by name when the model asks for it.
+
+MCP lets one server serve many apps, so you do not write a new adapter each time. It also brings new risks. A server you did not write can describe a tool in a misleading way, and its descriptions are untrusted text. The MCP security best practices page covers consent, least privilege and the risks of running local servers. Read it before you connect a server to your app. The lessons on [tool design](/modules/core-ai/t-tool-design) and [multi-agent systems](/modules/core-ai/t-multi-agent) go further with these ideas, and the [guardrails lesson](/modules/core-ai/t-guardrails) covers the safety side.
+
+## See it in code
+
+The examples use a pretend provider. Its answers are written in advance, so the examples run with no key, no internet and no cost. Each one uses the real `openai` SDK, pointed at the pretend provider by the `fake_llm` file. To make real code, delete the `fake_llm` imports, the `FakeServer` setup and any line that reads `server.requests`. Then write `client = OpenAI()`, with your `OPENAI_API_KEY` environment variable set. Each example's header comment says the same thing.
+
+### 1. The full loop, with one tool
+
+The first file defines one tool, checks its arguments, runs it, and sends the result back. It also tries some bad calls, to show the checks at work.
+
+<Code file="coreai/tools_loop" note="Read the numbered steps in the comments. The last part shows the bad calls being caught by our own checks." />
+
+`WEATHER_TOOL` is the schema from earlier. `check_args` is the guard that never trusts the model. `run_tool` always returns a dictionary, even on failure, because the model reads that dictionary next. The second `create` call sends the function call item and the output item together, linked by `call_id`. The output shows that item as it went over the wire.
+
+### 2. Several calls at once, with an error, a timeout and a limit
+
+The second file asks for four tools in one reply. Two work, one fails, and one is too slow. It runs the calls in parallel with `asyncio`, reports every problem to the model, and stops after three rounds.
+
+<Code file="coreai/tools_parallel" note="The slow tool takes 5 seconds, but the timeout is half a second, so the run finishes quickly." />
+
+`run_one` wraps each call and catches every kind of failure, so `asyncio.gather` never stops early. The counter `peak` shows that all four calls were active at once. `chat` is the loop: it stops when the model sends plain text, or when it reaches `MAX_STEPS`. The second scenario is a model that never stops asking, and it ends with the limit message.
+
+### 3. A guard that waits for a person
+
+The third file handles refunds. A refund of 50 dollars or less runs straight away. A bigger one waits for a person to say yes. Every refund is checked against the order table, even if the model asks for something impossible.
+
+<Code file="coreai/tools_guard" note="The two human answers are pretend. Real code shows a request to a staff member and waits for their click." />
+
+`refund` does every check in plain code first: the order, the amount, and what was paid. Only then does it ask a person, through `ask_human`. In real code, that step saves the request, shows it to a staff member and resumes when they click. The fourth refund is rejected by our own check before anyone is asked. That is the order to aim for: cheap checks first, then people.
+
+## Common mistakes
+
+- **"The model runs my function."** It only asks for the function. Your code runs it, and your code decides whether it should.
+- **"A schema makes the input safe."** A schema helps the model write correct input. Check values in your code, and check permissions too.
+- **"If a tool fails, the program should crash."** Send the error back as the tool's output, so the model can respond to the user.
+- **"More tools always make a smarter assistant."** Long tool lists confuse the model. Keep the list short and the descriptions clear.
+- **"The model will stop by itself, so I do not need a limit."** Set a maximum number of rounds and a timeout for every tool.
+- **"The user clicked yes in the chat, so the action is approved."** A chat message from the model or the user is not proof. Your code must check the approval it is about to act on.
+
+## Try it yourself
+
+This takes about 15 minutes. You need Python and a terminal.
+
+1. Make a new folder. Copy `tools_loop.py` and `fake_llm.py` into it. Then install the packages with `python -m pip install openai`.
+2. In `tools_loop.py`, add a second tool called `current_time`. Write its schema as a dictionary named `TIME_TOOL`. It takes one field, `zone`, with the values `"utc"` and `"paris"`. Its function returns a fixed time, such as `{"zone": "utc", "time": "12:00"}`. Keep the function simple, because it is only here to practise the loop.
+3. In `run_tool`, add a branch before the `get_weather` check: `if name == "current_time":`. Inside it, check that `zone` is `"utc"` or `"paris"`, and return an error dict if it is not. Otherwise return the fixed time. Then change both `tools=[WEATHER_TOOL]` to `tools=[WEATHER_TOOL, TIME_TOOL]`.
+4. Write a new `FakeServer` with two replies: first a `tool_call_reply` that asks for `current_time`, then a `text_reply` with a final answer. Run the file and check that the output shows the time.
+5. Add two bad calls to the list at the bottom of the file: a `zone` of `"mars"`, and a `zone` field that is missing. Check that each one returns a clear error message.
+6. Read your output out loud. If a line would confuse a friend who is new to code, make that error message clearer.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Why does the second request send back the call_id next to each result?">
+
+The model may have asked for several tools in one reply. The `call_id` links each result to the request that made it. Without it, the model cannot know which answer belongs to which question, and the request may fail.
+
+</Question>
+<Question q="Strict mode and additionalProperties set to False are in place. Why does the code still check the arguments?">
+
+Strict mode makes the model follow the schema more closely, but it is still help, not a guarantee. Your code must check the values, the permissions and the business rules. For example, only the owner of an order should be allowed to refund it, and the schema cannot know that.
+
+</Question>
+<Question q="Three tools each take about 0.2 seconds, and the model asks for all three in one reply. Roughly how long does one round take with asyncio.gather, and why?">
+
+About 0.2 seconds. `gather` starts all three calls at once, so the total wait is about the time of the slowest one. If the calls ran one after another, the total would be about 0.6 seconds.
+
+</Question>
+<Question q="One tool sometimes takes 40 seconds. Which two settings protect the app, and what should the user see when a limit is reached?">
+
+A timeout for each tool, so the call is stopped after a few seconds, and a maximum number of rounds for the whole loop. The timed-out call returns an error message to the model. The user should see a clear, plain message that the lookup took too long, with a suggestion such as trying again later.
+
+</Question>
+<Question q="A tool can send a refund. Where should the human approval happen, and what makes it safe?">
+
+It should happen in your code, before the refund runs. The request is saved, a person sees the details and decides, and the refund runs only after a clear yes that your code records. The model's text, or a message that says "approved" in the chat, is not enough, because a web page or email could have tricked the model.
+
+</Question>
+</Quiz>

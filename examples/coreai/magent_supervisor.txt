@@ -1,0 +1,19 @@
+Supervisor call 1 | items in window: 1
+  272 in, 24 out
+  lead calls ask_billing
+  billing: 1 task message in its window
+  billing: 164 in, 30 out
+  lead calls ask_returns
+  returns: 1 task message in its window
+  returns: 140 in, 26 out
+Supervisor call 2 | items in window: 5
+  520 in, 48 out
+
+Last item in the lead's window:
+  {"type":"function_call_output","call_id":"call_returns","output":"{\"answer\":\"The coffee grinder is covered for 30 days after delivery. A cracked lid is covered, so the customer can choose a replacement or a refund. Keep order number A-1042 for the claim.\"}"}
+Supervisor answer:
+  I checked order A-1042 for you. It shows two $24.50 charges on 3 December, and the second one can be refunded to your card in 5 to 7 working days once you confirm. The grinder arrived with a cracked lid, which is covered for 30 days, so you can choose a replacement or a refund for it. Would you like me to start either one?
+Token totals:
+  supervisor: 792 in, 72 out
+  specialists: 304 in, 56 out
+  all calls: 1096 in, 128 out (1224 tokens)

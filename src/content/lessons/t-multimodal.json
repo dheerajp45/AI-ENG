@@ -1,0 +1,69 @@
+{
+  "lead": "How to send a picture to an AI model, get clean data back from a receipt or invoice, and keep the cost and privacy under control.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Images and vision",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/images-vision",
+      "usedFor": "The three ways to send a picture, the detail levels, the 32 by 32 patch rule, the multiplier table, the limits, and the privacy notes about metadata and signed URLs."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Which models accept image input, including GPT-6 Luna and GPT-6.3 Astra."
+    },
+    {
+      "title": "Structured outputs",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/structured-outputs",
+      "usedFor": "Calling responses.parse with a Pydantic model passed as text_format, and the note that its examples are text only."
+    },
+    {
+      "title": "Image generation",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/image-generation",
+      "usedFor": "The image_generation tool and its action values: generate, edit and auto."
+    },
+    {
+      "title": "Video generation",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/video-generation",
+      "usedFor": "That OpenAI's video pages cover making video, not reading it, and the Sora shutdown date."
+    },
+    {
+      "title": "Audio",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/audio",
+      "usedFor": "The chain of speech-to-text, text model and text-to-speech for voice apps built on text agents."
+    },
+    {
+      "title": "Vision",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/vision",
+      "usedFor": "Claude's 28 by 28 pixel block rule, the request limits on images, and the 10 MB base64 limit."
+    },
+    {
+      "title": "Video understanding",
+      "by": "Google, Gemini API",
+      "year": "2026",
+      "url": "https://aistudio.google.com/docs/video-understanding",
+      "usedFor": "Video input methods, about 100 tokens per second at low resolution, the 3 hour default, and the MM:SS timestamp format."
+    },
+    {
+      "title": "Audio understanding",
+      "by": "Google, Gemini API",
+      "year": "2026",
+      "url": "https://aistudio.google.com/docs/audio",
+      "usedFor": "Asking questions about a recording, the supported audio formats, and 32 tokens per second of audio."
+    }
+  ]
+}

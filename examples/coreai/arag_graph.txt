@@ -1,0 +1,7 @@
+Local Q: Which team maintains the database Project Atlas uses?
+Vector top-2: [('n0', 'Project Atlas depends on AuthService.'), ('n2', 'TokenDB is maintained by the Security team.')]
+Graph walk: ['Project Atlas --depends_on--> AuthService', 'AuthService --uses--> TokenDB', 'TokenDB --maintained_by--> Security team']
+Graph local answer: Security team maintains TokenDB used by Atlas.
+Global Q: What is the main shared dependency across projects?
+Incoming counts: {'AuthService': 2, 'TokenDB': 1, 'Security team': 1, 'LedgerDB': 1, 'Finance': 1}
+Graph global answer: AuthService is the main shared hub (2 projects).

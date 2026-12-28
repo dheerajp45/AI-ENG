@@ -1,0 +1,295 @@
+## Why it matters
+
+A shop adds a "chat with our documents" helper and loads its help centre and handbook into it. A customer asks: "My mug arrived broken. What do I do?"
+
+The helper answers with the normal returns rule. The real answer sits on page 2 of the same PDF: report damage within 48 hours and attach a photo. The helper never found it: the parser had jumbled the page header, the footer and the words, and a prices table had come out as loose numbers.
+
+The model did not invent anything: it answered from the text it was handed. Many bad answers in document assistants start in the step that reads files. The pattern behind the helper is <Term of="RAG (Retrieval-Augmented Generation)">RAG</Term>: find the right pieces of your own text and give them to a model with the question. [Embeddings & vector databases](/modules/core-ai/t-embeddings-vectordb) and [RAG — basic to advanced](/modules/core-ai/t-rag) cover search and answering. This lesson covers the step before both.
+
+## What an ingestion pipeline does
+
+Ingestion means turning a pile of files into pieces a search system can use. The reading step is called <Term>Document parsing</Term>: pulling clean, structured text and tables out of a PDF, a web page or an Office file. Think of a library: someone unpacks the boxes, removes the stamp from every page, writes a card for each chapter and shelves the books.
+
+<Flow
+  steps={[
+    { title: "Find", text: "List new or changed files" },
+    { title: "Parse", text: "Extract text, tables and headings" },
+    { title: "Clean", text: "Remove headers, footers and noise" },
+    { title: "Chunk", text: "Split by structure, add context" },
+    { title: "Store", text: "Save chunks, metadata and a file hash" },
+  ]}
+  caption="One pass of an ingestion pipeline. Each step is explained below."
+/>
+
+Every chunk is a small piece of text plus facts about it: which file, which page, which section. You met embeddings last lesson; here we get the text right before it becomes numbers.
+
+## PDFs: text without structure
+
+A PDF does not store paragraphs or headings like a word processor. It stores drawing instructions for each page: draw these letters at this spot, draw a line here. Two PDFs look the same on screen but behave very differently:
+
+- A **digital PDF** was saved from a program such as Word. Each page has a text layer: real characters that tools such as pypdf and PyMuPDF can read.
+- A **scanned PDF** is a stack of photos of paper. It has no text layer, so a parser may return an empty string for every page.
+
+### Layout pitfalls
+
+- **Columns.** Nothing says "read the left column first". A simple extractor reads across the page, so lines from two columns land side by side and both sentences break.
+- **Headers, footers and page numbers.** "ACME Help Center" and "Page 1 of 2" are text at fixed spots. They repeat on every page, so every chunk from the file carries the same words and looks alike.
+- **Line breaks and hyphens.** A wrapped word arrives as "ship-", a line break, then "ping". "shipping" matches neither piece.
+- **Reading order.** Captions, footnotes and text boxes sit by position, so a caption can land inside the paragraph it describes.
+- **Odd characters.** Ligatures print two letters as one shape: "ﬁ" for "fi", "ﬂ" for "fl". PDFs also hold non-breaking spaces that look like spaces but do not match one.
+
+<Example>
+
+A page has "Most items can be returned within 30 days." on the left and "Damaged items must be reported within 48 hours." on the right. A line-by-line extractor returns: "Most items can be Damaged items must be returned within 30 days. reported within 48 hours." Every word is right; the meaning is ruined.
+
+</Example>
+
+## Scans and images: when you need OCR
+
+A scanned page or a photo of a receipt has no text layer. The computer sees a grid of coloured dots and must recognise letter shapes. That job is called <Term>OCR</Term>, short for optical character recognition.
+
+OCR finds dark marks on a light background and guesses each character. Its error modes:
+
+- **Wrong characters.** 0 and O, 1 and l, 5 and S, rn and m: a price of 10 can become 1O. Dates, amounts and order numbers suffer most, because one wrong digit still looks normal.
+- **Poor images.** Blur, shadows, tilted pages and tight borders hurt. Tesseract's guide suggests scans near 300 dpi, noise removed, pages straightened.
+- **Layout.** OCR returns lines in the order it finds them, so columns mix and tables become a river of words.
+- **Language.** Tell OCR which language to expect, or accents and other scripts become noise. Handwriting and stamps usually fail.
+
+<Note>
+
+Spot-check OCR output against the page images, especially numbers. If "30 days" comes out as "80 days", the text is wrong and the model answers with confidence.
+
+</Note>
+
+OCR is slow, so try the text layer first. Use OCR when a page gives almost no text but holds a large image. Watch too for a text layer full of garbage letters, when the font does not map shapes to real characters; Docling can run OCR on those pages instead if you turn on its option for a broken text layer.
+
+## Tables: keep rows and columns together
+
+A PDF table is letters placed in a grid. Read as plain text it becomes "Item Price In stock Mug 8 yes T-shirt 15 yes". What does 15 belong to? Nothing says. For search, that is a broken fact.
+
+- **Use a table-aware extractor.** PyMuPDF's `find_tables()` looks for the lines and spacing of a grid and returns rows and cells. Its strategies cover tables with borders, without borders, and aligned text.
+- **Export it as markup.** PyMuPDF can return a markdown table, which its docs call optimised for small token sizes and LLM and RAG feeds. Word and Excel files often store table structure already.
+- **Keep the table in one chunk.** A markdown table with its header row explains itself. If it is too long, split between rows and repeat the header row; Docling's chunker does this.
+- **Keep the caption nearby,** such as "Table 2: Delivery prices", to say what the numbers mean.
+- **Check it.** Compare a few rows with the page, count cells per row, and look for a value that slipped a column.
+
+## HTML and Office files
+
+Real folders also hold web pages, Word files, slide decks and spreadsheets.
+
+- **HTML.** A web page already has headings, lists and tables. The trouble is what surrounds the article: menus, cookie banners, adverts and footers. Keep the main content and drop the template. Unstructured and Docling keep headings as headings.
+- **Word (docx).** Paragraphs carry named styles such as "Heading 1" and "Heading 2", alongside lists, tables, headers and footers. Use the styles: a Heading 2 starts a section, a table stays a table. Watch text boxes, which may not follow the order you see.
+- **PowerPoint (pptx).** A deck is a list of slides, each holding shapes: a title, bullet boxes, pictures, tables. Use the slide title as the section and the bullets as text; speaker notes may add detail. The slide number is your page number; shape order is not always reading order.
+- **Excel (xlsx).** A sheet may hide several tables, merged cells and blank rows. Decide what one chunk is. A common choice is one row per chunk with the column headers copied in: "Item: T-shirt, Price: 15, In stock: yes". Read the value a cell shows, not its formula.
+
+## Parsing tools: PyMuPDF, Unstructured, Docling
+
+Three open-source Python tools appear in most RAG projects. One licence note: PyMuPDF uses the AGPL licence, so a closed or commercial product needs a paid licence from its maker. They overlap, and teams often combine them.
+
+| Tool | Strength | Limit |
+| --- | --- | --- |
+| PyMuPDF | Fast, low-level: text, positions, images, tables, OCR hook | You build layout logic and cleaning yourself |
+| Unstructured | Many file types into typed elements with metadata | Fewer file types than the paid API, no incremental loading, needs extra system tools |
+| Docling | Structure-aware: layout, reading order, tables, formulas; exports Markdown, HTML or JSON | Heavier install with its own models |
+
+**PyMuPDF** walks a PDF page by page. Text and tables are one method call each. OCR also needs the Tesseract program installed on your computer. Install PyMuPDF with `python -m pip install pymupdf`. Use it for speed, or when another tool hides a detail you need.
+
+```python
+# PyMuPDF (not run here)
+import pymupdf
+doc = pymupdf.open("handbook.pdf")
+for page in doc:
+    print(page.get_text())
+    for table in page.find_tables().tables:
+        print(table.to_markdown())
+```
+
+**Unstructured** splits a file into typed elements: Title, NarrativeText, ListItem, Table, Header, Footer, PageNumber and more. Each carries metadata such as page number, file name and, for tables, an HTML copy. Since headers and footers are labelled, you can drop them easily. Install it with `python -m pip install "unstructured[pdf]"`; PDFs also need the Poppler and Tesseract programs, and Office files need LibreOffice.
+
+```python
+# Unstructured (not run here)
+from unstructured.partition.pdf import partition_pdf
+
+elements = partition_pdf(filename="handbook.pdf")
+for element in elements:
+    print(element.category, "|", element.text[:60])
+```
+
+**Docling** began at IBM Research and is now a favourite for RAG. It reads PDFs, DOCX, PPTX, XLSX, HTML, EPUB and more, and for hard PDFs it works out page layout, reading order and table structure first. The result is one document object that exports to Markdown, HTML or JSON. It includes OCR engines and chunkers and runs locally. Install it with `python -m pip install docling`.
+
+```python
+# Docling (not run here)
+from docling.document_converter import DocumentConverter
+
+converter = DocumentConverter()
+doc = converter.convert("handbook.pdf").document
+print(doc.export_to_markdown())
+```
+
+Start with PyMuPDF for tidy PDFs, Docling for messy layouts and tables, and Unstructured for mixed folders. Then test each on your worst documents and read the output.
+
+## Markdown: a simple home for structure
+
+Structure survives best as markdown: plain text with `#`, `##` and `###` for heading levels, `-` for list items, and pipe rows for tables.
+
+```markdown
+### Refunds
+
+Refunds go back to the same card.
+
+| Item | Price |
+| --- | --- |
+| Mug | 8 |
+```
+
+Markdown is easy for people and models to read: headings show where sections start, lists stay lists, tables stay grids.
+
+## Cleaning text without breaking it
+
+Raw text needs a wash, not a rebuild. Remove what is not the document, repair what the format broke, and keep everything a reader would call content.
+
+- **Remove boilerplate.** Headers, footers, page numbers, "Downloaded by ...", cookie notices. A simple detector takes the first and last line of each page, replaces digits with a placeholder, and drops lines seen on several pages. In Example 2, "Page 1 of 3" and "Page 2 of 3" become "Page # of #".
+- **Fix odd characters.** Turn ligatures such as "ﬁ" into "fi", and non-breaking spaces into normal spaces.
+- **Collapse spaces, keep paragraphs.** Double spaces, tabs and stray spaces become one space. Keep the blank line between paragraphs: it is the main signal a chunker uses. Join wrapped lines inside a paragraph, never across paragraphs.
+- **De-hyphenate carefully.** "ship-" plus a line break plus "ping" should become "shipping", but "well-" plus "known" should become "well-known". Keep a list of real hyphenated words, and never join across a blank line or heading.
+- **Do not clean meaning.** Keep names, numbers, units and capitals. Keyword search cares about exact forms, and some names are correct in only one spelling.
+
+## Metadata: where each chunk came from
+
+Metadata is facts about a chunk: its document, page and section. Store it beside the chunk, in the same database row or with the vector.
+
+| Field | Example | Use |
+| --- | --- | --- |
+| title | Staff Handbook | A readable source in citations |
+| source | staff_handbook.md or a URL | Opening the original; access rules |
+| page | 3, or slide 7 | "See page 3"; page filters |
+| section | Staff Handbook > Returns > Refunds | The topic the chunk belongs to |
+| chunk | 5 of 9 | Finding, replacing or deleting one chunk |
+
+Titles come from the PDF info or an HTML title tag, but they are often missing or useless ("document (3).pdf"); fall back to the first heading, then the file name. The chunker builds the section path as it walks past headings. Extra fields such as department, language or policy version let you filter before search, for example "only current policies".
+
+## Chunking that follows the document
+
+<Term>Chunking</Term> is cutting a document into focused passages before they are embedded. A whole handbook makes one vague vector; a paragraph about refunds makes a precise one, and it fits in the context window with room for the question.
+
+Anthropic's contextual retrieval guide puts chunks at no more than a few hundred tokens. It also notes that a chunk loses context when cut from the page: "revenue grew 3%" says nothing without the company and the quarter. Chroma's research found chunking choices alone can change retrieval recall by up to 9%. So cut with care:
+
+- **Split on headings, not characters.** A new heading starts a new section, and two sections never share a chunk.
+- **Put the section path in the chunk.** Under "Staff Handbook > Returns > Refunds", "A refund above 200 pounds needs approval" still says what it is about when shown alone.
+- **Pack blocks, not sentences.** Treat paragraphs, lists and tables as blocks and add them while the chunk stays under the limit. If one block is too big, split it between sentences.
+- **Never cut a table.** Keep it whole, or split between rows and repeat the header row.
+- **Count tokens in real code.** Example 3 counts words to stay simple; real code counts with the embedding model's tokenizer. Docling's HybridChunker does this and attaches headings for you.
+
+## Reliable, incremental ingestion
+
+Now the pipeline runs nightly on 5,000 files, and one policy changed today. Re-parsing all 5,000 wastes time and money and risks mixing old chunks with new. You want <Term>Idempotency</Term>: running the job once or ten times gives the same result. Give every file a fingerprint:
+
+1. **Hash the file.** Compute a SHA-256 hash of the file's bytes with Python's hashlib: a short code that changes when one byte changes. Read big files in blocks with `update()`, then call `hexdigest()`.
+2. **Remember it.** One row per file: path, hash, status (ok or failed), chunk count and last error.
+3. **Skip the unchanged.** Same hash and ok: do nothing. Same hash and failed: skip too, noting it failed before.
+4. **Replace the changed.** Parse, clean and chunk a new or changed file, then delete its old chunks and insert the new ones with the new file row.
+5. **Use one transaction.** The delete, the inserts and the file row go together, so a crash cannot leave half the new chunks beside half the old. A sqlite3 `with` block commits on success and rolls back on error.
+
+<More title="What if the chunking rules change, not the file?">
+
+Every hash still matches, so nothing is reprocessed. Store a pipeline version number beside the hash, bump it when the chunker or cleaning rules change, and treat files with an old version as changed.
+
+</More>
+
+## When parsing fails
+
+Some files always fail: encrypted PDFs, corrupt files, scans with no readable text, unknown encodings, or a parser bug. A pipeline must never stop at the first bad file, and never hide it.
+
+- **Catch around each file, not the batch.** Wrap one file's work in `try` and `except`, record the error, and continue. A run that handles 4,999 of 5,000 files and lists the one failure is a success.
+- **Log useful facts.** File path, error type and message. "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff" tells an engineer far more than "parse failed".
+- **Store the failure.** In Example 4 the documents table gets status "failed" and the error text. The file keeps its hash, so the next run skips it instead of failing again; a changed file gets a new hash and a new try.
+- **Keep no chunks from a failed file.** Delete its old chunks and store none. Half a document is worse than a missing one you can see in a report.
+- **Look at the failures.** Print counts at the end of each run and show files that keep failing to a person. When a user asks about a document the assistant has never heard of, this list tells you why.
+
+## See it in code
+
+The four examples run offline and call no model, so there is no pretend provider this time; the only third-party package is pypdf. What to do with the chunks comes later, in [RAG — basic to advanced](/modules/core-ai/t-rag).
+
+### 1. Read a PDF page by page
+
+This file builds a two-page PDF in a temporary folder and reads it with pypdf, one record per page, with the PDF title and page number.
+
+<Code file="coreai/ingest_pdf_pages" />
+
+Page 1 shows the problem: "ACME Help Center" and "Page 1 of 2" are ordinary lines, and "shipping" is split into "ship-" and "ping". pypdf read the PDF's text correctly; the PDF holds nothing more.
+
+### 2. Clean the text
+
+The second file washes three raw pages: it fixes ligatures and odd spaces, removes boilerplate found on page edges, joins broken words and squashes double spaces.
+
+<Code file="coreai/ingest_clean_text" />
+
+"ship-" and "ping" became "shipping", while "well-known" kept its hyphen. "Ofﬁce" and "reﬂective" became plain letters, and the header and "Page # of #" were removed from every page. Words fell from 102 to 79.
+
+### 3. Chunk by structure
+
+The third file reads a markdown handbook: it builds a section path from the headings, splits the body into blocks, cuts long paragraphs only between sentences, and packs blocks up to 40 words. Lists and tables stay whole.
+
+<Code file="coreai/ingest_chunk_markdown" />
+
+Nine chunks come out. "Refunds" gave two chunks because its two paragraphs together are over the 40-word limit, so they cannot share one chunk: one answers "where does my refund go?", the other "who approves a big refund?". The "Opening the shop" list and the Prices table stayed whole. Every chunk starts with its section path, so "A refund above 200 pounds needs approval" arrives under its heading.
+
+### 4. Ingest only what changed
+
+The last file runs four nightly batches over a folder with two good text files and one that is not valid UTF-8; hashes and chunks live in a small SQLite database.
+
+<Code file="coreai/ingest_incremental" />
+
+Run 1 ingests the two good files, logs a UnicodeDecodeError for the broken one and still finishes. Run 2 skips all three. Run 3 edits faq.txt, so only that file is reprocessed and its two old chunks become three. Run 4 fixes broken.txt and succeeds. The table ends with three good files and six chunk rows.
+
+## Common mistakes
+
+- **"Any PDF extractor gives the same text."** Tools and settings differ, and so does reading order. Check sample pages against the original, especially columns and tables.
+- **"A PDF with selectable text never needs OCR."** A broken text layer returns garbage letters. If the text looks like noise, send the page to OCR.
+- **"Cleaning means lowercasing and dropping stop words."** Keep case, punctuation and numbers; embedding and keyword search rely on them. Only repair real damage.
+- **"Split every document into fixed-size chunks."** Fixed sizes ignore headings, sentences and tables. Split by structure first, then pack to a size.
+- **"Re-run everything when one file changes."** That costs time and money and risks duplicates. Hash each file, skip unchanged ones, and replace a changed file's chunks in one transaction.
+- **"A file failed, so skip it quietly."** A failed file is invisible in search. Record its error and hash, print a summary, and review the list.
+
+## Try it yourself
+
+This takes about 15 minutes. You need Python 3.10 or newer; everything works offline once pypdf is installed.
+
+1. Make a new folder `ingest_lab` and copy `ingest_pdf_pages.py`, `ingest_clean_text.py`, `ingest_chunk_markdown.py` and `ingest_incremental.py` into it from `examples/coreai`. Install pypdf with `python -m pip install pypdf==7.4.2`. Run each file and compare the output with its `.txt` file. (`fake_llm.py` is not needed; no model is called.)
+2. In `ingest_pdf_pages.py`, add the line `"Refunds go back to the same card."` to page 1 of `SAMPLE_PAGES`, before the footer. Run it again. How many words does page 1 have now?
+3. In `ingest_clean_text.py`, add a fourth page to `RAW_PAGES` with header `ACME Help Center`, a line ending in `re-` then `fund`, a line with `well-` then `known`, and footer `Page 4 of 4`. Run it. Were "refund" joined and "well-known" kept?
+4. In the same file, put `ACME Help Center` in the middle of page 1, between two content lines, and run again. Is it removed? The detector only checks page edges.
+5. In `ingest_incremental.py`, after the first `ingest(db, docs)` call and before the line `print("== run 2: nothing changed ==")`, add `(docs / "returns.txt").write_text("Returns need a receipt.\n\nGift cards cannot be returned.\n", encoding="utf-8")`. Run it. Run 2 should now show `returns.txt` as a new file, and the chunks table should end with 8 rows. Why is it "new" and not "skip"?
+6. Change `MAX_WORDS` in `ingest_chunk_markdown.py` from 40 to 25 and run it. Which chunks changed, and did the Prices table stay whole?
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="A 40-page policy PDF has the same header, footer and page numbers on every page. Why remove them before chunking, and how could you find them automatically?">
+
+They repeat on every page, so they waste space and make all chunks from the file look alike. Collect the first and last line of each page, replace digits with a placeholder so "Page 1 of 12" matches "Page 2 of 12", and drop lines seen on several pages.
+
+</Question>
+<Question q="You extract a 10-page PDF and get almost no text, but the pages look full of words in a viewer. What is probably wrong, and what do you do next?">
+
+It is probably a scan or image-only export with no text layer. Run OCR on its pages, after checking a sample, choosing the language and fixing blur or tilt where you can. Compare a few pages, especially numbers, with the images.
+
+</Question>
+<Question q="Why is a markdown table usually better for a chunk than the same table read as plain text?">
+
+Markdown keeps the grid: each row stays on its own line, and the header row names the columns. "T-shirt | 15 | yes" keeps the price with the item; plain text gives "T-shirt 15 yes" with nothing to explain 15. Keep the table in one chunk, or repeat the header row if it must be split.
+
+</Question>
+<Question q="Your team edits one chapter out of 500 files and runs the pipeline again. How do you make sure only that chapter is processed and no duplicate chunks appear?">
+
+Store a hash and status for each file. Hash every file on each run and skip unchanged ones. For the edited file, delete its old chunks and insert the new ones with the new hash in one transaction, so a re-run replaces instead of duplicating.
+
+</Question>
+<Question q="One file fails to parse in tonight's run. What should the pipeline do, and what should it record?">
+
+Catch the error for that file only, store no chunks for it, and carry on. Record its path, hash, status "failed" and the error message, print a summary, and review failed rows. The stored hash lets the next run skip it until the file changes.
+
+</Question>
+</Quiz>

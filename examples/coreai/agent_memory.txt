@@ -1,0 +1,31 @@
+Short-term memory, budget 22 words:
+  turn 1: sent 2 messages, 11 words
+    system: You are a shop helper. Be brief.
+    user: My name is Ana.
+    newest message is the question: True
+  turn 2: sent 4 messages, 20 words
+    system: You are a shop helper. Be brief.
+    user: My name is Ana.
+    assistant: Hi, nice to meet you.
+    user: I like short answers.
+    newest message is the question: True
+  turn 3: sent 4 messages, 21 words
+    system: You are a shop helper. Be brief.
+    user: I like short answers.
+    assistant: Noted, short answers it is.
+    user: What is two plus two?
+    newest message is the question: True
+  turn 4: sent 2 messages, 26 words
+    system: You are a shop helper. Be brief.
+    user: Please explain every refund rule w
+    newest message is the question: True
+Long-term memory, in a new chat:
+  recalled:
+    Ana prefers short answers in English.
+    The customer's name is Ana.
+  answer: Yes. Ana likes short answers.
+  system text:
+    You are a shop helper. Be brief.
+  known facts sent:
+    Ana prefers short answers in English.
+    The customer's name is Ana.

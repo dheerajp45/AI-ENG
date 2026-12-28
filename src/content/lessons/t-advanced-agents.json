@@ -1,0 +1,83 @@
+{
+  "lead": "How to let agents use screens, run code safely, survive multi-day crashes, and delegate work to other agents—and when to keep things simple instead.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Computer use tool",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool",
+      "usedFor": "How Claude computer use works as a client toolset, and VM/container safety guidance."
+    },
+    {
+      "title": "Computer use",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/tools-computer-use",
+      "usedFor": "Responses API computer-use loop, safety checks, and sandbox recommendations."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Current OpenAI model names used in code examples (gpt-6-luna, gpt-6-astra)."
+    },
+    {
+      "title": "ARIA snapshots",
+      "by": "Playwright",
+      "year": "2026",
+      "url": "https://playwright.dev/python/docs/aria-snapshots",
+      "usedFor": "Capturing a web page's accessibility tree with page.aria_snapshot()."
+    },
+    {
+      "title": "LLM01:2025 Prompt Injection",
+      "by": "OWASP",
+      "year": "2025",
+      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "usedFor": "Indirect prompt injection risks from untrusted web pages and documents."
+    },
+    {
+      "title": "E2B Sandboxes",
+      "by": "E2B",
+      "year": "2026",
+      "url": "https://e2b.dev/docs",
+      "usedFor": "Firecracker microVM isolation for running agent-generated code."
+    },
+    {
+      "title": "The Durable Execution behind always-on agents",
+      "by": "Temporal",
+      "year": "2026",
+      "url": "https://temporal.io/blog/the-durable-execution-behind-always-on-agents",
+      "usedFor": "Why long-running agents need durable execution and crash-safe recovery."
+    },
+    {
+      "title": "Temporal Python SDK developer guide",
+      "by": "Temporal",
+      "year": "2026",
+      "url": "https://docs.temporal.io/develop/python",
+      "usedFor": "Workflows (@workflow.defn), Activities (@activity.defn), signals, and wait_condition."
+    },
+    {
+      "title": "Agent2Agent (A2A) Protocol Specification",
+      "by": "Linux Foundation / A2A Project",
+      "year": "2026",
+      "url": "https://a2a-protocol.org/latest/specification/",
+      "usedFor": "Agent Cards (/.well-known/agent-card.json), JSON-RPC message/send, and Task lifecycle states."
+    },
+    {
+      "title": "Model Context Protocol (MCP) Architecture",
+      "by": "Model Context Protocol",
+      "year": "2026",
+      "url": "https://modelcontextprotocol.io/docs/learn/architecture",
+      "usedFor": "How MCP connects an agent to tools and data, complementing A2A."
+    },
+    {
+      "title": "Building effective agents",
+      "by": "Anthropic",
+      "year": "2024",
+      "url": "https://www.anthropic.com/research/building-effective-agents",
+      "usedFor": "The distinction between workflows and autonomous agents, and starting simple."
+    }
+  ]
+}

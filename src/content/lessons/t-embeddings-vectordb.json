@@ -1,0 +1,90 @@
+{
+  "lead": "Turn text into lists of numbers that capture meaning, store them, and find the closest matches, even when the words are different.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Vector embeddings",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/embeddings",
+      "usedFor": "The model text-embedding-3-small, its 1,536 default numbers, the larger model, and sending a list of texts."
+    },
+    {
+      "title": "Create embeddings",
+      "by": "OpenAI API reference",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/reference/resources/embeddings/methods/create",
+      "usedFor": "The request fields (model and input), the response shape with index, and the limit of 2,048 inputs per request."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Checking the current model names before we used them in the examples."
+    },
+    {
+      "title": "all-MiniLM-L6-v2 model card",
+      "by": "Sentence Transformers, Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+      "usedFor": "The 384 numbers per text, the 256 word piece limit, and the encode call used in the examples."
+    },
+    {
+      "title": "Sentence Transformers documentation",
+      "by": "sbert.net",
+      "year": "2026",
+      "url": "https://www.sbert.net/",
+      "usedFor": "Loading a model by name and comparing embeddings on your own machine."
+    },
+    {
+      "title": "Retrieve & Re-Rank",
+      "by": "sbert.net",
+      "year": "2026",
+      "url": "https://sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html",
+      "usedFor": "The two-stage pattern: a bi-encoder retrieves candidates, a cross-encoder re-ranks them."
+    },
+    {
+      "title": "pgvector",
+      "by": "pgvector project, GitHub",
+      "year": "2026",
+      "url": "https://github.com/pgvector/pgvector",
+      "usedFor": "The vector column, the cosine distance operator, the HNSW index and vector_cosine_ops in the SQL sketch."
+    },
+    {
+      "title": "Chunking Strategies for LLM Applications",
+      "by": "Pinecone Learn",
+      "year": "2026",
+      "url": "https://www.pinecone.io/learn/chunking-strategies/",
+      "usedFor": "Chunk sizes to try, and the idea that a chunk should make sense on its own."
+    },
+    {
+      "title": "Reciprocal rank fusion",
+      "by": "Elastic, Elasticsearch docs",
+      "year": "2026",
+      "url": "https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion",
+      "usedFor": "The formula 1 / (k + rank), rank starting at 1, and the default constant k of 60."
+    },
+    {
+      "title": "Okapi BM25",
+      "by": "Wikipedia contributors",
+      "year": "2026",
+      "url": "https://en.wikipedia.org/wiki/Okapi_BM25",
+      "usedFor": "The BM25 formula, the roles of k1 and b, and their typical values."
+    },
+    {
+      "title": "FAISS",
+      "by": "Meta Research, GitHub",
+      "year": "2026",
+      "url": "https://github.com/facebookresearch/faiss",
+      "usedFor": "FAISS as a library for similarity search of dense vectors, not a database."
+    },
+    {
+      "title": "Chroma",
+      "by": "Chroma",
+      "year": "2026",
+      "url": "https://www.trychroma.com/",
+      "usedFor": "Chroma as open-source search infrastructure that can run locally with Python."
+    }
+  ]
+}

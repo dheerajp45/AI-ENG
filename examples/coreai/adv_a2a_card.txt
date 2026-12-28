@@ -1,0 +1,48 @@
+Agent Card JSON:
+{
+  "name": "Invoice Checker Agent",
+  "description": "Checks invoices against purchase orders.",
+  "version": "1.0.0",
+  "supportedInterfaces": [
+    {
+      "url": "https://agents.example.com/a2a/v1",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "skills": [
+    {
+      "id": "check-invoice",
+      "name": "Check invoice",
+      "description": "Verifies totals and line items."
+    }
+  ]
+}
+
+Validated JSON-RPC request:
+{
+  "jsonrpc": "2.0",
+  "id": "req-101",
+  "method": "SendMessage",
+  "params": {
+    "message": {
+      "messageId": "msg-001",
+      "role": "user",
+      "parts": [
+        {
+          "kind": "text",
+          "text": "Check invoice #88 vs PO #12."
+        }
+      ]
+    }
+  }
+}
+
+Task result: {"id":"task-501","contextId":"ctx-900","status":{"state":"TASK_STATE_COMPLETED"},"artifacts":[{"name":"result.json","match":true}]}
+
+Invalid request check:
+Caught 2 validation errors.

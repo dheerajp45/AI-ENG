@@ -1,0 +1,8 @@
+Effort sent: {'effort': 'low'}
+  Tokens -> input: 80, reasoning: 90, visible: 90
+  Example cost (illustrative): $0.00784
+  Answer: Add new column, dual-write, backfill, switch reads.
+Effort sent: {'effort': 'high'}
+  Tokens -> input: 80, reasoning: 520, visible: 120
+  Example cost (illustrative): $0.02624
+  Answer: 1) Add new column. 2) Dual-write. 3) Backfill. 4) Switch reads. 5) Drop old column next deploy.

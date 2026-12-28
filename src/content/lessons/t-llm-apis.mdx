@@ -1,0 +1,301 @@
+## Why it matters
+
+Imagine you are building a homework helper for a school app. A student types a question on a phone. Your server must send that question to an AI model, get the answer back, check it, and show it on the screen. The code that does this part is yours to write.
+
+A product calls the model from code, many times a day, and tracks its cost.
+
+A provider is the company that runs a model, such as OpenAI, Anthropic or Google. Each provider offers an <Term of="API (Application Programming Interface)">API</Term>. An API is a set of rules that lets your program ask a service for something. Your program sends a request, and the service sends back a response. These messages travel over HTTP, the web protocol from Module 3. The AI call goes inside your FastAPI functions.
+
+Providers also publish an SDK, which stands for software development kit. An SDK is a helper library. It builds the HTTP messages for you, so you call a normal Python function. This lesson uses the `openai` SDK, and for comparison the `anthropic` SDK.
+
+## Keep your key in an environment variable
+
+To use a hosted model, the provider checks an **API key**. A key is a long secret string, like a password for a program. Anyone who has your key can use the model on your account and spend your money.
+
+Store the key in an **environment variable**. This is a named setting that your operating system keeps and gives to programs when they start. You set it once on your computer, and your code reads it by name. The `openai` SDK looks for `OPENAI_API_KEY`. The `anthropic` SDK looks for `ANTHROPIC_API_KEY`. If the variable is set, the SDK finds the key itself, and your code never contains it.
+
+Why not put the key in the file? Code gets copied, shared and saved in Git. Git keeps every past version of your project. Once a secret is in that history, it stays there, even after you delete it from the file. OpenAI's safety guide gives the same advice. It also says never to put a key in a web page or a mobile app, because anyone can read those. Your server makes the call, and the key stays on your server.
+
+If a key leaks, for example because you pushed it to a public repository, revoke it in the provider's dashboard at once. Then create a new key and set it in your environment. Revoking stops the old key from working. If you keep keys in a `.env` file, add `.env` to `.gitignore`, the list of files that Git must not track.
+
+<Mistake>
+
+Typing a key straight into the Python file "just to test". Test code often becomes real code, and then the key goes into Git. Use the environment variable from day one.
+
+</Mistake>
+
+## Messages: who says what
+
+A model usually receives a **list of messages**, not one plain question. Each message has a role, which says who is speaking. You met these ideas in Module 1.
+
+- **System** holds your instructions as the developer, such as "Answer in one short sentence." The end user usually cannot see it.
+- **User** holds what the person typed.
+- **Assistant** holds what the model said before. You send it back so the model knows the earlier turns.
+
+The model reads the whole list on every call. Nothing is remembered between calls unless your code sends it again, or you use a stored-conversation feature that the provider keeps for you. So a long chat costs more with each turn, because every earlier message is sent and billed again as input.
+
+The system message is a strong request, not a lock. A clever user can still try to override it, so your code must check important things itself, such as who may see which order.
+
+## Two ways to send messages: Responses and Chat Completions
+
+OpenAI has two main endpoints for text. An **endpoint** is one web address of a service that does one job. Both take a list of messages, but they return the answer in different shapes.
+
+The **Responses API** is the newer one. OpenAI's guide says it is recommended for all new projects. Its answer is a list of output items, and the SDK's `output_text` helper joins the text for you. It can call built-in tools, such as web search, in the same request. It can also keep the conversation for you between turns.
+
+**Chat Completions** is the older endpoint. It is still supported, and many other providers copy its shape. Its answer sits in a `choices` list, and your code keeps the conversation and sends it again on each call.
+
+| Question | Responses API | Chat Completions |
+| --- | --- | --- |
+| Recommended for new projects? | Yes | Still supported |
+| Where is the answer? | A list called `output` | Inside `choices` |
+| Built-in tools such as web search | Yes | No |
+| Who keeps the earlier turns? | Optional, the provider can keep them | Your code |
+
+This lesson uses the Responses API. Here is the older shape, for comparison only. It is not run here.
+
+```python
+response = client.chat.completions.create(
+    model="gpt-6-luna",
+    messages=[{"role": "user", "content": "Hi"}],
+)
+print(response.choices[0].message.content)
+```
+
+## The main settings on each call
+
+Every call has settings that change how the model answers. Four matter most at first.
+
+| Setting | What it does | Think of it as |
+| --- | --- | --- |
+| **model** | The name of the model that answers | Choosing the cook |
+| **temperature** | How much surprise the model may add | How adventurous the cook is |
+| **max output tokens** | The longest answer you will accept | The size of the plate |
+| **stop sequence** | Text that tells the model to stop when it writes it | "Stop when you reach this word" |
+
+The **model** name changes often. The examples use `gpt-6-luna` and `gpt-6.3-astra`, two current OpenAI models that appear on its pricing page. Check the provider's models page before you choose, and do not copy a name from an old tutorial.
+
+The **max output tokens** setting is the one beginners forget. It caps the answer length, so one bad prompt cannot run up a large bill. Some models also spend output tokens on hidden thinking, so a low limit can leave the visible answer empty.
+
+**Temperature** controls how much luck goes into each pick of the next token, as Module 1 explained. Not every model accepts this setting, so the examples do not set it. Check the page of the model you use.
+
+A **stop sequence** is text, such as a word or a line break, that tells the model to stop when it writes it. The name differs by API. Chat Completions calls it `stop`. Anthropic's Messages API calls it `stop_sequences`. The Responses API reference we checked has no stop parameter. Its Chat Completions reference also says to leave `stop` out for some newer models, including `gpt-6-luna`, so do not send it to those models.
+
+## Reading the answer and the usage numbers
+
+The SDK returns a Python object, not a plain string. You read the text from `output_text`. You read the numbers from `usage`. `usage` tells you how many **input tokens** the request used and how many **output tokens** the model wrote back. The total is the sum.
+
+Those numbers are the bill. You pay for every token, so log `usage` on every call.
+
+The SDK also turns your Python arguments into a **JSON body**. JSON is a plain text format with names and values, like a Python dictionary. The body is what travels over the network. When something goes wrong, check the body first.
+
+## Streaming: tokens as they arrive
+
+A long answer can take many seconds. If your app waits for the whole answer, the user stares at a blank screen. **Streaming** fixes this. The model sends each new piece of text as soon as it is written, and your code shows it at once.
+
+Streaming uses **server-sent events**, the simple format you met in the FastAPI lesson. The server sends small messages, one after another, over one open connection. Text pieces arrive in events of the type `response.output_text.delta`. The last event, `response.completed`, says the answer is finished and carries the usage numbers.
+
+<Flow
+  steps={[
+    { title: "1. You ask", text: "Send the request with stream set to true" },
+    { title: "2. Model writes", text: "A new piece of text is ready" },
+    { title: "3. Event arrives", text: "Your code shows the piece at once" },
+    { title: "4. Done", text: "The completed event brings the usage" },
+  ]}
+  caption="How a streamed answer reaches your screen."
+/>
+
+Streaming is judged by the <Term of="Time to first token (TTFT)">time to first token</Term>, which is how long the user waits before the first word appears. The total time can stay the same, but the app feels faster.
+
+<Note>
+
+Keep streamed text provisional until the completed event arrives. If the connection breaks in the middle, the text on screen is incomplete. OpenAI's guide gives the same advice. Your code should also handle failed and incomplete responses.
+
+</Note>
+
+## Counting tokens before you send
+
+You may want to know the size of a request before you send it. There are two reasons. The first is cost. The second is the **context window**, the most text a model can read in one request. If your text is too long, the request fails.
+
+To count, use a **tokenizer**. OpenAI's open-source package `tiktoken` cuts text into the same tokens its models use. It runs on your computer and needs no account. The first time you use an encoding, `tiktoken` downloads its tokenizer file, which needs internet once. After that it works offline. The example uses the encoding `o200k_base`.
+
+Two warnings. The `tiktoken` documentation does not list every new model, so the count is an estimate. The provider also adds its own tokens, such as formatting, so the real `input_tokens` can be much higher than your count. Use the count to plan. Use the response's `usage` for the bill.
+
+## What a call costs
+
+Cost is arithmetic once you know the prices. Providers sell tokens by the million, with one price for input and one for output.
+
+```text
+cost = (input tokens × input price + output tokens × output price)
+       ÷ 1,000,000
+```
+
+Output tokens usually cost more than input tokens. We checked OpenAI's pricing page on 28 December 2026. For the two models we looked at, `gpt-6-luna` and `gpt-6.3-astra`, output cost five times as much as input. Other models, and later dates, may differ, so check the pricing page on the day you plan your budget.
+
+<Example>
+
+Suppose, with made-up prices, that a model costs $2 per million input tokens and $8 per million output tokens. One call uses 1,000 input tokens and 200 output tokens. The input costs $0.002, the output costs $0.0016, and the call costs $0.0036. Multiply by 100,000 calls a day, and the number matters.
+
+</Example>
+
+The cost of one call is the **cost per request**. Track it for every feature, because a cheap call can become expensive when many users make it. The examples use labelled example prices, so their numbers are only for practice.
+
+## Errors, timeouts and rate limits
+
+Calls fail. The network drops, a request is malformed, or the provider is busy. The provider answers with an **HTTP status code**. Three matter most.
+
+- **400, bad request.** Your request is wrong, such as a missing field. Sending the same request again fails the same way, so fix it first.
+- **429, too many requests.** You hit a **rate limit**, the maximum number of requests or tokens allowed in a time window. Some 429 errors mean your spending limit is reached, so read the error code. For a rate limit, wait and try again. A `Retry-After` header may say how long.
+- **5xx, server error.** The provider had a problem. A later try often works.
+
+A **timeout** is different. It is the longest time your code waits for one try. Set one, so a slow call cannot freeze your server.
+
+For a temporary problem, **retry**. A good retry waits, tries again, and waits longer each time. This is called <Term of="Retry with backoff">retry with backoff</Term>. The OpenAI SDK already retries some failures for you. The `max_retries` setting counts the extra tries after the first call. So `max_retries=2` means up to three calls in total, and `0` means no retries.
+
+<Note>
+
+Do not retry everything. A 400 error will not improve by waiting, and retrying it wastes time and money. Retry the temporary errors, and show a clear message for the rest.
+
+</Note>
+
+## Comparing providers and models
+
+Four things help you choose a model.
+
+- **Capability.** Does the model do your task well? Only a test on your own examples can tell you.
+- **Cost.** What does one call cost, and how many calls will you make?
+- **<Term of="Latency">Latency</Term>.** How long does the user wait, for the first word and for the whole answer?
+- **Limits and rules.** How big is the context window? Where is the data kept? Does the provider offer what you need?
+
+Engineers usually start with a small, cheap model, and move up only when tests show it is not good enough. Your own test is the final judge. The [evals lesson](/modules/metrics-eval/t-evals) shows how to write test questions and score the answers.
+
+## Open models: hosted or on your own computer
+
+Every model so far runs on a provider's servers, and you pay per call. An **open-weight model** is different. Its weights, the numbers the training produced, are published, so you can download and use them. A license comes with them, so read it first.
+
+There are two common ways to use one.
+
+1. **A hosted endpoint.** A provider runs the model and you call it over the network. The code looks much like this lesson's code, often with only the address and key changed. You still pay per token, usually less than for the largest closed models.
+2. **A local runner.** A program such as Ollama downloads the model and runs it on your computer or server. Your data stays with you. The cost is hardware, and a fast graphics card makes answers quicker.
+
+The choice depends on privacy, cost at high volume, and the work of running servers. The [self-host or use an API lesson](/modules/inference/t-selfhost-vs-api) covers these trade-offs.
+
+## Model families you will meet
+
+Model names change every few months, so learn the families. A family is a group of models from one maker, sold in several sizes.
+
+| Family | Maker | Where you usually meet it |
+| --- | --- | --- |
+| Claude | Anthropic | Its API. Four current models, listed below. |
+| GPT | OpenAI | Its API. A large set of tools and examples. |
+| Gemini | Google | Its API. The newest large models have a 1 million token context and accept audio and video. |
+| Command | Cohere | Its API. Text models for tool-using agents and retrieval (RAG). |
+
+Anthropic's overview lists these four current Claude models, each with a 1 million token context window. Older models are in its all-models table.
+
+| Model ID | What Anthropic says it is for |
+| --- | --- |
+| `claude-fable-5-2` | Demanding reasoning and long-running agent work |
+| `claude-opus-5-6` | Long-running agentic coding and knowledge work |
+| `claude-sonnet-5-6` | The best mix of speed and intelligence |
+| `claude-haiku-5-5` | High-volume, latency-sensitive tasks such as classification, extraction and routing |
+
+Cohere also sells Rerank and Embed models for search.
+
+Open-weight families are published on <Term>Hugging Face</Term>, a public site where makers share model files. Three of them are:
+
+- **Llama** from Meta. You must accept a license before you download.
+- **Mistral** from Mistral AI, with several general models in different sizes.
+- **DeepSeek** from DeepSeek, whose newest models are published as open weights.
+
+Qwen from Alibaba and Gemma from Google are open-weight families too.
+
+Version names change often, so read the family's page before you choose.
+
+## See it in code
+
+The examples use a **pretend provider**. It is a small fake server in a file called `fake_llm.py`. It answers with scripts written in advance, so the output is the same every time. The code is still the real `openai` SDK, which sends real HTTP messages. You need no key and no internet.
+
+Only one line changes for real use. The examples create a client that points at the fake server. In real code you write `client = OpenAI()` and set `OPENAI_API_KEY`. Nothing runs as a separate server. The `fake_llm.py` file gives the SDK a mock transport, which is code inside your own program that catches each HTTP request and answers it from the script. The one exception is the `tiktoken` tokenizer download, which needs internet once. Each example shows that real line in a comment. The examples are in Python. The first, second and fourth also have a JavaScript version that prints the same output.
+
+### First call: messages, the answer and the usage
+
+This example sends a system message and a user message. It reads the answer, the usage, and parts of the JSON body the SDK sent.
+
+<Code file="coreai/llmapi_first_call" />
+
+The `input` is a list of two messages, and `max_output_tokens` is 60. The answer comes from `output_text`. The usage numbers come from `usage`. The last lines read the saved request body, and show the two roles in the order we sent them.
+
+### Streaming: pieces of the answer
+
+This example uses `stream=True`. The fake server sends five pieces, and the code shows each as it arrives.
+
+<Code file="coreai/llmapi_stream" />
+
+The loop reads each event. The pieces arrive in events of one type, and the usage comes only in the final event. The code prints the usage after that event, as the guide advises.
+
+### Counting tokens and the cost of a call
+
+This example counts a prompt with `tiktoken`, calls the fake OpenAI model and the fake Anthropic model, and works out each cost from its usage numbers. Install the packages first with `python -m pip install openai anthropic tiktoken`.
+
+<Code file="coreai/llmapi_count_cost" note="Python only. It needs the anthropic and tiktoken packages. tiktoken downloads its tokenizer file on the first run, so that run needs internet." />
+
+The count is 10 tokens, and the usage says 41. That gap is large, and in real calls the provider's input_tokens can be much higher than a count of your text. The fake provider reports the numbers we wrote into its script, so the 41 is not counted from the text at all. The cost uses the usage numbers and the labelled example prices. The Anthropic call has the same shape. Anthropic needs `max_tokens`, and the answer sits in `content`. Both APIs report usage with `input_tokens` and `output_tokens`.
+
+### Errors, retries and timeouts
+
+This example makes the fake server fail on purpose, in four cases.
+
+<Code file="coreai/llmapi_errors" />
+
+Case 1 shows that a 400 error is raised at once and not retried. Case 2 gets a 429 error, waits, and succeeds on the second try. Case 3 turns retries off, so the 429 reaches your code. Case 4 makes a copy of the client with a 20 second timeout. The original client keeps its settings.
+
+## Common mistakes
+
+- **"I can paste my key into the file for now."** The file may reach Git, and the key stays in the history. Use an environment variable from the start.
+- **"One call costs almost nothing, so I can ignore the cost."** Multiply one call by the number of calls. A small number can become a large bill.
+- **"A 429 error means my code is broken."** It usually means too many requests in a short time. Wait, retry with backoff, and slow down if it keeps happening.
+- **"The tiktoken count is the exact bill."** It is an estimate. Use the usage numbers in the response for the real bill.
+- **"A model name from a blog post will still work."** Names change often. Check the provider's models page before you put a name in your code.
+
+## Try it yourself
+
+This takes about 15 minutes. You need Python and a terminal.
+
+1. Make a new folder. Copy `llmapi_first_call.py` and `fake_llm.py` into it. Then run `python -m pip install openai`. You do not need the Anthropic package for this exercise.
+2. Run `python llmapi_first_call.py`. Check that your lines match the output shown under the first example.
+3. Open `llmapi_first_call.py`. Change the `answer` text to a sentence about your favourite food, and change the two token numbers. Run it again. The output changes because you changed the script, which is how the fake provider works.
+4. Change `max_output_tokens` from 60 to 5 and run it again. Look at the sent `max_output_tokens` line. Explain in one sentence what this does to the bill.
+5. Add two lines at the end. The first calculates the cost of one call with the example prices 0.10 for input and 0.50 for output per million tokens. The second prints the cost of 100,000 calls. Round both to six decimal places.
+6. In your own words, write four sentences. Say what an API key is, why it belongs in an environment variable, what the usage numbers mean, and why a 400 error is not retried. Read them to a friend who does not code, and shorten any sentence where they get lost.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="You stream an answer and see five pieces. When can you be sure the whole answer is final?">
+
+Only when the completed event arrives. Before that, the text on screen is provisional, because the connection could break in the middle. The completed event also carries the usage numbers, so it is the right place to log them.
+
+</Question>
+<Question q="How does the Responses API differ from Chat Completions for keeping a conversation?">
+
+The Responses API can keep the conversation for you, so your code need not send the whole history again. With Chat Completions, your code keeps the transcript and sends the full list of messages on every call. Responses is recommended for new projects, but both work.
+
+</Question>
+<Question q="A call returns a 400 error, another returns a 429 error, and a third times out. Which should you retry, and how?">
+
+Do not retry the 400, because the same request fails the same way. Fix the request. The 429 and the timeout are often temporary, so retry them with backoff, waiting longer each time. If the provider sends a Retry-After header, wait at least that long. Limit the number of tries.
+
+</Question>
+<Question q="What is the difference between a closed model and an open-weight model, and what are two ways to run an open model?">
+
+A closed model runs only on the provider's servers, and you reach it through its API. An open-weight model has published weights that you can download and use under its license. You can run it through a hosted endpoint, where a provider runs it for you, or through a local runner on your own computer or server.
+
+</Question>
+<Question q="A teammate says the tiktoken count is the exact cost of a call. What do you tell them?">
+
+The count is an estimate of the text, not the bill. The provider adds its own tokens, and the tiktoken documentation does not list every model. The usage numbers in the response are what the provider counted, so use those to calculate the real cost.
+
+</Question>
+</Quiz>

@@ -1,0 +1,12 @@
+Stored items: 8
+Matrix shape: (8, 256)
+Requests sent to the provider: 3
+No filter, top 3:
+  1. 0.444 [billing] Send your order number to ask for a refund.
+  2. 0.126 [shipping] Shipping takes five to seven working days.
+  3. 0.101 [shipping] Track your order with the link in the email.
+Filter topic=shipping, top 3:
+  1. 0.126 [shipping] Shipping takes five to seven working days.
+  2. 0.101 [shipping] Track your order with the link in the email.
+  3. 0.000 [shipping] We ship to most countries in the world.
+Requests sent in total: 5

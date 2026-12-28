@@ -1,0 +1,111 @@
+{
+  "lead": "How to write tools that a model can pick and use correctly, then package them as an MCP server that is safe to connect.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Writing tools for agents",
+      "by": "Anthropic Engineering",
+      "year": "2025",
+      "url": "https://www.anthropic.com/engineering/writing-tools-for-agents",
+      "usedFor": "Naming, descriptions, token-efficient results, pagination, and actionable error messages for tools."
+    },
+    {
+      "title": "Effective context engineering for AI agents",
+      "by": "Anthropic Engineering",
+      "year": "2025",
+      "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "usedFor": "Keeping tool sets small with minimal overlap, and returning token-efficient output."
+    },
+    {
+      "title": "Function calling",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/function-calling",
+      "usedFor": "The Responses API tool format, the strict flag, and function_call_output items."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Checking that gpt-6-luna is a current model name, used in the client example."
+    },
+    {
+      "title": "MCP Python SDK documentation",
+      "by": "Model Context Protocol project",
+      "year": "2026",
+      "url": "https://py.sdk.modelcontextprotocol.io/",
+      "usedFor": "Creating a server with the decorator style and running it."
+    },
+    {
+      "title": "Build an MCP client",
+      "by": "Model Context Protocol project",
+      "year": "2026",
+      "url": "https://modelcontextprotocol.io/docs/develop/build-client",
+      "usedFor": "Starting a server from a client with StdioServerParameters, listing tools, and calling one."
+    },
+    {
+      "title": "Transports (specification 2025-11-25)",
+      "by": "Model Context Protocol project",
+      "year": "2025",
+      "url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports",
+      "usedFor": "How stdio and Streamable HTTP work, the stdout rule, and Origin checks."
+    },
+    {
+      "title": "Tools (specification 2025-11-25)",
+      "by": "Model Context Protocol project",
+      "year": "2025",
+      "url": "https://modelcontextprotocol.io/specification/2025-11-25/server/tools",
+      "usedFor": "Tool fields, is_error for execution errors, annotations as untrusted hints, and human-in-the-loop advice."
+    },
+    {
+      "title": "Authorization (specification 2025-11-25)",
+      "by": "Model Context Protocol project",
+      "year": "2025",
+      "url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization",
+      "usedFor": "OAuth 2.1 for remote servers, Protected Resource Metadata, resource parameter, PKCE, and audience checks."
+    },
+    {
+      "title": "Security best practices (specification 2025-11-25)",
+      "by": "Model Context Protocol project",
+      "year": "2025",
+      "url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices",
+      "usedFor": "Token passthrough, and showing the exact command for a local server before it is installed."
+    },
+    {
+      "title": "MCP Security Cheat Sheet",
+      "by": "OWASP",
+      "year": "2026",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html",
+      "usedFor": "Tool poisoning, prompt injection in tool results, over-permissioning, and schema pinning (the rug pull)."
+    },
+    {
+      "title": "Tool Poisoning Attacks",
+      "by": "Invariant Labs",
+      "year": "2025",
+      "url": "https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks",
+      "usedFor": "The example of a hidden instruction in a harmless add tool's description."
+    },
+    {
+      "title": "Resource Indicators for OAuth 2.0 (RFC 8707)",
+      "by": "IETF",
+      "year": "2020",
+      "url": "https://www.rfc-editor.org/rfc/rfc8707.html",
+      "usedFor": "What the resource parameter does: it binds a token to the resource it is for."
+    },
+    {
+      "title": "Object keywords: additionalProperties",
+      "by": "JSON Schema project",
+      "year": "2026",
+      "url": "https://json-schema.org/understanding-json-schema/reference/object",
+      "usedFor": "What additionalProperties false means, and that extra properties are allowed when it is absent."
+    },
+    {
+      "title": "The Idempotency-Key HTTP Header Field (draft)",
+      "by": "IETF HTTPAPI Working Group",
+      "year": "2026",
+      "url": "https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/",
+      "usedFor": "The idempotency key pattern and what a repeated key should return. It is a draft, not a standard."
+    }
+  ]
+}

@@ -1,0 +1,272 @@
+## Why it matters
+
+Imagine you are the first AI engineer at a small company selling a help-desk tool. A customer reports that urgent tickets are not being marked urgent. You type the ticket into your coding agent and let it work.
+
+Ten minutes later it says, "Done." The tests pass. Then you read the change: 600 lines across 14 files, one test deleted, a hard-coded admin password, and a billing config edited although nobody asked.
+
+The agent did not lie; it produced a plausible change for the words you gave it. Closing the gap between "plausible" and "ready for real users" is your job.
+
+## What a coding agent is, and what it is not
+
+A <Term>coding agent</Term> is an AI agent whose tools are your code repository: it reads and searches files, edits them, and runs commands such as tests or a linter. Some also search the web. The engine is the agent loop from [Agent harness](/modules/core-ai/t-agent-harness), pointed at a Git repository.
+
+Picture a fast, well-read colleague who arrives each morning with no memory of yesterday. They have never been to a meeting, so they do not know who owns a config file, or which odd workaround keeps payments working.
+
+| Good fit | Poor fit |
+| --- | --- |
+| Boilerplate: routes, forms, test setup | Vague intent: "make signup better" |
+| Tests for behaviour you can describe | Huge, ambiguous rewrites |
+| Local refactors: rename, extract, move | Decisions that need unwritten context |
+| A small bug with a clear reproduction | Work where nobody can define "done" |
+| Finding where something lives in a new codebase | Knowing which business rule is really true |
+
+<Note>
+
+A coding agent knows only what it can see: its working folder, its instructions, command output, and anything it finds online. If a rule that matters is missing from all of those, it guesses, and the guess usually looks reasonable. That is what makes it dangerous.
+
+</Note>
+
+Its weak spots are about missing information, not typing speed. So put that information where the agent can find it, then check the result.
+
+## Instruction files: a README for the agent
+
+Every session starts from zero, so teams write an <Term of="Instruction file (AGENTS.md / CLAUDE.md)">instruction file</Term>: a short Markdown file in the repo that tells any coding agent how the project works.
+
+**AGENTS.md** is the open, tool-neutral version: in effect, a README for agents. It sits at the repo root, has no required fields, and covers four things: what the project is, the exact commands to install, build, test and lint, conventions that differ from the obvious default, and what never to touch. In a monorepo, each package can have its own AGENTS.md, and the closest one to the file being edited wins. Codex reads AGENTS.md before it starts, plus a global one in your home folder, and stops at a size cap (32 KiB by default).
+
+**CLAUDE.md** is Claude Code's name for the same idea. It is read at the start of every session, from the project, your home folder, or a local file kept out of Git. With no CLAUDE.md, Claude Code reads AGENTS.md instead; to use both, put `@AGENTS.md` inside CLAUDE.md. Anthropic suggests staying under 200 lines.
+
+**Editor rules**, such as Cursor's `.cursor/rules` folder, do the same job inside one editor. Each `.mdc` file can always apply, be chosen by the AI, apply only to matching files, or wait for a request.
+
+A small AGENTS.md for our help-desk story might look like this:
+
+```markdown
+# Help Desk
+Flask API in `app/`, React UI in `web/`, tests in `tests/`.
+Test with `pytest -q`, lint with `ruff check .`.
+Money is integer cents, never floats.
+Never edit `migrations/` by hand; generate one.
+Never commit `.env` or real keys.
+```
+
+And a CLAUDE.md that builds on it:
+
+```markdown
+@AGENTS.md
+- Keep pull requests small: one ticket per branch.
+- When a test fails, fix the code, not the test.
+```
+
+Good instruction files are short, specific and true; stale ones are worse than none, because the agent follows them with confidence.
+
+One warning: an instruction file is advice, not a lock. For rules that must never break, such as "never read `.env`", use a permission rule, a hook or a sandbox. Anthropic calls CLAUDE.md context, not enforced configuration; Cursor warns that AI guidance should not be your only security control.
+
+## Spec-driven development: write the checks first
+
+<Term>Spec-driven development</Term> turns the usual order around. First you write the behaviour you want and the checks that prove it. Then the agent implements against them.
+
+<Flow
+  steps={[
+    { title: "1. Spec", text: "Behaviour, rules, edge cases" },
+    { title: "2. Checks", text: "One test per rule; watch them fail" },
+    { title: "3. Implement", text: "Agent edits until the checks pass" },
+    { title: "4. Review", text: "You read the diff and run the checks" },
+  ]}
+  caption="Spec-driven development: checks are written first and stay fixed while the code catches up."
+/>
+
+In the help-desk story, the spec says: free tickets are urgent at 24 hours or more; pro tickets at 4 hours or more; anything else is normal; an unknown plan or negative hours raises an error. That becomes six tests, and the first run fails because the function does not exist yet. The agent's job is narrow: make the six checks pass without weakening them.
+
+A prompt like "add priority to tickets" leaves many choices open: which plans exist, where the threshold sits, what happens at exactly 24 hours, what to do with bad input. The model fills each gap with the most common answer from its training data. A spec moves those choices into your repository.
+
+A good spec fits on one page: the goal, the rules and edge cases, and what "done" means. GitHub's Spec Kit offers templates for this, but a Markdown file and a test file already give the main benefit.
+
+## Give the agent a way to check its own work
+
+The agent loop becomes powerful when the agent can check its own edit. The simplest check is a command that exits with code 0 when all is well and non-zero when something is wrong; tests, linters, type checkers and builds all work this way. Anthropic's Claude Code guide sums up the habit: give the agent a check to run. It sees a failure, fixes it and tries again before you look.
+
+Separate advice from enforcement. "Always run the tests" in a prompt or CLAUDE.md is advice: usually followed, not guaranteed. A <Term>hook</Term> is a small script the agent tool runs at a fixed moment, such as before a tool call, and it can block an action or refuse to let the agent stop until tests pass. Use advice for preferences, and enforcement for the few things that must always be true.
+
+A check is only as good as the check. If the agent wrote the tests, read them, and say plainly that they must not be removed or weakened to pass. Anthropic's guide for long-running agents is blunter: it is unacceptable to remove or edit tests, because that can hide missing or broken features.
+
+The first example below shows this: before any code exists, the test run reports one load error, because the test file cannot import the function; after the reply is saved, it reports six passed.
+
+## Small steps, each verified
+
+A giant patch is hard to review, and review is where mistakes get caught. If a session changes 40 files, you will skim. Two files and two new tests, you will actually read.
+
+Anthropic saw this while building a web app with an agent. It tried to do too much at once, ran out of context (the room an AI has to hold the text it is working on at one time), and left a feature half-built. Later sessions assumed the job was done and marked unfinished features complete without testing. The fixes were practical: a feature list, one feature per session, clear commits, a progress note for the next session, and an end-to-end check before calling anything done.
+
+Copy that style: clean `git status`, a new branch, one task at a time (one failing test, one bug with a reproduction, one small function). After each step, run the checks, read the diff (the list of changed lines) and commit. If the agent drifts, undo to the last good commit and hand over a smaller task. A good task is one where a stranger could tell, in under a minute, whether it is finished.
+
+## Review AI-written code like a colleague's
+
+"All tests pass" is not the end. You would not merge a new teammate's pull request without reading it. Here the teammate is never tired or embarrassed, so it will not warn you that it guessed.
+
+Run the tests yourself, in a fresh terminal. For a bug fix, check that a new test fails without the fix and passes with it. Then read the whole diff: the list of every changed line that `git diff` prints.
+
+| Look for | Question to ask |
+| --- | --- |
+| Scope creep | Why did a ticket about urgency change a billing config? |
+| Secrets | Is that a real key or password on a line starting with `+`? |
+| Deleted safety | Did it remove an error check, a retry or a test case? |
+| Weakened tests | Did an exact assertion become loose, or gain a skip? |
+| Hidden or unclear | New dependencies, debug prints, or a line you cannot explain? |
+
+The last row matters most. Simon Willison's rule is blunt: he will not commit code he could not explain exactly to somebody else. "The model wrote it" is not an explanation, and neither is "the tests pass".
+
+<Example>
+
+Imagine an agent is asked to speed up a slow dashboard query. The tests pass. The diff adds the wanted index, and also rewrites a shared helper so that it no longer checks who owns each record. No test covers that check, so everything stays green while one customer's data can appear on another's screen. A reviewer who reads the whole diff spots it at once.
+
+</Example>
+
+The second example turns a few of these checks into code: a rough first pass, not a replacement for reading.
+
+## Running agents safely
+
+A coding agent can run shell commands on your computer. Treat it like a new colleague: give it a desk, keys for the rooms it needs, and a way to ask before opening a locked door.
+
+### Workspace and sandbox
+
+Start the agent inside the project folder, never in your home folder or the whole disk. Most tools add a second fence: a <Term>sandbox</Term>, which limits what a program may read, write and connect to. The operating system enforces it, not the model's good manners.
+
+- **OpenAI Codex** pairs a sandbox mode with an approval policy. In its Auto preset, the agent works inside the project folder, asks before going outside it or using the network (off by default), and finds `.git` read-only. Full access without checks is not recommended.
+- **Claude Code** has Bash sandboxing, off until you turn it on. Then commands can write only under the starting folder and temp folder, and network access needs approval. It works on macOS, Linux and WSL2 only, and Anthropic warns it is not a full security boundary: use a container or virtual machine for risky work.
+
+### Permission modes
+
+A permission mode decides how much the agent may do without asking. Claude Code ranges from asking for nearly everything, through accepting edits and a plan-only mode, to automatic and bypass modes. Rules allow, ask or deny tools, commands and paths; deny beats allow. Reading project files needs no approval; pushing code or opening `.env` should; bypass mode never.
+
+### Secrets never go in the prompt
+
+Keys, passwords, tokens and customer data never belong in prompts, instruction files, code or commits. Prompts may be stored by the provider and logged by your agent tool; a secret in a file can live in Git history forever. Keep credentials in environment variables or a secret manager, and deny reads of `.env`. If a secret leaks, revoke it first, then clean up. Prompt injection is another reason for narrow permissions: a web page or issue comment can contain instructions aimed at the agent.
+
+## Parallel and background agents on separate branches
+
+Once one agent is useful, running three at once is tempting. It works if each agent has its own workspace: two agents editing the same folder trip over each other, because each sees half of the other's changes.
+
+Git has a tool for this: the worktree, a second folder attached to the same repository on its own branch, while history and remotes are shared.
+
+```bash
+git worktree add ../fix-urgent -b fix-urgent
+git worktree add ../fix-digest -b fix-digest
+```
+
+Now `../fix-urgent` and `../fix-digest` are two folders on two branches; start one agent in each. Claude Code, for example, can open a session in its own worktree. When a branch is finished, remove its folder with `git worktree remove ../fix-urgent`. Background agents work the same way: the agent keeps going while you do something else.
+
+Before leaving an agent unattended, check five things: it knows what "done" means, it can run the checks itself, it touches only the files it needs, its turns or spending are capped, and a person reviews the result before it merges. Independent tasks are good candidates; two agents on the same file or migration are not. Parallel agents also multiply unreviewed changes.
+
+## How coding agents are measured: SWE-bench and SWE-bench Verified
+
+To compare coding agents beyond a feeling, you need an <Term>eval</Term>: a fixed set of tasks and scoring rules. The best-known coding-agent eval is SWE-bench.
+
+SWE-bench came from real life: 2,294 issues from 12 popular open-source Python projects, each paired with the pull request that fixed it. The agent gets the repository and the issue text, and must edit the code to solve the problem. The fix's tests are hidden and run afterwards.
+
+<Flow
+  steps={[
+    { title: "Issue + repo", text: "A real GitHub issue and the code before the fix" },
+    { title: "Agent edits", text: "It changes files to solve the issue" },
+    { title: "Hidden tests", text: "The original tests run; the agent never saw them" },
+    { title: "Score", text: "Solved only if both test sets pass" },
+  ]}
+  caption="One SWE-bench task: solved only when the new tests pass and nothing old breaks."
+/>
+
+Two kinds of hidden tests decide the score. `FAIL_TO_PASS` tests fail on the old code and must pass after the fix. `PASS_TO_PASS` tests already pass and must keep passing, showing that unrelated behaviour was not broken.
+
+The original set had flaws: vague issues, unfair tests, broken environments. SWE-bench Verified is the cleaned-up version: 93 experienced Python developers reviewed 1,699 random samples, three reviews each, and kept 500 with clear issue text and fair tests. It also has difficulty slices, such as fixes estimated at under 15 minutes and over an hour. Variants include Lite (300 tasks), Multilingual (300 tasks, nine languages) and Multimodal (480 tasks).
+
+A score tells you how often an agent, with a given harness, turns a well-written issue into a patch that passes hidden tests in public Python projects. It does not tell you whether the patch is readable, secure or right for your product; it is a thermometer, not a promise. For your own work, build a small eval from real tickets and their tests, and test any new model or setting against it first. [Evals](/modules/metrics-eval/t-evals) shows how.
+
+<Note>
+
+One more weakness: the tasks and fixes come from public repositories, so a model may have seen them during training. Scores compare approaches; they do not prove an agent understands your code.
+
+</Note>
+
+## Vibe coding vs agentic engineering
+
+<Term>Vibe coding</Term> is a term Andrej Karpathy coined in February 2025 for accepting a model's code without reading it, "fully giving in to the vibes" and forgetting "that the code even exists". Simon Willison defines it as building software with an LLM without reviewing the code it writes.
+
+That is not a sin. For a weekend prototype or throwaway experiment, vibe coding is fast and fun, and a hidden bug costs almost nothing. The trouble starts when the code reaches other people: leaked secrets, data leaks, surprising bills, a codebase nobody understands.
+
+| | Vibe coding | Agentic engineering |
+| --- | --- | --- |
+| Who reads the code | Nobody before it ships | A person reviews every diff |
+| Who runs the checks | Whoever remembers | Agent and reviewer, every step |
+| Good for | Prototypes, personal tools, play | Anything real users depend on |
+| Main risk | Hidden bugs, secrets, mess | Slower; needs attention and judgement |
+
+Agentic engineering is the other side: agents write code, and you stay the engineer. You write the spec, give the agent checks, review the diff, run the tests and put your name on the result. The tools are the same; what changes is that a person understands the change before trusting it. If you can explain the code and you have checked it, you are not vibe coding.
+
+## See it in code
+
+Both examples run offline. The first uses a pretend provider whose answers are written in advance. Real code deletes the `fake_llm` imports, the `FakeServer` setup and any lines that read `server.requests`, then uses `client = OpenAI()` with the `OPENAI_API_KEY` environment variable set. The second makes no model call.
+
+### 1. Spec and tests first
+
+This file writes a spec for `priority(tier, hours)` and six tests into a temporary folder. The tests use pytest, a popular Python tool that runs every function named `test_...` and reports which ones pass or fail. It runs the tests before any code exists, sends the spec and tests to the model, saves the reply as `priority.py`, and runs the same tests again.
+
+<Code file="coreai/coding_spec_first" />
+
+Step 3 runs the tests before any code exists: the test file cannot import `priority`, so you see `passed=0 failed=0 load_errors=1`. That red result proves the tests check something. Step 6 runs the same tests, unchanged, and now six pass. The last line is the lesson in miniature: tests show the code meets the spec, and a person still reads the diff.
+
+### 2. Review a diff before you trust it
+
+The second file has no model in it. It reads a unified diff, the text `git diff` prints, and checks added lines for three problems: secrets, files outside the ticket, and missing tests. It runs on two made-up patches for one ticket: "A ticket waiting 48 hours or more is always urgent".
+
+<Code file="coreai/coding_review" />
+
+Patch 1 is the careless agent: it fixes the rule, but also adds a billing key to `config/prod.toml`, sets an admin password in `priority.py`, edits two unrelated files, and adds no tests. The script prints five problems and "SEND BACK". Patch 2 touches only allowed files and adds two tests, so all three checks pass and the verdict is "ACCEPT FOR HUMAN REVIEW". The checker only looks for a few shapes of text, so wrong logic would also pass; a person still reads the diff and runs the tests.
+
+## Common mistakes
+
+- **"The tests pass, so the code is correct."** Tests only check what someone thought to test. AI-written tests can miss edge cases or check the wrong thing, so read both and run them yourself.
+- **"The agent should remember our team's rules from last time."** Each session starts fresh. Rules that matter belong in AGENTS.md, CLAUDE.md or other repo files, not in last week's chat.
+- **"CLAUDE.md is a security control."** An instruction file is advice the model usually follows, not a lock. Use permission rules, hooks and a sandbox for anything that must never happen.
+- **"One huge prompt will save time."** A giant patch is slow to review and hides mistakes. Smaller tasks with a check after each are easier to verify and undo.
+- **"The test is wrong, so tell the agent to change it."** Tests that encode the spec should stay fixed. If a check really is wrong, change the spec on purpose, with a person deciding.
+- **"Pasting the key into the chat is fine; it is only the agent."** Prompts can be stored and logged. Secrets go in environment variables or a secret manager, never in prompts, code or commits.
+
+## Try it yourself
+
+About 15 minutes. You will run both examples, break a test on purpose, and change a rule in the reviewer.
+
+1. Make a new folder called `coding_lab` and copy `fake_llm.py`, `coding_spec_first.py` and `coding_review.py` from the lesson into it. Install the two libraries with `python -m pip install openai pytest`.
+2. Run `python coding_spec_first.py`. Check that the first test run reports `load_errors=1`, the second reports `passed=6`, and the last line says a person still reads the diff.
+3. Open `coding_spec_first.py` and add one more test to `TESTS`: a free ticket waiting 0 hours should get `"normal"`. Run again; you should see 7 passed. Now change that test's expected value to `"urgent"` and run again: one test fails and the script prints "Not done." The tests, not the prompt, decide when work is finished. Undo the change.
+4. In `coding_review.py`, add `"docs/*.md"` to `ALLOWED` and run it. The `docs/notes.md` problem disappears and Patch 1 has four problems instead of five. Undo the change.
+5. Write a six-line `AGENTS.md` for a class project you know: how to run its tests, one non-obvious convention, and one thing that must never be edited. Keep every line something a new teammate could verify.
+
+## Check yourself
+
+Try to answer each question before you open it.
+
+<Quiz>
+<Question q="A coding agent starts a task in your repository. Where does the knowledge it uses come from, and why does it sometimes guess?">
+
+From files in its working folder, the instruction file, your prompt and the output of tools it ran. When something that matters, such as product intent or a team rule, is missing from all of those, it fills the gap with a plausible guess.
+
+</Question>
+<Question q="Name three things that belong in a good AGENTS.md, and one thing that does not.">
+
+Belong: exact commands to install, test and lint; conventions that differ from the obvious default; what must never be touched; what "done" means. Do not belong: secrets, stale rules, long tutorials, or facts the agent can already see in the repo.
+
+</Question>
+<Question q="Explain spec-driven development in three steps.">
+
+First, write the behaviour you want in plain words, including edge cases. Second, turn those rules into tests or checks and watch them fail before any code exists. Third, let the agent implement until the checks pass, then read the diff and run the checks yourself.
+
+</Question>
+<Question q="In SWE-bench, what is the difference between FAIL_TO_PASS and PASS_TO_PASS tests, and what makes SWE-bench Verified different from the original set?">
+
+FAIL_TO_PASS tests fail before the fix and must pass after it. PASS_TO_PASS tests already pass and must keep passing, so unrelated behaviour is not broken. SWE-bench Verified is a 500-task subset filtered by experienced Python developers so that issues are clearly specified and tests are fair.
+
+</Question>
+<Question q="When is vibe coding a reasonable choice, and what makes a project agentic engineering instead?">
+
+Vibe coding suits throwaway prototypes and experiments where nobody depends on the result and mistakes are cheap. Agentic engineering is for anything real users rely on: a person writes the spec and instructions, gives the agent checks, reviews the diff, runs the tests and stays responsible.
+
+</Question>
+</Quiz>

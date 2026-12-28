@@ -1,0 +1,13 @@
+Built WAV clip in memory:
+  Channels:    1 (mono)
+  Sample rate: 16000 Hz
+  Duration:    0.5 s
+  Size:        16044 bytes
+
+STT transcript: 'Please transfer 50 dollars to Maya.'
+Agent text:     I can help send $50 to Maya. Should I proceed?
+Characters in request text: 71
+
+STT transcript: 'My pin is 1234.'
+Guardrail blocked transcript before LLM call.
+Total LLM calls made: 1

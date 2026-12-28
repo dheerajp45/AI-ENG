@@ -1,0 +1,27 @@
+== Listing open orders ==
+bad  answer size: 7402 characters
+good answer size: 674 characters
+good answer ids: A100 A103 A106 A109 A112 A115 A118 A121 A124 A127
+
+== Bad inputs ==
+error:
+  Error
+error:
+  page must be 1 or more. Try page=1.
+error:
+  limit must be from 1 to 20. Try limit=10, then ask for the next
+  page.
+
+== Paging through open orders, 10 per page ==
+page 1: 10 items, has_more=True
+page 2: 5 items, has_more=False
+total seen: 15
+
+== A retry after a timeout, bad tool ==
+refunds made: 2
+money out: 2000 cents
+
+== The same retry, good tool with a key ==
+first: R1 replayed: False
+second: R1 replayed: True
+money out: 1000 cents

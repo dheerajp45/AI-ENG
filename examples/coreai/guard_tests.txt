@@ -1,0 +1,2 @@
+pytest exit code: 0
+All guard tests passed.

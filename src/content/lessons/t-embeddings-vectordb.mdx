@@ -1,0 +1,273 @@
+## Why it matters
+
+A shop has 5,000 help pages. A customer types: *"my bicycle went missing."* The page that can help is called "Lost items". It never uses the word *bicycle*, and it never uses the word *missing*. A normal keyword search finds nothing useful.
+
+An AI engineer is often asked to fix exactly this. People ask in their own words, and the answer is written in other words. The tools that solve it are embeddings, a vector database, and semantic search. These are also the search half of <Term of="RAG">RAG</Term>, the method where an app looks up your own documents and gives them to the model before it answers.
+
+In Module 1 you met embeddings as an idea. In this lesson you use them in code. You will cut text into pieces, turn the pieces into lists of numbers, store them, and search them. You will also see when plain keyword search is still the better tool.
+
+## Embeddings: one list of numbers per text
+
+An embedding is a list of numbers that stands for the meaning of a piece of text. A short sentence becomes one list. A long paragraph becomes another list. The list is called a <Term of="Vector">vector</Term>. A *dimension* is just one number in that list. A small model might give 384 numbers for each text. A larger one might give 1,536.
+
+You can think of a vector like a street address. Two houses on the same street have similar addresses. Two texts with similar meaning get vectors that point in similar directions. Nobody writes these numbers by hand. A model creates them.
+
+### Closer means more related
+
+Once every text is a vector, you can measure how far apart two vectors are. Texts about the same topic sit close together. Texts about different topics sit far apart. A search then works like this: turn the question into a vector, find the stored vectors nearest to it, and return those texts.
+
+This only measures *related*, not *true*. A sentence and its opposite can still be close, because they talk about the same thing. You will see this in the code below.
+
+## Cosine similarity: comparing direction
+
+The most common way to compare two vectors is <Term of="Cosine similarity">cosine similarity</Term>. It asks one question: do the two vectors point the same way? It does not care how long they are.
+
+Here is the everyday picture. Two people walk from the same door. If they walk in the same direction, the angle between them is small. If they walk in opposite directions, the angle is big. Cosine similarity turns that angle into a number:
+
+- **1** means the same direction. The texts are about the same thing.
+- **0** means no link at all.
+- **Below 0** can happen, but it is rare for text.
+
+The formula divides the dot product of the two vectors by the length of each. You do not need the maths yet. In the code, `numpy` does it in a few lines.
+
+## Creating embeddings with an API
+
+Your app does not need to run an embedding model itself. Most AI companies offer an embeddings endpoint. An endpoint is the web address your app calls for one job. You send text, and the service sends back vectors. The rules for calling it are called an API.
+
+In OpenAI's current guide, the model `text-embedding-3-small` gives 1,536 numbers per text by default. The guide also lists `text-embedding-3-large`, which is a bigger model. A request can send one text or a list of texts. The answer keeps the same order as the list. Each item has an `index` number, so you can match it to its text.
+
+The real call looks like this. We show it as a comment, because the examples in this lesson do not use a real key:
+
+```python
+# Real code: client = OpenAI(), with OPENAI_API_KEY set.
+response = client.embeddings.create(
+    model="text-embedding-3-small", input=["my bicycle went missing"])
+```
+
+The examples in this lesson use a pretend provider. It is the fake server in `fake_llm.py`. Its answers are written in advance, so the code runs with no key and no internet. Real code only changes the `client = ...` line. The pretend provider makes its vectors by counting shared words. That is enough to show how storing and searching work. It is not a real model, so do not judge quality from its results.
+
+### Choosing a model and its size
+
+Three choices matter when you pick an embedding model:
+
+| Choice | What it changes | A simple rule |
+| --- | --- | --- |
+| The model | How well meaning is captured, and the price | Start with a well-known model, then test it on your texts |
+| The dimensions | How long each vector is, so storage and speed | Bigger is not always better. Test on your data |
+| The language | Whether it understands your texts | Check the model's notes for the languages it was built for |
+
+Two rules matter most. First, vectors from two different models cannot be compared. Each model has its own space. If you change models, you must embed every text again. Second, the input has a size limit. The model reads only so many tokens of each text, and the rest is cut off. The next section explains how to deal with that.
+
+### Batching: many texts per call
+
+Calling the API once per text is slow. A <Term>batching</Term> step sends many texts in one request. The OpenAI reference allows up to 2,048 inputs in one request. Pick a group size that fits your memory and your retry plan. A failed group is easy to send again, so smaller groups are safer.
+
+A batch saves time, because each request has a fixed cost: the trip over the network. Your loop then runs over groups, not single texts. The first code example shows this.
+
+## Chunking: cutting long text
+
+Why cut text at all? A long manual may be 40 pages. An embedding model reads only a limited amount at once. If you give it 40 pages, the vector becomes a blur of many topics, and searching it is weak. If a model reads too little, the vector misses the detail you need. The fix is <Term of="Chunking">chunking</Term>: cutting the text into pieces of a good size, and embedding each piece.
+
+Each chunk becomes one row in your store. A search returns chunks, not whole documents. A good chunk should make sense on its own. A rule of thumb from Pinecone's guide: if a person can understand the chunk without the text around it, the model probably can too.
+
+### Size and overlap
+
+Two settings control chunking:
+
+- **Size**: how many words or tokens go in one chunk. Pinecone's guide suggests trying smaller chunks, around 128 or 256 tokens, for fine detail, and larger ones, around 512 or 1,024 tokens, to keep more context.
+- **Overlap**: how many words the next chunk repeats from the end of the last one. If a key sentence falls right on a border, overlap keeps it whole in at least one chunk.
+
+Think of cutting a long rope into pieces. Overlap is like tying the end of one piece to the start of the next, so nothing falls between the cuts. Overlap also makes the store bigger, because some text is stored twice. There is no perfect number. Try a few sizes and overlaps, and compare the answers on real questions.
+
+Chunking is not only about length. Cut at headings and paragraph breaks when you can. Cutting in the middle of a sentence hurts both the meaning and the answer.
+
+## Vector databases: finding the nearest
+
+Once you have thousands of vectors, a simple loop is too slow. You would compare the question with every single row. A <Term of="Vector database">vector database</Term> is a store built for this job. It keeps vectors with their text and labels, and it finds the nearest ones fast.
+
+Most fast stores use an index. An index is a map that lets the search skip most rows. A common index type is HNSW, which the pgvector project supports. These indexes find *approximately* the nearest vectors. They may miss one close match now and then, in return for a large speed gain. For most apps, that trade is worth it. This is called approximate nearest-neighbour search.
+
+Here is the work a vector database does for you:
+
+<Flow
+  steps={[
+    { title: "Store", text: "Keep each vector with its text and metadata" },
+    { title: "Index", text: "Build a map so the search can skip most rows" },
+    { title: "Search", text: "Turn the question into a vector and find the nearest" },
+    { title: "Filter", text: "Keep only the rows that match the labels" },
+  ]}
+  caption="The four jobs of a vector store. The first three are needed for every search."
+/>
+
+### Metadata and filtering
+
+Metadata are labels stored next to each vector. Examples are the source file, the date, the language, the product, or the customer group. Metadata matter for two reasons. They let you show where an answer came from. They also let you narrow a search: "only the shipping pages" or "only this customer's files".
+
+Filter first, then rank. If you rank everything and then filter, a good match may fall outside the top results and be lost. Many stores let you pass a filter with the search itself. The code section shows a filter done in plain Python.
+
+## Where to store vectors
+
+You do not have to pick a special database on day one. Many teams start with the database they already use. The table below lists common choices. It gives only a rough picture; each product's own docs are the source, so check them before you choose.
+
+| Choice | Good for | Note |
+| --- | --- | --- |
+| pgvector, in Postgres | Apps that already use Postgres | Rows and vectors in one database. Covered below |
+| Supabase | Teams who want a hosted Postgres service | Check its docs for how vector search is set up |
+| MongoDB Vector Search | Data that already lives in MongoDB | Keeps the search close to your existing documents |
+| Chroma or LanceDB | Trying things on your own computer | Both can run on your laptop; Chroma installs with pip |
+| Qdrant or Weaviate | A dedicated vector database | Built for vectors. More to set up and run |
+| FAISS | A fast search library inside your program | A library, not a database. Your own code keeps the data |
+
+A simple rule: if your data is already in Postgres, start with pgvector. If you are learning on your laptop, start with a local store such as Chroma. Move to a dedicated database when your data or traffic demands it.
+
+### pgvector: vectors inside Postgres
+
+pgvector is an extension for Postgres. An extension adds a new feature to a database. With pgvector, a table gets a `vector` column, and SQL can find the nearest rows. The pgvector project describes its cosine distance operator as `<=>`. Cosine similarity is 1 minus that distance.
+
+This is a short sketch. It is not run in this lesson, and it needs a Postgres server with pgvector installed:
+
+```sql
+-- (not run here) A sketch based on the pgvector project's docs.
+CREATE EXTENSION vector;
+CREATE TABLE chunks (
+  id bigserial PRIMARY KEY,
+  content text,
+  embedding vector(1536)
+);
+CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
+SELECT content FROM chunks
+ORDER BY embedding <=> '[0.1, 0.2, 0.3]' LIMIT 5;
+```
+
+The query vector must have the same number of dimensions as the column. The sketch shows only three numbers to keep it short. Real code gets the query vector from the embedding call.
+
+## Sentence Transformers: embeddings on your own machine
+
+Not every embedding has to come from a paid API. The <Term>Sentence Transformers</Term> library runs embedding models on your own computer. The library is free. It downloads a model once, then runs it on your computer. The model card shows the pattern: load a model by name, then encode your texts.
+
+The model used in this lesson is `all-MiniLM-L6-v2`. Its model card says it turns each text into 384 numbers. It reads up to 256 word pieces of each text, and cuts off anything longer. That is a good reason to keep chunks small.
+
+The first run downloads the model. After that, you can stop the library from checking the internet by setting the environment variable `HF_HUB_OFFLINE` to `1` before you run the file. The examples do not set it for you.
+
+## Keyword, semantic and hybrid search
+
+There are three ways to search text. Each one is better at different questions. Keyword search counts matching words. Semantic search compares meaning, using vectors. Hybrid search runs both and merges the two lists.
+
+| Search type | How it works | Good at | Weak at |
+| --- | --- | --- | --- |
+| Keyword (BM25) | Counts matching words, with rare words counting more | Exact names, codes, error messages | Different words for the same idea |
+| Semantic | Compares vectors | Same idea, different words | Exact codes, rare names, numbers |
+| Hybrid | Runs both, then merges the lists | Most real questions | Needs a merge step and a little more code |
+
+### Keyword search with BM25
+
+BM25 is a classic keyword score, and it is still strong. It gives points for each query word found in a text. A word counts more when it is rare across all texts. A word that repeats gets less extra credit each time. Long texts are scaled down a little, so they do not win just by being long.
+
+The code section writes BM25 by hand, in a few dozen lines. It follows the standard formula and uses the common settings `k1` = 1.5 and `b` = 0.75. Wikipedia notes that `k1` is usually between 1.2 and 2.0, and `b` is usually 0.75.
+
+### Semantic search
+
+Semantic search embeds the question and compares it with the stored vectors, as described above. Its big win is the bicycle example from the start. "Missing" and "lost" are close in meaning, so the search finds the page even though the words differ.
+
+Its weakness is just as clear. A search for the code `ERR-4417` may return texts about errors in general. Keyword search finds the exact code at once.
+
+### Joining two lists with reciprocal rank fusion
+
+Hybrid search needs a way to join two ranked lists. The scores from BM25 and cosine similarity are on different scales, so you cannot add them directly. A simple fix is <Term of="Hybrid search">reciprocal rank fusion</Term>, or RRF. It ignores the raw scores and uses only the rank positions.
+
+Each list gives a text the score 1 divided by (k + rank). The rank starts at 1 for the top result. Elastic's docs use 60 as the default value of the constant `k`. Add the scores from all lists, then sort. A text that is high in both lists rises to the top.
+
+## Re-ranking the top results
+
+Search often runs in two stages. A fast step finds many candidates, for example the top 50 or 100. A slower and more careful step then re-orders only that short list. That second step is <Term>Re-ranking</Term>. It makes the top results more precise, because the careful step reads a few dozen texts, not the whole store.
+
+One common re-ranker is a cross-encoder, a model that reads the question and one text together and gives one score for the pair. Sentence Transformers' guide describes this two-stage pattern. A fast bi-encoder (a model that embeds the question and each text separately, as in this lesson) retrieves, for example, the top 100 sentences, and a cross-encoder re-ranks them. The example in this lesson uses a simple rule instead, because no cross-encoder model is downloaded here. The idea is the same.
+
+## Beyond RAG
+
+RAG is the most common use of embeddings, but not the only one. The same vectors help in other jobs:
+
+- **Recommendations.** Find products or articles similar to the ones a person liked.
+- **Duplicates.** Find two support tickets that describe the same problem, even with different words.
+- **Classification.** Give each new message the label of the nearest labelled examples.
+- **Clustering.** Group many texts by topic without labels, then read a few from each group.
+- **Anomaly detection.** Find a log line or review that sits far from all the others.
+
+## See it in code
+
+Read the comments first. The first example needs no model. The second uses the pretend provider for its vectors. The third uses a real small model that runs on your own computer. Each example shows its output.
+
+### 1. Chunking and batching
+
+This file cuts a short refund policy into overlapping chunks. Then it sends the chunks to the embeddings call four at a time. The output shows the overlap and the number of requests.
+
+<Code file="coreai/embed_chunk_batch" />
+
+Look at the request count and the batch sizes. Six chunks need only two requests, not six. The overlap of three words is also printed, so you can see the repeated words between the first two chunks.
+
+### 2. A tiny vector store
+
+This file builds a store from a numpy matrix and a list of items. It has one row per vector and one item per row. The search computes cosine similarity for every row, applies an optional metadata filter, and returns the best matches.
+
+<Code file="coreai/embed_store" />
+
+For a question about a refund, the first search's top result is a billing item; the next two are shipping items. The second search adds a filter. Only shipping items are allowed, so the ranking changes even though the question is the same. Notice that "Refunds" does not match "refund" here. The pretend provider counts exact words. A real model would see that they are close.
+
+### 3. Keyword, semantic and hybrid search
+
+This file runs three searches on the same ten texts. The keyword search is BM25 written by hand. The semantic search uses the real `all-MiniLM-L6-v2` model. The hybrid search joins the two with reciprocal rank fusion, and then re-ranks the top five. It needs `python -m pip install sentence-transformers`. The first run needs the internet to download the model; after that you can set `HF_HUB_OFFLINE` to `1`.
+
+<Code file="coreai/embed_hybrid_search" note="The first run may print a few lines about the Hub in your terminal. They are not part of the search output. The file here prints only the results." />
+
+Compare the three lists for each question. For the first question, both searches agree on the two bicycle texts. For the second, the words match exactly and BM25 scores high. For the third, the word *open* never appears in the right text. Keyword search still ranks "closed on public holidays" first, but only because of the words *shop* and *holidays*; semantic search ranks it first because of its meaning. The re-ranker then moves the opening hours text up. It shares no words with the question ("opening" is not "open"), so its high semantic score is what lifts it.
+
+## Common mistakes
+
+- **"The highest cosine score means the text answers my question."** A high score only means the texts are about the same topic. Read the answer text itself, and test on real questions.
+- **"A bigger vector is always better."** Larger vectors take more space and time. Compare two sizes on your own data before you choose.
+- **"Vectors from any two models can be compared."** Each model has its own space. If you change models, embed every text again.
+- **"Chunks can be as long as the whole document."** A long chunk mixes many topics, so its vector is vague. Use chunks that hold one idea.
+- **"Vector search finds everything, so I do not need keywords."** Exact codes, names and numbers are often missed. Use hybrid search when such words matter.
+
+## Try it yourself
+
+This takes about 15 minutes. You need Python and the course example files. You do not need a key or the internet.
+
+1. Make a new folder. Copy `embed_store.py` and `fake_llm.py` into it. Then install the packages with `python -m pip install openai numpy`.
+2. Open `embed_store.py`. Add three pairs to the `DOCS` list, such as `("Your parcel arrives in two days.", "shipping")`. Use the topics `"billing"`, `"shipping"` or `"account"`.
+3. Run the file with `python embed_store.py`. Check that the store now holds 11 items.
+4. Change the question to `"when will my parcel arrive"`. Run again. Write down the top two results and their scores.
+5. In `embed_store.py`, find `where={"topic": "shipping"}` in the second search and change `shipping` to `account`. Run again. Explain in one sentence why the results changed.
+6. Change the question to `"zebra"`, a word that is in no text. What scores do you see? Why does that happen?
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="A friend says two texts have a cosine score of 0.92, so they must say the same true fact. Is that right?">
+
+No. Cosine similarity measures how related two texts are, meaning whether they point the same way. Two texts can be about the same topic and still disagree. A high score tells you where to look. It does not prove anything.
+
+</Question>
+<Question q="Why do we filter metadata before ranking, and not after?">
+
+If you rank first and filter later, a good match can fall outside the top results and be thrown away. If you filter first, only the allowed rows compete, so the top results are always inside the allowed group.
+
+</Question>
+<Question q="Give one question where keyword search is better than semantic search, and explain why.">
+
+A question with an exact code, a product number or a rare name, such as “What does error ERR-4417 mean?”. Keyword search matches the exact text at once. Semantic search may return texts about errors in general, because it looks for meaning, not for one exact code.
+
+</Question>
+<Question q="In reciprocal rank fusion, why use ranks instead of the raw scores?">
+
+Raw scores from BM25 and cosine similarity are on different scales, so they cannot be added fairly. Ranks are simple positions, 1, 2, 3 and so on. Each list gives a text a score based only on its position, so the lists can be merged.
+
+</Question>
+<Question q="You want your app to store embeddings in the Postgres database it already uses. Which option fits, and what does it give you?">
+
+pgvector. It adds a vector column and nearest-neighbour search to Postgres. Your rows, your text and your vectors stay in one database, so you do not run a second system. You can still add a dedicated vector database later if your data grows a lot.
+
+</Question>
+</Quiz>

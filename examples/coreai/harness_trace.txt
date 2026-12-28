@@ -1,0 +1,8 @@
+Live answer: We have 4 hats in stock.
+Saved log: <temp>/trace.jsonl
+Replaying from log (0 model calls):
+  step 1: asked ['check_stock']
+  step 1: check_stock -> {'item': 'hat', 'qty': 4}
+  step 2: replied
+Replay totals: in=85, out=21
+Replay matches live: True

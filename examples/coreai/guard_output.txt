@@ -1,0 +1,25 @@
+A. Good reply
+  status: ok
+  reply: Your parcel ships on Monday.
+  model calls: 2
+B. Broken JSON, then good
+{"action":"retry","attempt":1,"kind":"json_invalid"}
+  status: ok
+  reply: Your parcel ships on Monday.
+  model calls: 3
+C. Wrong value twice
+{"action":"retry","attempt":1,"kind":"literal_error"}
+{"action":"handoff","attempt":2,"kind":"literal_error"}
+  status: fallback
+  reply: A person from our team will reply to you soon.
+  model calls: 2
+D. Checker catches a promise
+{"action":"retry","attempt":1,"kind":"checker_flagged"}
+  status: ok
+  reply: We will check your refund.
+  model calls: 4
+E. Code catches a banned phrase
+{"action":"retry","attempt":1,"kind":"banned_phrase"}
+  status: ok
+  reply: Your refund is on its way.
+  model calls: 3

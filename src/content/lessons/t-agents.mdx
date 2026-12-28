@@ -1,0 +1,281 @@
+## Why it matters
+
+Imagine a chat assistant for an online shop. A customer writes, "My order is late. Can you fix it?" The answer may need several steps. Find the order. Check the shipping status. Read the refund rules. Ask the customer a question. Then send a reply. Who decides these steps? You can write them in code, or you can let the model decide. Picking the wrong one costs time and money.
+
+AI engineers build both kinds every day. The skill is knowing which one you need, and keeping it safe while it runs.
+
+This lesson builds on [the tool calling lesson](/modules/core-ai/t-tool-calling). You already know how a model asks for a function, and how your code sends the result back. An agent is that same loop, repeated by the model on its own until the job is done.
+
+## Workflows and agents
+
+A <Term of="Workflow">workflow</Term> is a set of steps that you wrote. The order is fixed in your code. The model may write text inside a step, but it does not choose the next step. Think of a recipe card. You follow it in order, every time.
+
+An <Term of="Agent">agent</Term> is different. The model chooses its own next step. It may decide to search, then read a result, then search again, and then answer. You give it a goal and some tools. Your code runs the loop, but the model decides the path.
+
+Anthropic's guide "Building effective agents" draws the same line. Its summary: workflows are systems where code controls the path, and agents are systems where the model directs its own process and tool use. Both are useful. Neither is better by default.
+
+Here is a simple test. Ask yourself: can I write down every step before the job runs? If yes, use a workflow. If the right steps depend on what the model finds along the way, an agent may help.
+
+| Question | Workflow | Agent |
+| --- | --- | --- |
+| Who picks the next step? | Your code | The model |
+| Is the path the same each time? | Yes, almost always | No, it can change |
+| How easy is it to test? | Easy, you can list the paths | Harder, you test many runs |
+| Cost and speed | Predictable | Grows with each step |
+| Good for | Forms, reports, fixed pipelines | Open research, messy support tasks |
+
+## When not to use an agent
+
+Simpler is usually better. The authors of "Building effective agents" advise you to find the simplest solution that works. Add complexity only when measured results show that it helps. They even say this might mean not building an agent at all.
+
+Agents cost more. Each step is a model call, so each step adds time and money. Each step can also go wrong, and a mistake early in the loop can grow into a bigger one later. Three fixed calls in a workflow are easy to debug. An agent that makes eight calls, where you cannot see why it chose each one, is hard to debug.
+
+Before you build an agent, try these questions:
+
+- Can one model call, with good context, answer this?
+- Can a fixed list of steps do the job?
+- Do I already know the steps, and only need the model to fill in the words?
+
+If the answer to any of these is yes, start there. Move to an agent only when the task really needs the model to choose its own path.
+
+<Note>
+
+Many people call every AI feature an "agent". That word hides the real choice. Name the design you built: a single call, a workflow, or an agent loop. Your team will understand it faster.
+
+</Note>
+
+## The agent loop
+
+Every agent runs a loop with four parts: plan, act, observe and repeat. The loop ends when the job is finished.
+
+<Flow
+  steps={[
+    { title: "1. Plan", text: "The model picks the next step" },
+    { title: "2. Act", text: "Our code runs one allowed tool" },
+    { title: "3. Observe", text: "The result goes back to the model" },
+    { title: "4. Repeat", text: "Loop again, or finish with plain text" },
+  ]}
+  caption="One round of the agent loop. A step limit can stop it at any point."
+/>
+
+Plan means the model decides what to do next. It may write a short plan, or it may only choose the next tool. Act means your code runs one tool, as the tool calling lesson showed. Observe means the result goes back to the model. Repeat means the model looks at the new facts and chooses again. The loop finishes when the model answers with plain text and asks for no more tools.
+
+Two rules keep the loop safe. The first is a step limit. Your code counts the rounds and stops after a fixed number, even if the model still wants more. The second is an allowed-tools list. Your code keeps a list of the tools this agent may use. A request for any other tool is refused, even if that tool exists elsewhere in your app.
+
+Both rules are guardrails. A <Term of="Guardrails">guardrail</Term> is a check that stops a bad action, and it runs in your code, not in the prompt. Later in this lesson you will see more guardrails for agents.
+
+Parallel tool calls fit inside the loop too. Independent calls can run at the same time. If one call needs another's answer, the loop waits for it.
+
+## Plan first, or act and react
+
+Some agents write a full plan first. The plan lists the steps, and then the agent carries them out one by one. This is called <Term of="Plan-and-execute">plan-and-execute</Term>. It is easier to read and check, because a person can look at the plan before any tool runs.
+
+Other agents react. They pick one step, see the result, and then pick the next. This is the basic loop above. It adapts well when you cannot predict what the tools will return. It can wander, though, if nobody sets a clear goal.
+
+A good middle path is this. Ask for a short plan, check it in your code, and then run the loop with the plan in the context. If the plan asks for a tool that is not allowed, reject it before anything runs.
+
+## Reflection and critic loops
+
+A <Term of="Reflection loop">reflection loop</Term> adds a second check. After an action, something looks at the result and asks, did this work? The checker can be a piece of code or a second model call. If the answer is no, the agent tries again with the feedback, or it stops.
+
+The Reflexion paper from 2023 names this idea. The agent writes short notes about its failed attempts and reads them on the next try. It learns from notes, not from changed model weights.
+
+You can build the simplest form yourself. A checker returns pass, or a reason. On failure, the loop tries again with that reason. It still needs a limit, or a stubborn checker runs forever. The evaluator-optimiser pattern below does exactly this.
+
+## Short-term memory and the context budget
+
+A model has no memory of its own between requests. If you want it to remember the chat, your code must send the earlier turns again. Each request is stateless, so you include the earlier messages yourself, or use a stored state option.
+
+Short-term memory is the chat so far. It grows with each turn. The <Term of="Context window">context window</Term> is the limit on how much text fits in one request. Long chats eventually fail or cost too much, so you need a budget.
+
+A context budget is a limit that you set, such as a fixed number of tokens for the chat part of each request. Each turn, your code measures the size. If the chat is too big, it drops or shortens the oldest turns. Keep the system instructions. They matter more than old small talk.
+
+Simple trimming drops the oldest messages first. Better apps summarise old turns into a short note, and keep the note. Anthropic's guide on context engineering recommends this kind of compaction. Keep the key decisions and the open problems, and drop repeated tool output.
+
+Where you place important text also matters. The "Lost in the Middle" paper found that models do best when the key information sits at the start or the end of a long input. Accuracy drops when it sits in the middle. So keep the rules near the top, and put the newest question at the end.
+
+## Long-term memory
+
+Long-term memory lives outside the chat. It is a store of facts that survives after the chat ends. A user says, "I prefer short answers." Your app saves that fact in a database. In a later chat, the app finds the fact and adds it to the prompt.
+
+The hard part is finding the right fact. Three approaches work well:
+
+- **Keyword match.** Count the words that the fact and the question share. It is fast, exact and easy to test.
+- **Full-text search.** A database search index scales better than a hand-written count.
+- **<Term of="Embedding">Embeddings</Term>.** Turn each fact into a list of numbers that captures its meaning. Find the facts whose numbers are close to the question's numbers. These usually sit in a <Term of="Vector database">vector database</Term>. The lessons on [embeddings and vector databases](/modules/core-ai/t-embeddings-vectordb) and [RAG](/modules/core-ai/t-rag) go deeper.
+
+The example uses keyword match with SQLite, which comes with Python. It needs no installs, and you can check it by reading. The `save` function calls `commit`. A commit makes the new row final. Without it, the row sits in an open transaction that other connections cannot see, and it is lost if the connection closes.
+
+Some rules help here. Save only facts that will help later, never secrets such as passwords. Let users see and delete what you saved. Record where each fact came from, so you can fix or remove it later.
+
+## Common patterns
+
+Anthropic's guide describes five workflow patterns. The first, prompt chaining, runs calls one after another, each taking the previous output as its input, with a check between steps. The other four are below. You can combine them.
+
+- **Routing.** A first call sorts the input into one of a few groups. Each group then gets its own helper, prompt or tool set. Check the label in code, because the model may answer with a word you did not ask for.
+- **Parallelisation.** Several calls run at the same time. Each one may handle a different part of the task, or the same task may run several times so the answers can be compared.
+- **Evaluator-optimiser.** One call writes a draft. A second call, or a code check, judges it. If the draft fails, it is written again with the feedback. The loop stops at a fixed limit. This is the reflection loop made concrete.
+- **Orchestrator-workers.** A lead model breaks the task into pieces, gives each piece to a worker, and joins the results. The pieces are not known in advance, which makes this more flexible than a fixed pipeline.
+
+A pattern is never a must. Pick the smallest one that works, and measure it.
+
+## Multi-agent systems
+
+A <Term of="Multi-agent system">multi-agent system</Term> runs several agents that pass work between them. One agent may plan, another may search, and a third may check the answer. Each agent has its own instructions, tools and context. A lead agent that hands out tasks is often called a <Term of="Supervisor pattern">supervisor</Term>.
+
+Anthropic says that multi-agent systems excel at valuable tasks that can be split up and run in parallel. The same post reports that these systems use far more tokens than a single chat. It gives a rough figure of about 15 times more than a chat, so the cost is real.
+
+The coordination cost is the hard part. Each handoff can lose detail. Anthropic also says that domains where all agents must share the same context are a poor fit today. When many small decisions depend on each other, one agent with good tools is often better.
+
+Start with one agent. Add a second agent only when you can name its separate job, and when you can measure that the split helped.
+
+## Guardrails for agents
+
+An agent that can act needs limits. The tool calling lesson gave you the basics. For agents, three limits matter most.
+
+- **Step limits.** A maximum number of model calls. Stop and report when you reach it.
+- **Allowed tools.** A list of tools for each agent. Send only those schemas to the model, and check the list again in your code.
+- **Human approval.** For high-impact actions, such as refunds, deletions or emails, pause and ask a person. The OWASP risk list for LLM apps, under excessive agency, advises that a human should approve high-impact actions before they are taken. It also says to check permissions in the downstream system, not in the prompt.
+
+A <Term of="Prompt injection">prompt injection</Term> is text hidden in a web page, an email or a file. It tries to give the model new orders. An agent that reads the web can be tricked this way. Your rules in code still hold, because the model cannot change your allowed-tools list. That is why the rules belong in code.
+
+<Mistake>
+
+Writing "never delete anything" in the system prompt is not a guardrail. A clever input can override it. Put the rule in code instead. Remove the delete tool from the list, or require a person to approve it.
+
+</Mistake>
+
+## MCP: a standard way to plug in tools
+
+Each agent app usually needs its own code to reach tools, data and services. That gets messy when five apps all need the same database. The <Term of="MCP (Model Context Protocol)">Model Context Protocol</Term>, or MCP, is an open standard that describes how an AI app finds and uses such things. It defines the messages, not the business logic.
+
+MCP has three roles:
+
+- The **host** is the AI application that the user sees, such as a coding assistant or a chat app.
+- The **client** lives inside the host. It keeps one connection to one server.
+- The **server** is a program that offers context and actions. It can run on the same computer or on a remote machine.
+
+A server can offer three kinds of things, called primitives:
+
+- **Tools** are actions the model may ask for, such as looking up an order or creating a ticket. The model asks, and the host runs the tool through the server.
+- **Resources** are data the app can read, such as a file, a schema or a record. The app reads them when it needs context.
+- **Prompts** are reusable message templates that the app or the user can choose.
+
+The big benefit is reuse: write a server once, and any MCP host can use it. The big risk is trust. A server you did not write may describe a tool misleadingly, and the model reads those descriptions. Read the MCP security best practices page before you connect such a server.
+
+Here is what a tiny server looks like. This snippet is not run in this lesson. It follows the official Python SDK README. The SDK takes the function's docstring as the tool's description, so the model reads it.
+
+```python
+# (not run here) A tiny MCP server, official Python SDK
+from mcp.server import MCPServer
+mcp = MCPServer("shop")
+@mcp.tool()
+def order_status(order_id: str) -> str:
+    """Say where an order is, given its order ID."""
+    return "shipped"
+```
+
+The [tool design lesson](/modules/core-ai/t-tool-design) builds a real MCP server step by step. This lesson needs only the idea. The host asks the server which tools exist. The model can then ask for one of them, through the same loop you already know.
+
+## Build your own loop, or use a framework
+
+You can build an agent loop yourself. The loop in this lesson is short, and you can read every line. A hand-written loop shows what happens: each request, each result and each stop.
+
+Frameworks save work. [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) describes itself as a low-level runtime for long-running, stateful agents. OpenAI's [Agents SDK](https://developers.openai.com/api/docs/guides/agents) runs inside your application and lets you control the loop, tools and handoffs. Both help when a system is large or must pause and resume.
+
+Use a hand-written loop while the task is small or you are still learning. Move to a framework when you need its features, and when you can still explain what it does. The [agent harness lesson](/modules/core-ai/t-agent-harness) covers what surrounds the loop in a real product.
+
+## See it in code
+
+The examples use a pretend provider whose answers are written in advance, so they run with no key, no internet and no cost. Each uses the real `openai` SDK, pointed at that provider by the `fake_llm` file. To make real code, change three things. Add `from openai import OpenAI` at the top. Remove the `fake_llm` import lines, every `FakeServer(...)` block, every `openai_client(...)` line, and any line that reads `server.requests`. Write `client = OpenAI()` in their place. Set the `OPENAI_API_KEY` environment variable on your computer, and never type the key into the file.
+
+### 1. A workflow, then an agent loop with two rules
+
+The first file has three parts. A workflow runs fixed steps. An agent loop has a step limit and an allowed-tools list. The last part shows an agent that never stops asking, and the step limit ends it.
+
+<Code file="coreai/agent_loop" note="Read the comments first. The delete call is refused by our code, not by the model." />
+
+`workflow_answer` does the search in our code and asks the model once, at the end. `run_checked` refuses a tool that is not on the allowed list before it reads the arguments. `run_agent` stops when the model sends plain text, or when it reaches `MAX_STEPS`. The third part shows the limit at work.
+
+### 2. Short-term memory with a budget, and long-term memory by keyword
+
+The second file has two parts. The first sends four turns under a small budget, and prints what really went over the wire. The second saves facts in a store, finds them by keyword in a new chat, and adds them to the system text.
+
+<Code file="coreai/agent_memory" note="The budget counts words here, to keep the example simple. Real apps count tokens." />
+
+`trim` removes the oldest message until the total fits. You can see the first user message disappear in the later turns. It never drops the newest message, the question. The fourth turn is a long question that is over budget on its own, so only that question is sent. `NoteStore.recall` scores each fact by its shared keywords. The chat forgets old turns, but saved facts stay in the store.
+
+### 3. A router and an evaluator-optimiser
+
+The third file runs two patterns. A router makes one call to pick a label, checks that label in code, and sends the question to the right helper. An evaluator-optimiser writes a draft, runs our own length check, asks the model to judge the draft, and tries again with the feedback.
+
+<Code file="coreai/agent_patterns" note="The answers are written in advance, so every run prints the same rounds." />
+
+In the router, `banana` is not a label, so our code falls back to `other`. In the evaluator-optimiser, the first draft fails our length check, so the judge never runs. The last demo shows the round limit at work.
+
+## Common mistakes
+
+- **"An agent is always better than a workflow."** Agents cost more and are harder to test. Start with the simplest design that works, and measure before you add complexity.
+- **"If each step is right, the final answer is right."** Errors add up over many steps. Check the steps that matter, and cap the number of steps.
+- **"A step limit keeps the agent safe."** A limit stops endless loops, but it does not stop a bad refund. Add allowed tools and human approval too.
+- **"Rules in the system prompt are binding."** The model may ignore them, and hidden text can override them. Enforce the important rules in your code.
+- **"Keeping every message is the safest memory."** The chat grows until it breaks or costs too much. Budget the chat, and save only useful facts to long-term memory.
+- **"More agents mean more intelligence."** Each agent adds calls, tokens and handoffs. Split the work only when each part has a clear job, and measure the result.
+
+## Try it yourself
+
+This takes about 15 minutes. You need Python and a terminal.
+
+1. Make a new folder. Copy `agent_loop.py` and `fake_llm.py` into it. Run `python -m pip install openai`. Then run `python agent_loop.py` to check that the copy works before you change it.
+2. In `agent_loop.py`, add a tool called `today_hours`. Its schema is a dictionary named `HOURS_TOOL`. It has no fields, so `properties` is empty:
+
+   ```python
+   HOURS_TOOL = {"type": "function", "name": "today_hours",
+                 "description": "Get today's opening hours.",
+                 "parameters": {"type": "object", "properties": {},
+                                "additionalProperties": False},
+                 "strict": True}
+   ```
+
+   Add its function below it, which returns a fixed answer:
+
+   ```python
+   def today_hours():
+       return {"open": "09:00", "close": "17:00"}
+   ```
+3. Add `"today_hours"` to `ALLOWED_TOOLS`. Add its function to `TOOL_FUNCS`. Then add `HOURS_TOOL` to the `tools` list in `run_agent`, so the model can see it.
+4. Write a new `FakeServer` with three replies. The first is a `tool_call_reply` that asks for `today_hours`. The second is a `tool_call_reply` that asks for `delete_all_orders`. The third is a `text_reply` with the opening hours. Make a new client with `openai_client`, then call `run_agent` and check that the delete is refused.
+5. Change `MAX_STEPS` to `2` and run the file again. In one sentence, explain why the final text reply never runs.
+6. Run the file twice and compare the two outputs. They will match, because the answers are written in advance. Then read your output aloud. If a line would confuse someone new to code, make that message clearer.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="A customer question always needs the same three steps: look up the order, check the shipping status, then reply. Should this be a workflow or an agent?">
+
+A workflow. The steps are known in advance, so your code can run them in a fixed order. An agent would add model calls and cost, with no real gain in flexibility.
+
+</Question>
+<Question q="Why does the agent loop in the example stop after three model calls, even when the model still asks for another tool?">
+
+The step limit is a rule in our code. It stops the loop after a fixed number of rounds. Without it, a model that keeps asking for tools could run forever and keep costing money.
+
+</Question>
+<Question q="In the memory example, why does the first user message disappear in the later turns?">
+
+The short-term memory is trimmed to fit a budget. When the chat is too big, the oldest message goes first. The chat and the saved facts are separate, so trimming the chat does not delete anything from the long-term store.
+
+</Question>
+<Question q="What is the difference between a tool and a resource in MCP?">
+
+A tool is an action that the model may ask the host to run through the server, such as creating a ticket. A resource is data that the app can read for context, such as a file or a record.
+
+</Question>
+<Question q="A router sends 98 percent of questions to the same helper. What should you consider, and why?">
+
+The router may add cost and delay without adding value. Measure whether the split improves the answers. Then consider a simpler design, such as one helper with a clear prompt.
+
+</Question>
+</Quiz>

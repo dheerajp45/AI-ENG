@@ -1,0 +1,13 @@
+1. Listening for user speech...
+  [Mic] energy=0.55 -> voice active
+  [Mic] energy=0.62 -> voice active
+  [Mic] energy=0.03 -> silence (1)
+  [Mic] energy=0.02 -> silence (2)
+  [Mic] energy=0.01 -> silence (3)
+2. End of turn detected (300 ms silence).
+3. Transcript sent to LLM: 'What is my account balance?'
+  [Agent speaking] Sure, I can help
+  [Agent speaking] you check your
+4. [Mic] energy=0.68 -> user talking!
+  [Barge-in!] Agent stopped mid-sentence.
+5. Ready to listen to the user's new turn.

@@ -1,0 +1,83 @@
+{
+  "lead": "Make an LLM answer from your own documents by finding the right pieces first, citing sources, and saying 'I don't know' when nothing matches.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "by": "Lewis and others, arXiv",
+      "year": "2020",
+      "url": "https://arxiv.org/abs/2005.11401",
+      "usedFor": "The original RAG idea: pairing a language model with a document retriever."
+    },
+    {
+      "title": "Retrieval",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/retrieval",
+      "usedFor": "How retrieval finds relevant chunks from your own documents at query time."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Confirming the current model name gpt-6-luna used in the examples."
+    },
+    {
+      "title": "Citations",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/citations",
+      "usedFor": "Ground-truth citations pointing back to exact passages in source documents."
+    },
+    {
+      "title": "Long context prompting tips",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/long-context-tips",
+      "usedFor": "Placing retrieved documents above the question in the prompt."
+    },
+    {
+      "title": "SentenceTransformers documentation",
+      "by": "Sentence Transformers",
+      "year": "2026",
+      "url": "https://www.sbert.net/",
+      "usedFor": "Generating local text embeddings with SentenceTransformer.encode()."
+    },
+    {
+      "title": "all-MiniLM-L6-v2 model card",
+      "by": "Sentence Transformers, Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+      "usedFor": "The local 384-dimension embedding model used in all three code examples."
+    },
+    {
+      "title": "LangChain Python documentation",
+      "by": "LangChain",
+      "year": "2026",
+      "url": "https://python.langchain.com/docs/",
+      "usedFor": "How LangChain splits documents, stores vectors, and builds a retrieval chain."
+    },
+    {
+      "title": "LlamaIndex documentation",
+      "by": "LlamaIndex",
+      "year": "2026",
+      "url": "https://docs.llamaindex.ai/",
+      "usedFor": "Building a VectorStoreIndex and querying it with as_query_engine()."
+    },
+    {
+      "title": "Get Started with Haystack",
+      "by": "deepset",
+      "year": "2026",
+      "url": "https://docs.haystack.deepset.ai/docs/get-started",
+      "usedFor": "Connecting retrievers, prompt builders, and generators in a Haystack Pipeline."
+    },
+    {
+      "title": "RAGFlow",
+      "by": "InfiniFlow",
+      "year": "2026",
+      "url": "https://ragflow.io/",
+      "usedFor": "Overview of RAGFlow as a ready-made RAG engine with built-in document parsing."
+    }
+  ]
+}

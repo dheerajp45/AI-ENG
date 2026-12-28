@@ -1,0 +1,68 @@
+source: staff_handbook.md
+chunks: 9
+words per chunk: from 18 to 40
+
+--- chunk 1 of 9: Staff Handbook (21 words) ---
+Staff Handbook
+
+This handbook explains how we look after customers and how we
+handle returns, exchanges and refunds in every shop.
+
+--- chunk 2 of 9: Staff Handbook > Opening the shop (39 words) ---
+Staff Handbook > Opening the shop
+
+Before the doors open, the duty manager must:
+
+- unlock the back door and switch off the alarm
+- check that the card machine is working
+- count the cash in the till and write it down
+
+--- chunk 3 of 9: Staff Handbook > Returns (24 words) ---
+Staff Handbook > Returns
+
+We accept returns within 30 days when the customer has a
+receipt. Items must be clean and in their original packaging.
+
+--- chunk 4 of 9: Staff Handbook > Returns > Refunds (37 words) ---
+Staff Handbook > Returns > Refunds
+
+Refunds go back to the same card that paid for the item. The
+money usually arrives within five working days. If the card has
+expired, the customer can choose a bank transfer instead.
+
+--- chunk 5 of 9: Staff Handbook > Returns > Refunds (30 words) ---
+Staff Handbook > Returns > Refunds
+
+A refund above 200 pounds needs approval from the store
+manager. Write the approval code on the receipt and keep a copy
+in the refund folder.
+
+--- chunk 6 of 9: Staff Handbook > Returns > Exchanges (27 words) ---
+Staff Handbook > Returns > Exchanges
+
+An exchange follows the same rules as a refund. If the new item
+costs more, the customer pays the difference at the till.
+
+--- chunk 7 of 9: Staff Handbook > Delivery (40 words) ---
+Staff Handbook > Delivery
+
+Standard delivery takes three to five working days. Orders
+placed before 2 pm are sent the same day. Large furniture is
+delivered by a partner company, and the driver will call the
+customer one hour before arrival.
+
+--- chunk 8 of 9: Staff Handbook > Delivery (35 words) ---
+Staff Handbook > Delivery
+
+If nobody is home, the driver leaves a card and tries again
+the next working day. Express delivery is not available for
+furniture or for orders sent to a post office box.
+
+--- chunk 9 of 9: Staff Handbook > Prices (18 words) ---
+Staff Handbook > Prices
+
+| Item | Price | In stock |
+| --- | --- | --- |
+| Mug | 8 | yes |
+| T-shirt | 15 | yes |
+| Gift card | 25 | no |

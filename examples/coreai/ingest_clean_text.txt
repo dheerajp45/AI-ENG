@@ -1,0 +1,23 @@
+pages: 3
+boilerplate on page edges: ACME Help Center, Page # of #
+
+--- page 1 (29 words) ---
+Return Policy
+Most items can be returned within 30 days.
+Items must be in their original packaging.
+Open boxes are fine, but the return shipping label must be attached.
+
+--- page 2 (27 words) ---
+Damaged items
+Report damage within 48 hours of delivery.
+Attach a photo of the item and the box.
+A well-known courier is not required for small items.
+
+--- page 3 (23 words) ---
+Office visits
+Please bring a printed receipt.
+Our reflective vests are available at the desk.
+Ask for a free exchange within 30 days.
+
+words before: 102
+words after:  79

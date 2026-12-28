@@ -1,0 +1,9 @@
+Model asked for: get_weather {"city":"cairo","unit":"c"}
+Result from our code: {"city":"cairo","temp":31,"unit":"c"}
+Last item sent: {"type":"function_call_output","call_id":"call_1","output":"{\"city\":\"cairo\",\"temp\":31,\"unit\":\"c\"}"}
+Final answer: It is 31 degrees in Cairo right now.
+Checks on bad tool calls:
+  get_weather -> {"error":"city must be paris or cairo"}
+  get_weather -> {"error":"unit must be c or f"}
+  get_weather -> {"error":"arguments are not valid JSON"}
+  send_email -> {"error":"there is no tool called send_email"}

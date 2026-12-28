@@ -1,0 +1,11 @@
+Budget: 85 tokens
+Tokens before: 269
+Tokens after pruning: 95
+Tokens after compaction: 80
+Messages kept: 6
+  [system] You are a concise support helper.
+  [system] Pinned notes: VIP user; order #4821.
+  [assistant] Summary so far: User asked about order #4821 shi
+  [tool] Rule: no address change.
+  [assistant] Let me explain rules.
+  [user] What happens next?

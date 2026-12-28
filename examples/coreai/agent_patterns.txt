@@ -1,0 +1,34 @@
+Router:
+  billing: Your refund is on its way.
+  tech: Try restarting the app.
+  other: Why did the chicken cross the road?
+Evaluator-optimiser, the second draft passes:
+  round 1 draft:
+    Our shop is open from nine to five on weekdays, and we are
+    closed on weekends and public holidays.
+  round 1 problem:
+    too long, keep it under 12 words
+  round 2 draft:
+    Open nine to five on weekdays. Closed weekends.
+  result:
+    Accepted after 2 round(s).
+Evaluator-optimiser, every draft is too long:
+  round 1 draft:
+    We are open every day of the week, from morning until late at
+    night, with no breaks at all.
+  round 1 problem:
+    too long, keep it under 12 words
+  round 2 draft:
+    We are open every day, morning until late night, with no breaks
+    at all and no closing days.
+  round 2 problem:
+    too long, keep it under 12 words
+  round 3 draft:
+    Open every day, with no breaks, from morning to night, and no
+    days when the shop is closed.
+  round 3 problem:
+    too long, keep it under 12 words
+  result:
+    Stopped after 3 rounds: Open every day, with no breaks, from
+    morning to night, and no days when the shop is closed.
+Drafts made in the last demo: 3

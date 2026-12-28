@@ -1,0 +1,104 @@
+{
+  "lead": "Several AI agents can share one job. This lesson shows when that helps, when it only adds cost, and how the main patterns work.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Multi-agent orchestration (agents as tools vs handoffs)",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://openai.github.io/openai-agents-python/multi_agent/",
+      "usedFor": "The split between a manager that keeps control and calls specialists as tools, and a handoff that passes the reply to a specialist."
+    },
+    {
+      "title": "Handoffs",
+      "by": "OpenAI Agents SDK",
+      "year": "2026",
+      "url": "https://openai.github.io/openai-agents-python/handoffs/",
+      "usedFor": "The default tool name for a handoff (transfer_to_ plus the agent name), and that control does not return on its own."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Checking that the model ID gpt-6-luna used in the examples is on the current models page."
+    },
+    {
+      "title": "API pricing",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/pricing",
+      "usedFor": "The pricing page students should check for today's prices. The example prices in the code are practice numbers only."
+    },
+    {
+      "title": "Building effective agents",
+      "by": "Anthropic",
+      "year": "2024",
+      "url": "https://www.anthropic.com/research/building-effective-agents",
+      "usedFor": "Start with the simplest solution, the cost and latency of agentic systems, and the named workflow patterns such as orchestrator-workers and parallelization."
+    },
+    {
+      "title": "How we built our multi-agent research system",
+      "by": "Anthropic",
+      "year": "2025",
+      "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+      "usedFor": "Agents use about 4 times and multi-agent systems about 15 times more tokens than chat. Token use explained about 80% of the variance in its test. The lead saved its plan to memory."
+    },
+    {
+      "title": "Effective context engineering for AI agents",
+      "by": "Anthropic",
+      "year": "2025",
+      "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "usedFor": "Subagents keep clean context windows and return a condensed summary, often about 1,000 to 2,000 tokens."
+    },
+    {
+      "title": "Subagents",
+      "by": "LangChain",
+      "year": "2026",
+      "url": "https://docs.langchain.com/oss/python/langchain/multi-agent/subagents",
+      "usedFor": "Subagents as tools, isolated context windows, and the caveat that synchronous subagents make the main agent wait."
+    },
+    {
+      "title": "Interrupts",
+      "by": "LangGraph (LangChain)",
+      "year": "2026",
+      "url": "https://docs.langchain.com/oss/python/langgraph/interrupts",
+      "usedFor": "The interrupt and Command(resume=...) names, and pausing a run for human approval with a checkpointer."
+    },
+    {
+      "title": "Multi-agent applications",
+      "by": "Pydantic",
+      "year": "2026",
+      "url": "https://pydantic.dev/docs/ai/multi-agent/",
+      "usedFor": "Delegation through a tool, the separate message history of each delegate, usage passed to the parent, and the SubAgents capability in Pydantic AI Harness."
+    },
+    {
+      "title": "Quickstart",
+      "by": "CrewAI",
+      "year": "2026",
+      "url": "https://docs.crewai.com/en/quickstart",
+      "usedFor": "The load_crew and kickoff names, and how crews, agents and tasks are defined in config files."
+    },
+    {
+      "title": "Agent Development Kit (ADK)",
+      "by": "Google",
+      "year": "2026",
+      "url": "https://adk.dev/",
+      "usedFor": "ADK is open source under Apache 2.0, works with many models, and can run on Agent Runtime, Cloud Run or GKE."
+    },
+    {
+      "title": "AutoGen",
+      "by": "Microsoft, GitHub",
+      "year": "2026",
+      "url": "https://github.com/microsoft/autogen",
+      "usedFor": "The repository was archived in November 2026, is no longer maintained, and points new users to Microsoft Agent Framework."
+    },
+    {
+      "title": "AutoGen to Microsoft Agent Framework migration guide",
+      "by": "Microsoft Learn",
+      "year": "2026",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/",
+      "usedFor": "The recommended path for teams that have AutoGen code."
+    }
+  ]
+}

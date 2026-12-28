@@ -1,0 +1,14 @@
+Retrieved chunks:
+  pto#0 (score=0.746): Full-time staff get 20 paid vacation days a year. Unused days up to 5 carry over to January.
+  pto#1 (score=0.355): 5 carry over to January. Submit requests in the HR portal two weeks ahead.
+
+Answer: Up to 5 unused vacation days carry over [pto#0].
+
+Prompt sent by the SDK:
+Answer ONLY using the context below. Cite the chunk id in brackets, like [pto#0]. If the answer is not there, say 'Not in the documents.'
+
+Context:
+[pto#0] Full-time staff get 20 paid vacation days a year. Unused days up to 5 carry over to January.
+[pto#1] 5 carry over to January. Submit requests in the HR portal two weeks ahead.
+
+Question: How many vacation days carry over?

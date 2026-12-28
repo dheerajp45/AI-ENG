@@ -1,0 +1,16 @@
+Step 1:
+  [post_hook] update_todo -> {"count": 2}
+  [post_hook] read_note -> {"text": "Ship harness v1. Check budgets."}
+Step 2:
+  [ask] Approve write_file({'path': 'summary.txt', 'text': 'Ship harness v1.'})? -> yes
+  [post_hook] write_file -> {"saved": "summary.txt", "chars": 16}
+  [ask] Approve write_file({'path': '.env', 'text': 'SECRET=123'})? -> yes
+  [blocked] write_file: Blocked by pre_hook: .env is protected
+  [blocked] delete_file: Denied by permission rule: delete_file
+Step 3:
+  [post_hook] update_todo -> {"count": 2}
+Step 4:
+Done. Cost: $0.000137
+Answer: Saved summary.txt. Blocked actions were skipped.
+Todos: ['[done] Read roadmap', '[done] Write summary']
+Saved files: {'summary.txt': 'Ship harness v1.'}

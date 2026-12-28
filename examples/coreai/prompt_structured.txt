@@ -1,0 +1,7 @@
+Schema type: json_schema
+Strict mode: True
+Schema name: SupportTicket
+Category: billing
+Urgency: high
+Summary: Customer was charged twice for order 402.
+Needs refund: True

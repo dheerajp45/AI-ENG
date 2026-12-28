@@ -1,0 +1,69 @@
+{
+  "lead": "Write clear prompts, separate instructions from user data, and lock LLM replies into Pydantic-validated JSON you can trust in code.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Prompt engineering",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/prompt-engineering",
+      "usedFor": "Core prompting strategies, message roles, delimiters, few-shot examples, and versioning prompts like code."
+    },
+    {
+      "title": "Structured model outputs",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/structured-outputs",
+      "usedFor": "JSON Schema structured outputs with strict mode, client.responses.parse with Pydantic, and handling refusals."
+    },
+    {
+      "title": "Prompt caching",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+      "usedFor": "Putting static instructions first so repeated prefixes over 1,024 tokens hit the cache."
+    },
+    {
+      "title": "Prompt engineering overview",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview",
+      "usedFor": "Being explicit, XML-style delimiters, multishot examples, and when to use structured thinking."
+    },
+    {
+      "title": "Structured outputs",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+      "usedFor": "Constraining Claude replies with output_config json_schema and strict tool schemas."
+    },
+    {
+      "title": "Long context prompting tips",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/long-context-tips",
+      "usedFor": "Placing long context documents above the final question or instruction."
+    },
+    {
+      "title": "Models overview",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/models/overview",
+      "usedFor": "Current Claude model names (claude-sonnet-5-6, claude-haiku-5-5) and effort defaults."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Current OpenAI model names (gpt-6-luna, gpt-6-astra)."
+    },
+    {
+      "title": "Pydantic JSON validation (model_validate_json & ValidationError)",
+      "by": "Pydantic",
+      "year": "2026",
+      "url": "https://docs.pydantic.dev/latest/concepts/json/",
+      "usedFor": "Validating raw JSON strings with model_validate_json and catching ValidationError."
+    }
+  ]
+}

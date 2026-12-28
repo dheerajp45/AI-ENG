@@ -1,0 +1,62 @@
+{
+  "lead": "How to curate what enters the model's context window on long tasks, and when to pay for a reasoning model to think before it answers.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Effective context engineering for AI agents",
+      "by": "Anthropic",
+      "year": "2025",
+      "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+      "usedFor": "Context engineering vs prompt engineering, attention budget, compaction, structured notes, just-in-time retrieval, and subagent isolation."
+    },
+    {
+      "title": "Context Rot: How Increasing Input Tokens Impacts LLM Performance",
+      "by": "Kelly Hong, Anton Troynikov and Jeff Huber, Chroma",
+      "year": "2025",
+      "url": "https://www.trychroma.com/research/context-rot",
+      "usedFor": "Why more tokens in the window can reduce recall across 18 tested models."
+    },
+    {
+      "title": "How Long Contexts Fail",
+      "by": "Drew Breunig",
+      "year": "2025",
+      "url": "https://www.dbreunig.com/2025/06/22/how-contexts-fail-and-how-to-fix-them.html",
+      "usedFor": "The four context failure modes: poisoning, distraction, confusion, and clash."
+    },
+    {
+      "title": "Reasoning models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/reasoning",
+      "usedFor": "How reasoning models work, setting reasoning effort in the Responses API, and reading reasoning_tokens from usage."
+    },
+    {
+      "title": "Adaptive thinking",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking",
+      "usedFor": "How Claude decides when and how long to think, and steering effort."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Current OpenAI model names (gpt-6.3-astra and gpt-6-luna) and their roles."
+    },
+    {
+      "title": "API pricing",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/pricing",
+      "usedFor": "Why example prices are labelled as examples and linked to the official pricing page."
+    },
+    {
+      "title": "LLM01:2025 Prompt Injection",
+      "by": "OWASP",
+      "year": "2025",
+      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "usedFor": "Indirect prompt injection when untrusted files, web pages, or tool outputs enter the context window."
+    }
+  ]
+}
