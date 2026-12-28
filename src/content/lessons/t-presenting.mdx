@@ -1,0 +1,349 @@
+## Why it matters
+
+Imagine a hiring manager has ten minutes and twenty applicants. They open each GitHub link and look for one thing. Can they tell, in one minute, what this person built and whether it works? A project can fail that test even when the code is good, because the page says nothing useful.
+
+Your projects only count if other people can see them and understand them. This lesson shows you how to turn your repositories into proof. You will write a clear README, report numbers honestly, write a short blog post, build a simple portfolio, write resume bullets with real impact, tidy your GitHub profile, and make a first open-source contribution.
+
+The rule from the start of this course still applies. Show the number. Say how you measured it. Name the trade-off. A project that does this is easy to trust.
+
+<Note>
+
+Every number in this lesson is made up. It shows the shape of a good report. Do not copy the numbers into your own work. Use the numbers your own measurements give you.
+
+</Note>
+
+## A README that a stranger can follow
+
+A README is the front page of your repository. GitHub's own guide says it explains what the project does, why it is useful, and how to start using it. It is usually the first thing a visitor sees. You can read the official guide at the source list below.
+
+A good README answers five questions, in this order:
+
+1. **What problem does this solve?** One or two sentences, in plain words.
+2. **Can I see it work?** A short demo, a screenshot or a sample command.
+3. **How is it built?** An architecture diagram, covered in the next section.
+4. **How do I run it?** Setup steps that a stranger can copy.
+5. **How well does it work?** A metrics section with real numbers.
+
+Here is a skeleton you can copy into a new README and fill in:
+
+```markdown
+# Project name
+One sentence: what it does and for whom.
+## Problem
+## Demo
+## Architecture
+## Setup
+## Metrics
+```
+
+Keep the README short. GitHub advises keeping it to what a reader needs to start using the project and to contribute. Longer documentation belongs in a wiki. A README that is two screens long is better than one that is twenty screens long.
+
+Write the problem section first. If you cannot say the problem in two sentences, the rest of the README will feel vague.
+
+### A worked example of the problem section
+
+Weak: "This project is a RAG system using embeddings and a vector database."
+
+Better: "Support agents spend hours finding the right policy page. This app answers their questions from the policy documents and shows the source paragraph."
+
+The second version tells a stranger who needs this and why. The first version only lists tools.
+
+## Architecture diagrams a stranger can follow
+
+An architecture diagram is a picture of the parts of your system and the arrows between them. It answers the question "what talks to what?" A non-author should be able to read it in under a minute.
+
+Rules that help:
+
+- **Draw the data path.** Start at the user and follow one request to the answer.
+- **Name each box with what it does,** not only its tool. "Vector search (finds the 5 closest paragraphs)" is clearer than "Chroma".
+- **Mark the outside world.** Show the LLM provider as its own box, so the reader sees which part needs a network connection.
+- **Keep it to about seven boxes.** More than that, split the picture in two.
+
+You can draw the diagram with any simple drawing tool and save it as an image. Put the image in your README and add a sentence under it. The sentence should explain the one arrow that matters most.
+
+Test your diagram this way. Give it to a friend who did not build the project. Ask them to point to where the answer comes from. If they cannot, redraw it.
+
+## Reporting metrics honestly
+
+A metric is a number that tells you how well something works. A good metric report has four parts for every number:
+
+| Part | Question it answers | Example |
+|---|---|---|
+| Value | What did it show? | p95 latency 505 ms |
+| How measured | What did you run, and how? | Load test, same 500 prompts |
+| Sample size | How many runs stood behind it? | 500 runs |
+| Trade-off | What got worse, or what did it cost? | Cache uses extra memory |
+
+<Term of="Latency">Latency</Term> means how long a request takes from start to finish. The p95 value is the time that 95 out of 100 requests beat. It is more honest than an average, because a few very slow requests can hide in an average. Explain the number in one short line, so the reader knows what it means.
+
+The trade-off part matters most. Every real improvement costs something: memory, money, code complexity or a small drop in quality. A report that lists only gains looks too good to be true. Readers trust a report that admits its costs.
+
+### Watch out for small samples
+
+Ten runs can show almost any result by luck. If you ran a test 20 times, say so. A table that says "small sample" is more honest than a table that hides it. In this course's code example, the table adds the words "small sample" next to any count below 100. You can use a bigger limit if your project needs one.
+
+### Name the method
+
+If you scored answers by hand, say so. If a number came from a cloud bill, say that. If you ran one test on your laptop, say that too. A reader who knows the method can judge your number. A reader who does not will assume the best.
+
+## Before/after tables for every optimisation
+
+When you make something faster, cheaper or better, show a before/after table. Put the starting number and the new number side by side, one row each. Add a change row, a sample size row, and a short note on the method and trade-off, as in the section above.
+
+Use the same test for both columns. If you measured "before" on a small machine and "after" on a large one, your table is wrong, even if the arithmetic is right. Run both versions on the same prompts, the same data and the same machine.
+
+The change column is a percent of the starting value. If latency goes from 920 ms to 505 ms, the change is (505 minus 920) divided by 920, which is about minus 45 percent. Show the sign. A minus means the number went down. For cost and latency, down is good. For a score, up is good, so read each row carefully.
+
+Do not put a percent on a number you did not measure. If you did not test it, write "not measured" in that cell.
+
+## Writing a technical blog post
+
+A technical blog post explains what you built, the decisions you made, the numbers you measured and what you learned. It also proves something that code cannot: you can explain your work to a person who was not in the room.
+
+Here is an outline that works for most beginners:
+
+1. **Title that names the result.** For example: "Cutting reply time for a support bot from 920 ms to 505 ms."
+2. **The problem,** in three or four sentences.
+3. **What I built,** with the architecture diagram.
+4. **Decisions,** one paragraph for each choice that had a real alternative.
+5. **Numbers,** using your before/after table.
+6. **What went wrong,** and how you fixed it. Readers learn most from this part.
+7. **What I would do next.**
+
+Aim for about 800 to 1,200 words. Write it in short sentences. Explain each technical word the first time you use it. A good reference for clear writing is Google's free technical writing course, listed in the sources below.
+
+Publish it where you already work. A personal site, a GitHub Pages page or a dev blog platform all work. A draft in your repository is also a useful start. Post the link in your README.
+
+## A simple portfolio
+
+A portfolio is a place where a reader can see your best work in one page. It does not need fancy design. A plain page is enough.
+
+Your portfolio should have:
+
+- A one-line introduction: who you are and what you build.
+- Links to your best one to three projects, each with a single sentence on the result.
+- A link to your blog post, if you have one.
+- A way to contact you, such as an email address you check.
+
+Three strong projects beat fifteen unfinished ones. Each project on the page should have a README that passes the test from earlier in this lesson.
+
+## Resume bullets that quantify impact
+
+A resume bullet should say what changed because of your work. A tool name is not an impact. The pattern is: **action, measured result, how you got it.**
+
+Weak: "Used FastAPI, Redis and Docker to build a chatbot API."
+
+Better: "Cut p95 latency 45 percent (920 ms to 505 ms) by caching repeat questions in Redis, measured with a 500-prompt load test."
+
+Example pairs (made-up numbers):
+
+- Weak: "Worked on document search."
+- Better: "Built a document search that answers in under 2 seconds for 90 percent of test questions (example result, 200 questions)."
+- Weak: "Reduced costs."
+- Better: "Lowered cost per request 61 percent by routing easy questions to a smaller model (example prices, 500 requests)."
+
+Only write numbers you measured. If you did not measure, write what you did, and leave out the percent. Be ready to explain every number in an interview. This is the reason to keep the measurement notes in your repository.
+
+<Note>
+
+This course does not have any data about hiring rates, salaries or how often a bullet leads to an interview. Do not trust anyone who gives you a percentage about hiring without a source. Focus on what you can prove.
+
+</Note>
+
+## Your GitHub profile
+
+Your GitHub profile is a page that a recruiter may check. Make it easy to read.
+
+Checklist:
+
+- **Pin your best repositories.** GitHub says you can pin up to six repositories and gists together. Pin your flagship and two or three others. Pinned items are what visitors see first.
+- **Add a profile README.** GitHub explains that you make one by creating a public repository with the same name as your username and adding a README.md file. Use two or three lines: who you are, what you build, and a link to your portfolio.
+- **Write readable commit messages.** A good message is short and says what changed, for example "Add cache for repeated questions". Avoid messages like "fix" or "stuff".
+- **Keep the description of each pinned repository to one sentence.**
+- **Remove broken or empty repositories,** or mark them clearly as unfinished in their README.
+
+Readable commits matter as much as the code. A reviewer may read your history to see how you think.
+
+## Your first open-source contribution
+
+An open-source project is one whose code anyone can read and suggest changes to. Making your first contribution shows that you can work with other people's code, which is a real skill employers care about. It can be small.
+
+Follow these steps.
+
+### Step 1: Pick a project you already use
+
+Choose a project you care about. You will read its issues again later, so pick something you enjoy. Check that it has recent activity and that its maintainers answer questions.
+
+### Step 2: Find a beginner-friendly issue
+
+Maintainers can label issues to show newcomers where to start. The GitHub documentation describes a "good first issue" label as a way to mark approachable work. You can filter a repository's issues by that label. Some projects also list these issues on a contribute page.
+
+Start with documentation. A typo, a broken link or a confusing sentence in the README is a real contribution, and it is a small, low-risk change.
+
+### Step 3: Read CONTRIBUTING and the rules
+
+A CONTRIBUTING file tells you how the project wants you to work. GitHub looks for it in the repository root, in a docs folder or in a .github folder, and links to it when people open an issue or pull request. Read it before you write any code. It explains how to test, the code style and whether to ask first.
+
+### Step 4: Claim the issue
+
+Comment on the issue and say you want to try it. Ask one question if the task is unclear. Check that nobody already fixed it.
+
+### Step 5: Make the change in a small pull request
+
+GitHub's guide to contributing gives this order: fork the project, create a branch for your work, commit and push, then open a pull request that explains what you changed and why. Here is the short version:
+
+<Flow
+  steps={[
+    { title: "Fork", text: "Copy the project to your account" },
+    { title: "Branch", text: "One branch per change" },
+    { title: "Commit and push", text: "Small, clear commits to your fork" },
+    { title: "Pull request", text: "Explain what and why" },
+  ]}
+  caption="The contribution path, following GitHub's guide to contributing."
+/>
+
+A pull request, often shortened to PR, is a request that asks the maintainer to add your change. Keep it small. One fix in one place is easier to review than a big change with five unrelated edits. The GitHub guide to opening a pull request from a fork walks through the buttons, and the link is in the sources.
+
+### Good etiquette
+
+- Write a short title and a description that says what changed and how you tested it.
+- Link the issue number in the description.
+- Answer questions politely and quickly.
+- Accept feedback without arguing. Maintainers are busy, so keep your requests clear and short.
+- If you stop, say so, so someone else can take the issue.
+
+## Turning your capstone into a public case study
+
+Your capstone is your largest project from this course. A case study is a short, honest story about it. It is the metrics report, rewritten for a reader who did not build the project.
+
+A simple case study has four parts:
+
+1. **The starting point:** what was slow, expensive or wrong, with one number.
+2. **What you changed:** two or three changes, in plain words.
+3. **The result:** your before/after table.
+4. **What you learned,** including a trade-off you accepted.
+
+Keep the case study under 600 words. Put it in your README or in a blog post. Link to it from your portfolio.
+
+## The README for your flagship project
+
+Your flagship is the one project you show first. Its README should follow the skeleton from earlier, and the metrics section should hold the filled before/after table from your capstone. Add the architecture diagram, and a link to the design doc described below.
+
+A repository with a clean README and a clear table is easy for a reader to trust, because they can check the claims for themselves.
+
+## A design doc for the flagship
+
+A design doc is a short document that explains why you built something the way you did. It is most useful for the decisions that had real alternatives. Use this outline:
+
+1. **Goal:** one or two sentences.
+2. **Constraints:** budget, time, hardware, data limits.
+3. **Options considered:** at least two, with a line on each.
+4. **Decision and why:** the option you picked and the reason.
+5. **Trade-offs:** what the choice cost you.
+6. **What I would change:** your honest list. This section shows judgement.
+
+Keep it to two pages. Store it in the repository, for example as design.md, and link it from the README.
+
+## A 90-second demo for the flagship
+
+A demo video lets a busy reader see the project working without setting it up. Aim for 90 seconds. Here is an outline you can time with a stopwatch:
+
+- **0:00 to 0:10:** The problem, in one sentence, on screen.
+- **0:10 to 0:50:** The flagship doing the main task, with real input and output.
+- **0:50 to 1:15:** The before/after numbers, shown as a table.
+- **1:15 to 1:30:** The one trade-off you accepted, and where to find the code.
+
+Record your screen with any free tool. Show a real run, not a slide. If the project runs in a container, mention that you used <Term of="Docker / container">Docker</Term> to start it, so the viewer knows the setup is simple. Put the video link at the top of the README.
+
+## A blog post on the hardest flagship problem
+
+Choose the single hardest problem you solved for the flagship. Write about only that problem. Use the blog outline from earlier. Include the real numbers, the thing that went wrong, and the fix.
+
+Hard problems make good posts because readers learn from them. A post about one slow query and how you found it is more useful than a general post about your whole project.
+
+<Term of="Caching">Caching</Term> is a common topic here, but only write about it if it was truly your hardest problem. Otherwise pick the one that cost you the most time.
+
+## Resume bullets from the flagship metrics
+
+Take three bullets from your flagship before/after table. Each bullet should have one result, one method and a short phrase that says what you changed. For example:
+
+- "Cut p95 latency 45 percent (920 ms to 505 ms) for a 500-prompt load test by caching repeat questions."
+- "Lowered cost per request 61 percent (example prices, 500 requests) by sending simple questions to a smaller model."
+- "Cut cost per request 61 percent while answer score moved only from 0.82 to 0.79 (hand-scored, 40 questions)."
+
+Check each bullet against your notes. If a number cannot be found in your measurements, remove it.
+
+## See it in code
+
+The first example turns a small Python dictionary of metrics into a before/after table with a change row. It does the arithmetic for you, so no percent is typed by hand. It flags any metric with fewer than 100 runs. Under the table, it lists how each number was measured and its trade-off.
+
+<Code file="hired/present_metrics_table" />
+
+The second example checks a README for the five required sections. It reads the headings and looks for keywords such as "install" for setup. The diagram check is stricter. It needs a heading with the word "Architecture" or "Diagram", and it also looks for an image or a Mermaid code block anywhere in the text. A heading alone is not enough. It counts how many sections it found and prints a short score.
+
+<Code file="hired/present_readme_lint" />
+
+Both files use only the standard library. There is no AI call in them, so no key is needed. The output is fixed, so you can compare your own run with the one shown.
+
+## Common mistakes
+
+- **"More projects always look better."** One measured, documented project often beats several unfinished ones.
+- **"Tool names impress people."** Readers want results. Name the tool only when it helps the reader understand the result.
+- **"Averages tell the whole story."** A slow tail can hide in an average. Report a p95 value as well.
+- **"Only good results belong in the report."** Trade-offs build trust. Hiding them makes your work look less honest.
+- **"My first pull request must be big."** Start with a documentation fix or a small bug. Small, clear pull requests are easier for a maintainer to review.
+- **"My GitHub profile does not matter."** A reviewer may open it before reading your portfolio. Pin your best work and tidy the description.
+
+## Try it yourself
+
+This exercise takes about 15 minutes. You will use the two example files in a new folder and test your own README.
+
+1. Create a new folder called portfolio_check. Copy present_metrics_table.py and present_readme_lint.py into it. Open a terminal in that folder and install pytest with `python -m pip install pytest`.
+2. Run `python present_metrics_table.py`. Change one metric in the METRICS dict to a number from your own project. Set its sample size n to 20 and run again. Check that the table shows "small sample" next to it.
+3. Run `python present_readme_lint.py`. Then paste your own README text into the README variable. Run it again and check the result.
+4. Save your README text as my_readme.md. Create test_readme.py with this code, then run `python -m pytest`. Fix the README until the test passes.
+
+```python
+from present_readme_lint import check
+
+def test_readme_has_five_sections():
+    text = open("my_readme.md", encoding="utf-8").read()
+    assert all(found for _, found in check(text))
+```
+5. Write one before/after row for something you measured. Include the value, the method, the sample size and the trade-off. Read it out loud. If you cannot explain a column, rewrite that column.
+
+## Check yourself
+
+<Quiz>
+
+<Question q="Why does a good metrics report include a trade-off column?">
+
+Every real improvement costs something, such as memory, money, complexity or quality. Listing the cost shows the reader that the numbers are honest, and it helps them judge whether the change is worth it.
+
+</Question>
+
+<Question q="What does a p95 latency value tell you that an average does not?">
+
+It shows the time that 95 out of 100 requests beat. A few very slow requests can hide inside an average, but a p95 value shows how slow the slow end of the experience is.
+
+</Question>
+
+<Question q="Which README section should you write first, and why?">
+
+The problem section. If you cannot say the problem in two sentences, the rest of the README will feel vague to a stranger, and the demo and metrics will have no clear purpose.
+
+</Question>
+
+<Question q="Why is a diagram alone not enough for the architecture part of a README?">
+
+A diagram shows the parts and the arrows, but it needs a sentence under it that explains the arrow that matters most. Without that sentence, a non-author may still not know where the answer comes from.
+
+</Question>
+
+<Question q="What is the best first step for a beginner's first open-source contribution?">
+
+Read the CONTRIBUTING file and the project's rules, then comment on a small, clearly labelled issue or fix a documentation typo, and open a small pull request that explains the change.
+
+</Question>
+
+</Quiz>
