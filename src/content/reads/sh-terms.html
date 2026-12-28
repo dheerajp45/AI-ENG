@@ -13,12 +13,14 @@
         <table class="terms-table">
           <thead><tr><th>Term</th><th>Plain meaning</th><th>Who needs it</th></tr></thead>
           <tbody>
-            <tr><td><b>Artificial Intelligence (AI)</b></td><td>Umbrella word for machines doing tasks that seem intelligent. Mostly marketing when used alone.</td><td><span class="pill need">AI engineer</span></td></tr>
+            <tr><td><b>Artificial Intelligence (AI)</b></td><td>Umbrella word for machines doing tasks that seem intelligent. Mostly marketing when used alone.</td><td><span class="pill need">AI engineer</span></td></tr>            <tr><td><b>AI vs AGI</b></td><td>AGI (artificial general intelligence) means a machine that can do any thinking task a person can. It is a goal people argue about, not a product you can call. You build with the models that exist today, so AGI theory is not needed.</td><td><span class="pill other">Skip</span></td></tr>
+
             <tr><td><b>Machine Learning (ML)</b></td><td>Programs that improve by learning from examples rather than hard-coded rules.</td><td><span class="pill need">Concept only</span></td></tr>
             <tr><td><b>Deep Learning</b></td><td>ML with deep neural networks. The engine under today's AI boom.</td><td><span class="pill need">Intuition only</span></td></tr>
             <tr><td><b>Neural network</b></td><td>A math function with millions of tunable numbers ("weights") that maps inputs to outputs.</td><td><span class="pill need">Intuition only</span></td></tr>
             <tr><td><b>Generative AI</b></td><td>AI that produces new content: text, images, audio, code.</td><td><span class="pill need">AI engineer</span></td></tr>
-            <tr><td><b>LLM (Large Language Model)</b></td><td>A huge neural network trained to predict the next token of text. The thing you call via API.</td><td><span class="pill need">Core</span></td></tr>
+            <tr><td><b>LLM (Large Language Model)</b></td><td>A huge neural network trained to predict the next token of text. The thing you call via API.</td><td><span class="pill need">Core</span></td></tr>            <tr><td><b>Pre-trained model</b></td><td>A model someone else has already trained on a huge amount of data. You start from it instead of training your own, which is what makes this job possible.</td><td><span class="pill need">Core</span></td></tr>
+
             <tr><td><b>Prompt engineering</b></td><td>Writing the instructions and examples you send an LLM so it reliably does what you want. Still essential, and now one piece of the broader skill below.</td><td><span class="pill need">Core skill</span></td></tr>
             <tr><td><b>Context engineering</b></td><td>Deciding, at every step, which tokens belong in the context window: instructions, tools, retrieved text, and history. The broader job that prompting grew into.</td><td><span class="pill need">Core</span></td></tr>
             <tr><td><b>Open-weight model</b></td><td>A model you can download and run yourself, instead of only calling a vendor's API. Same job, different way of hosting it.</td><td><span class="pill need">Core (later)</span></td></tr>
@@ -31,10 +33,12 @@
             <tr><td><b>Agentic AI / Agents</b></td><td>LLMs that decide their own steps and use tools in a loop to complete multi-step tasks.</td><td><span class="pill need">Core (later)</span></td></tr>
             <tr><td><b>MCP (Model Context Protocol)</b></td><td>An open standard for connecting models to tools and data sources, like "USB-C for AI".</td><td><span class="pill need">Growing</span></td></tr>
             <tr><td><b>Agent harness</b></td><td>The code around the model: the loop, tools, context, permissions, sandbox, memory, hooks, recovery and traces. Often matters more than which model you pick.</td><td><span class="pill need">Core (later)</span></td></tr>
-            <tr><td><b>Coding agent</b></td><td>An agent whose tools are a repository: it reads and edits files, runs tests and commands.</td><td><span class="pill need">Core (later)</span></td></tr>
+            <tr><td><b>Coding agent</b></td><td>An agent whose tools are a repository: it reads and edits files, runs tests and commands.</td><td><span class="pill need">Core (later)</span></td></tr>            <tr><td><b>Vibe coding</b></td><td>Describing what you want and accepting the code without reading it. Fine for a weekend prototype. It breaks down when real users, money or private data are involved, because nobody has checked the code.</td><td><span class="pill need">Know the limits</span></td></tr>
+
             <tr><td><b>Subagent</b></td><td>A specialist agent a supervisor calls for a bounded job, usually in its own context window.</td><td><span class="pill need">When you split work</span></td></tr>
             <tr><td><b>Tool design</b></td><td>Writing names, descriptions, schemas and return shapes so a model can pick the right tool and recover from errors.</td><td><span class="pill need">Core (later)</span></td></tr>
-            <tr><td><b>Applied AI</b></td><td>Another name for building useful products with existing models — basically this job.</td><td><span class="pill need">= your role</span></td></tr>
+            <tr><td><b>Applied AI</b></td><td>Another name for building useful products with existing models — basically this job.</td><td><span class="pill need">= your role</span></td></tr>            <tr><td><b>Forward deployed engineer</b></td><td>An engineer who works inside a customer’s team to fit an AI product into their real systems. Part engineer, part consultant.</td><td><span class="pill need">A job type</span></td></tr>
+
             <tr><td><b>AI automation</b></td><td>Wiring LLMs into workflows to remove manual steps. Overlaps heavily with agents.</td><td><span class="pill need">Overlaps</span></td></tr>
             <tr><td><b>MLOps</b></td><td>The operations discipline for deploying, monitoring and maintaining ML systems.</td><td><span class="pill need">Lite version</span></td></tr>
             <tr><td><b>Data science</b></td><td>Analysing data to find insights and build predictive models. A sibling role, not this one.</td><td><span class="pill other">Data scientist</span></td></tr>

@@ -1,25 +1,48 @@
 import type { Metadata } from "next";
+import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { CourseProvider } from "@/components/CourseContext";
 import { SiteHeader } from "@/components/SiteHeader";
-import { ProgressProvider } from "@/lib/progress";
+import { getOutline } from "@/lib/content";
+import { LS_THEME } from "@/lib/theme";
 import "./globals.css";
 
+const sans = Atkinson_Hyperlegible_Next({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-sans-face",
+  adjustFontFallback: false,
+});
+const mono = Atkinson_Hyperlegible_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono-face",
+  preload: false,
+  adjustFontFallback: false,
+});
+
 export const metadata: Metadata = {
-  title: "AI Engineer Roadmap",
+  title: { default: "AI Engineer Roadmap", template: "%s · AI Engineer Roadmap" },
   description:
-    "A beginner-to-production curriculum for AI engineers. Modules, lessons, and projects — one screen at a time.",
+    "A beginner-to-production curriculum for AI engineers. Modules, lessons and projects, in order, one screen at a time.",
 };
+
+/* Sets the theme before the first paint, so dark mode never flashes white. */
+const themeScript = `(function(){var t;try{t=localStorage.getItem("${LS_THEME}")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
-        <ProgressProvider>
-          <div className="shell">
-            <SiteHeader />
-            {children}
-          </div>
-        </ProgressProvider>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+        <CourseProvider outline={getOutline()}>
+          <SiteHeader />
+          {children}
+        </CourseProvider>
         <Analytics />
       </body>
     </html>
