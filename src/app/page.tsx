@@ -11,6 +11,10 @@ export default function HomePage() {
             a time, and build real projects along the way.
           </p>
           <ContinueCard />
+          <p className="hero-note">
+            A personal learning project, made with AI help and may have mistakes. Spot one?{" "}
+            <a href="mailto:hi@dheerajp.in">hi@dheerajp.in</a>
+          </p>
         </div>
         <div className="how">
           <h2>How this site works</h2>
@@ -37,6 +41,31 @@ export default function HomePage() {
           <CourseSummary />
         </div>
         <ModuleIndex />
+      </section>
+
+      <section id="disclaimer" className="disclaimer" aria-labelledby="disclaimer-title">
+        <h2 id="disclaimer-title">Disclaimer</h2>
+        <ul className="bullets">
+          <li>This is a personal learning project, not professional or career advice.</li>
+          <li>
+            It is not affiliated with any course, author, publisher, or company linked or mentioned.
+          </li>
+          <li>
+            Code examples that call paid APIs use your own keys — you are responsible for your keys and bills.
+          </li>
+          <li>
+            Made with the help of AI tools and checked by me, but it can still have mistakes. Always verify with
+            the linked sources.
+          </li>
+          <li>External links go to sites I do not control.</li>
+          <li>
+            Corrections or suggestions? Email <a href="mailto:hi@dheerajp.in">hi@dheerajp.in</a> or{" "}
+            <a href="https://github.com/dheerajp45/AI-ENG/issues" target="_blank" rel="noopener noreferrer">
+              open a GitHub issue on the repo
+            </a>
+            .
+          </li>
+        </ul>
       </section>
     </main>
   );
