@@ -21,7 +21,7 @@
       "by": "OpenAI",
       "year": "2026",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
-      "usedFor": "Putting static instructions first so repeated prefixes over 1,024 tokens hit the cache."
+      "usedFor": "Default caching for prefixes of at least 1,024 tokens, cache breakpoints on GPT-5.6 and later, and top-level instructions not being cached from GPT-6.2."
     },
     {
       "title": "Prompt engineering overview",
@@ -64,6 +64,20 @@
       "year": "2026",
       "url": "https://docs.pydantic.dev/latest/concepts/json/",
       "usedFor": "Validating raw JSON strings with model_validate_json and catching ValidationError."
+    },
+    {
+      "title": "Prompt caching",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+      "usedFor": "Switching caching on with cache_control and the per-model minimum length."
+    },
+    {
+      "title": "Lost in the Middle: How Language Models Use Long Contexts",
+      "by": "Liu et al.",
+      "year": "2023",
+      "url": "https://arxiv.org/abs/2307.03172",
+      "usedFor": "The finding that models can use information in the middle of a long context less well."
     }
   ]
 }

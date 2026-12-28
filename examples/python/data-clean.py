@@ -46,6 +46,6 @@ print()
 # Step 5: write the cleaned table back out as CSV text.
 # index=False stops pandas adding a row-number column.
 out = io.StringIO()
-df.to_csv(out, index=False)
+df.to_csv(out, index=False, lineterminator="\n")
 print("Cleaned CSV text:")
 print(out.getvalue())

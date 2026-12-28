@@ -145,10 +145,10 @@ Routes change. The table records what official docs said on 28 December 2026:
 | Route | Status | What to know |
 | --- | --- | --- |
 | TRL and Unsloth | Available | Open source; you bring a GPU |
-| Together AI | LoRA and full fine-tuning | Some tuned models need a dedicated endpoint to run |
+| Together AI | LoRA and full fine-tuning | Tuned models run on a dedicated endpoint, billed per minute; not every model can be deployed |
 | [OpenAI self-serve](https://developers.openai.com/api/docs/guides/model-optimization) | Shut down 15 December 2026 | Existing tuned models run until their base model shuts down |
 | [Gemini API and AI Studio](https://aistudio.google.com/docs/model-tuning) | No fine-tunable model | Tuning moved to Gemini Enterprise Agent Platform |
-| Mistral | Legacy fine-tuning API, marked deprecated | No replacement date given; check current docs first |
+| Mistral | Legacy fine-tuning API, marked deprecated | No end date or replacement given; check current docs first |
 
 <Note>
 
@@ -214,7 +214,7 @@ Distillation can bake a long prompt into a small model, saving prompt tokens and
 
 ## See it in code
 
-These three programs prepare data, size LoRA, and compare a tune with its baseline. The first two use no model. The third uses the real `openai` SDK pointed at `fake_llm.py`, a pretend provider whose replies are written in advance. It needs no internet, key, or cost. In real code, replace `client = ...` with `client = OpenAI()` and set `OPENAI_API_KEY`. Both reply lists are scripted, so this models the evaluation method, not a real training run.
+These three programs prepare data, size LoRA, and compare a tune with its baseline. The first two use no model. The third uses the real `openai` SDK pointed at `fake_llm.py`, a pretend provider whose replies are written in advance. It needs no internet, key, or cost. To use the real service, delete the `fake_llm` import and every `FakeServer` and `server.requests` line, add `from openai import OpenAI`, write `client = OpenAI()`, and set `OPENAI_API_KEY`. Both reply lists are scripted, so this models the evaluation method, not a real training run.
 
 ### 1. Clean, validate, and split a dataset
 
@@ -252,7 +252,7 @@ The baseline gets 6 of 8; the tuned copy gets 7 of 8, a gain of 0.125. It fixes 
 
 This takes about 15 minutes with Python 3.10 or newer.
 
-1. Make a new folder. Copy `tune_dataset.py`, `tune_lora.py`, `tune_eval.py`, `fake_llm.py`, and the three `.txt` files into it from `examples/coreai`. Install with `python -m pip install openai tiktoken numpy`. The first run of `tune_dataset.py` downloads tiktoken's `o200k_base` encoding, so that run needs internet once. Then run each file and compare its output with the `.txt` beside it.
+1. Make a new folder. Copy `tune_dataset.py`, `tune_lora.py`, `tune_eval.py`, `fake_llm.py`, and the three `.txt` files into it from `examples/coreai`. Install with `python -m pip install openai httpx tiktoken numpy`. The first run of `tune_dataset.py` downloads tiktoken's `o200k_base` encoding, so that run needs internet once. Then run each file and compare its output with the `.txt` beside it.
 2. In `tune_dataset.py`, add two `chat(...)` rows near the end of `RAW_ROWS`: one real question and an exact copy. Which row is a duplicate? What happens to the training rows?
 3. In `tune_lora.py`, change `RANK = 4` to `2` and run. Note the new trainable weight count and share. Does the final loss fall as low? Why?
 4. Change `RANK` to `8` and run. What changes in the share and the loss? Why does rank matter?

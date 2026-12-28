@@ -65,7 +65,7 @@ def get_model(model_id: str, detail: bool = False):
     return {"model_id": model_id, "detail": detail}
 ```
 
-Any function argument that is *not* in the path string becomes a query parameter automatically. Because `detail: bool = False` has a default value of `False`, the caller can leave it out. If they visit `/models/mini?detail=true`, FastAPI converts `"true"` into the Python boolean `True` for you.
+Any simple function argument (such as `str`, `int` or `bool`) that is *not* in the path string becomes a query parameter automatically. Because `detail: bool = False` has a default value of `False`, the caller can leave it out. If they visit `/models/mini?detail=true`, FastAPI converts `"true"` into the Python boolean `True` for you.
 
 Notice one small rule: if you have both a fixed path like `/models/default` and a variable path like `/models/{model_id}`, put the fixed one *first* in your file. FastAPI checks paths from top to bottom and stops at the first match.
 
@@ -98,7 +98,7 @@ When you use `AskRequest` as a parameter in `@app.post("/ask")`, FastAPI reads t
 You can also set a **response model** on the decorator with `response_model=AskResponse`. This does two helpful jobs:
 
 1. **It guarantees the output shape.** Every response from that endpoint is checked against `AskResponse` before it leaves your server.
-2. **It hides internal fields.** Suppose your function builds a dictionary that includes `"internal_cost_cents": 0.02` or a user's database password hash for internal logging. If `AskResponse` does not list `internal_cost_cents`, FastAPI removes it automatically before sending the JSON to the client. You never leak private fields by accident.
+2. **It hides internal fields.** Suppose your function builds a dictionary that includes `"internal_cost_cents": 0.02` or a user's database password hash for internal logging. If `AskResponse` does not list `internal_cost_cents`, FastAPI removes it automatically before sending the JSON to the client. So a field you did not list does not leak by accident.
 
 <Mistake>
 
@@ -146,7 +146,7 @@ def must_not_be_blank(cls, value: str) -> str:
     return cleaned
 ```
 
-If the validator raises `ValueError`, Pydantic turns it into a clean 422 validation error for the caller.
+If the validator raises `ValueError`, Pydantic turns it into a validation error, and FastAPI sends the caller a clean 422 reply.
 
 ### Nested models
 
@@ -170,7 +170,7 @@ Pydantic checks both the outer `AskResponse` and the inner `TokenUsage` automati
 
 Every backend needs settings such as an API key, an app name, or a default model name. Hard-coding secrets inside your Python files is unsafe, especially if you push code to Git.
 
-The `pydantic-settings` package gives you `BaseSettings`. It looks just like `BaseModel`, except it automatically reads values from **environment variables** (or a `.env` file) and checks their types when you create the settings object. If a required setting is missing or has the wrong type, creating `Settings()` fails at once with a clear error, instead of a crash hours later when a user hits an endpoint. Create it once when the app starts, and a bad setting stops the app before it serves anyone. To read a `.env` file, you must say so: add `model_config = SettingsConfigDict(env_file=".env")` inside the class. In our example, `api_key` has no default, so the app cannot run without the `API_KEY` environment variable. The example sets that variable itself only so the file runs alone; in real use you set it in your shell.
+The `pydantic-settings` package gives you `BaseSettings`. It looks just like `BaseModel`, except it automatically reads values from **environment variables** (or a `.env` file) and checks their types when you create the settings object. If a required setting is missing or has the wrong type, creating `Settings()` fails at once with a clear error, instead of a crash hours later when a user hits an endpoint. Create it once when the app starts, and a bad setting stops the app before it serves anyone. To read a `.env` file, you must say so: add `model_config = SettingsConfigDict(env_file=".env")` inside the class. Our example is different: it creates `Settings()` inside `get_settings`, when a request needs it. `api_key` has no default, so without the `API_KEY` environment variable the app still starts, but `/v1/chat` requests fail with a server error. The example sets that variable itself only so the file runs alone; in real use you set it in your shell.
 
 ## Dependency injection with Depends
 
@@ -254,13 +254,13 @@ return StreamingResponse(
 )
 ```
 
-You pass it an `async def` generator function that uses `yield` to send one chunk at a time. Setting `media_type="text/event-stream"` uses **Server-Sent Events (SSE)**—a simple text format where each message starts with `data: ` and ends with two newlines (`\n\n`). Many AI client libraries read SSE streams. In a browser, `EventSource` reads SSE but only sends GET requests, so for a POST like ours you read the stream with `fetch()`. The [real-time lesson](/modules/backend/t-realtime) explains why.
+You pass it an `async def` generator function that uses `yield` to send one chunk at a time. Setting `media_type="text/event-stream"` uses **Server-Sent Events (SSE)**—a simple text format where each message starts with `data: ` and ends with two newlines (`\n\n`). Many AI client libraries read SSE streams. In a browser, `EventSource` reads SSE but only sends GET requests, so for a POST endpoint (common for chat) you read the stream with `fetch()`. The [real-time lesson](/modules/backend/t-realtime) explains why.
 
 ## CORS and middleware basics
 
 **Middleware** is code that wraps around *every* request before it reaches your endpoint and around *every* response before it goes back out. Common uses include timing requests, logging, and **CORS** (Cross-Origin Resource Sharing).
 
-If your frontend web page runs at `http://localhost:3000` and tries to call your FastAPI backend at `http://localhost:8000`, the browser blocks the request by default for security. The port numbers differ, so the browser treats them as two different **origins**.
+If your frontend web page runs at `http://localhost:3000` and tries to call your FastAPI backend at `http://localhost:8000`, the browser does not let your page read the reply by default, for security. The port numbers differ, so the browser treats them as two different **origins**.
 
 To allow your frontend to talk to your backend, add `CORSMiddleware` to your FastAPI app and list the allowed origins:
 

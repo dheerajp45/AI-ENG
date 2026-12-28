@@ -7,7 +7,7 @@
       "by": "OpenAI",
       "year": "2026",
       "url": "https://developers.openai.com/api/docs/guides/function-calling",
-      "usedFor": "Tool definitions, strict mode, the function_call and function_call_output items, tool_choice and parallel tool calls."
+      "usedFor": "Tool definitions, strict mode, the function_call and function_call_output items, sending reasoning items back, tool_choice and parallel tool calls."
     },
     {
       "title": "Models",
@@ -38,10 +38,10 @@
       "usedFor": "Stopping conditions such as a maximum number of iterations, checkpoints for human feedback, and testing tools on many inputs."
     },
     {
-      "title": "LLM06:2025 Excessive Agency",
+      "title": "LLM03:2026 Excessive Agency",
       "by": "OWASP Gen AI Security Project",
       "year": "2025",
-      "url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+      "url": "https://genai.owasp.org/llm2026/llm032026-excessive-agency/",
       "usedFor": "Requiring human approval for high-impact actions, least privilege, and checking permissions in downstream systems."
     },
     {

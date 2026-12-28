@@ -1,6 +1,6 @@
 {
   "lead": "How to let agents use screens, run code safely, survive multi-day crashes, and delegate work to other agents—and when to keep things simple instead.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     {
       "title": "Computer use tool",
@@ -31,6 +31,13 @@
       "usedFor": "Capturing a web page's accessibility tree with page.aria_snapshot()."
     },
     {
+      "title": "Page class: aria_snapshot",
+      "by": "Playwright",
+      "year": "2026",
+      "url": "https://playwright.dev/python/docs/api/class-page#page-aria-snapshot",
+      "usedFor": "mode=\"ai\" adds element references to the snapshot."
+    },
+    {
       "title": "LLM01:2025 Prompt Injection",
       "by": "OWASP",
       "year": "2025",
@@ -38,10 +45,10 @@
       "usedFor": "Indirect prompt injection risks from untrusted web pages and documents."
     },
     {
-      "title": "E2B Sandboxes",
+      "title": "Security",
       "by": "E2B",
       "year": "2026",
-      "url": "https://e2b.dev/docs",
+      "url": "https://e2b.dev/security",
       "usedFor": "Firecracker microVM isolation for running agent-generated code."
     },
     {
@@ -63,7 +70,7 @@
       "by": "Linux Foundation / A2A Project",
       "year": "2026",
       "url": "https://a2a-protocol.org/latest/specification/",
-      "usedFor": "Agent Cards (/.well-known/agent-card.json), JSON-RPC message/send, and Task lifecycle states."
+      "usedFor": "Agent Cards (/.well-known/agent-card.json), JSON-RPC SendMessage, and Task lifecycle states."
     },
     {
       "title": "Model Context Protocol (MCP) Architecture",

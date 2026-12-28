@@ -1,7 +1,7 @@
 # Save an optimised prompt as a versioned JSON artifact,
 # then load and validate it with Pydantic before serving.
-# In real code, replace the client line with:
-# client = OpenAI()
+# In real code, remove the fake_llm import and FakeServer,
+# and write: client = OpenAI()
 import json
 import pathlib
 import sys

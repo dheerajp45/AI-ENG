@@ -90,7 +90,7 @@ Every model provider sets <Term>Rate limiting</Term> rules—usually measured in
 
 ### Honour the Retry-After header
 
-Many APIs include a `Retry-After` header in a 429 response, telling you how many seconds to wait before trying again. Always check that header first—Wait at least that long, but **cap** it at your own maximum (such as 8 or 30 seconds) so a bad header cannot freeze your app. `Retry-After` can also arrive as a calendar date instead of a number; if parsing it as a number fails, fall back to exponential backoff with jitter.
+Many APIs include a `Retry-After` header in a 429 response, telling you how many seconds to wait before trying again. Always check that header first and wait at least that long. Also set your own maximum (such as 8 or 30 seconds) so a bad header cannot freeze your app. If the header asks for longer than that, it is usually better to stop retrying and fall back (our demo code simply shortens the wait to the maximum). `Retry-After` can also arrive as a calendar date instead of a number; if parsing it as a number fails, fall back to exponential backoff with jitter.
 
 Some 429 errors—such as hitting a monthly spend cap—do not include `Retry-After` because waiting a few seconds will not raise your budget. Always cap your total retry attempts (for example, 3 tries) so you never loop forever.
 
@@ -154,9 +154,9 @@ To make a write endpoint idempotent:
 1. The client generates a unique random **idempotency key** (such as a UUID) for that specific action and sends it in a header like `Idempotency-Key`.
 2. Before running the action, the server **reserves the key atomically**—for example, with a SQL `INSERT` into a table where the idempotency key has a `UNIQUE` constraint, together with a hash of the request body. Because the database guarantees only one `INSERT` can win, two simultaneous requests with the same key cannot both pass the check before either saves.
 3. If the `INSERT` succeeds, the server runs the action, updates the row with the saved result, and returns it.
-4. If the `INSERT` fails because the key already exists, the server reads the existing row. If the body hash matches, it returns the saved result without running the action again. If the body hash differs, it rejects the request so bugs are caught right away.
+4. If the `INSERT` fails because the key already exists, the server reads the existing row. If the body hash matches, it returns the saved result without running the action again. If the body hash differs, it rejects the request so bugs are caught right away. If there is no saved result yet because the first request is still running, it tells the client to try again later.
 
-Payment APIs like Stripe use this exact pattern so clients can safely retry after timeouts without double-charging anyone.
+Payment APIs like Stripe use the same idea so clients can safely retry after timeouts without double-charging anyone.
 
 ## Health checks, readiness, and auto-restart
 
@@ -184,7 +184,7 @@ If you only test the "happy path" where every API returns 200 OK in 50 milliseco
 
 ## See it in code
 
-Remember that our examples use `FakeServer` from `fake_llm.py`, a pretend provider whose answers are written in advance so every script runs offline with fixed output. In real code, you replace `openai_client(server, ...)` with `OpenAI()` and set your `OPENAI_API_KEY` environment variable.
+Remember that our examples use `FakeServer` from `fake_llm.py`, a pretend provider whose answers are written in advance so every script runs offline with fixed output. In real code, you replace `openai_client(server, ...)` with `OpenAI(max_retries=0)` (because our wrapper does the retrying; import it with `from openai import OpenAI`), set your `OPENAI_API_KEY` environment variable, and delete the `FakeServer` lines and the `fake_llm` import.
 
 ### 1. Timeouts, retries with jitter, Retry-After, and fallbacks
 

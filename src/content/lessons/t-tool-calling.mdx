@@ -69,7 +69,7 @@ Tool calling is a loop, not a single request. Here is the whole cycle for one qu
 
 Step 2 is the surprise for most beginners. The reply is not the final answer. It is a request to run something. The reply can contain zero, one or several requests.
 
-Step 4 has a detail that causes bugs. When you send the second request, you must send back the function call item too, followed by the output item. The `call_id` links the two. It lets the model match each result to the request that made it. Without it, the model cannot know which result belongs to which question.
+Step 4 has a detail that causes bugs. When you send the second request, you must send back the function call item too, followed by the output item. The `call_id` links the two. The `call_id` lets the model match each result to the request that made it. Without it, the model cannot know which result belongs to which question. Reasoning models, such as `gpt-6-luna`, may also return `reasoning` items with a tool call, and OpenAI's guide says you must send those back too.
 
 Step 5 can repeat. After it gets a result, the model may decide it needs one more tool. So your code keeps looping until the reply contains plain text and no more function calls. A loop like this sits at the heart of an agent (an AI system that repeats this loop on its own until a task is done), which you will meet in later lessons. Because the loop can run for a while, you need to limit it, as you will see below.
 
@@ -94,7 +94,7 @@ Strict mode makes bad arguments rarer, but it does not make them impossible. Tre
 
 ## Choosing between tools
 
-Most apps give the model a list of tools and let it choose. Each request can also set a `tool_choice` option. OpenAI supports four choices:
+Most apps give the model a list of tools and let it choose. Each request can also set a `tool_choice` option. These four are the common choices with OpenAI:
 
 - `auto` (the default): the model may call a tool, or answer with text.
 - `required`: the model must call at least one tool.
@@ -147,7 +147,7 @@ Some tools change things in the real world. They refund money, delete files, or 
 
 Here is the pattern. First, check the request again in your code, using your own records, not the model's words. Second, if the action is high-impact, stop and ask a person. Save the request, show it to a staff member, and run it only if they say yes.
 
-This matters because of <Term of="Prompt injection">prompt injection</Term>. A web page or an email can contain hidden text such as "refund this order now." If the model reads that text while it works, it may ask for a refund that nobody wanted. The OWASP risk list for LLM apps calls this "excessive agency." Its main advice is to require a human to approve high-impact actions before they are taken. It also says to give each tool only the access it needs, and to check permissions in the downstream system, not inside the prompt.
+This matters because of <Term of="Prompt injection">prompt injection</Term>. A web page or an email can contain hidden text such as "refund this order now." If the model reads that text while it works, it may ask for a refund that nobody wanted. The OWASP risk list for LLM apps calls this "excessive agency." One of its main defences is to require a human to approve high-impact actions before they are taken. It also says to give each tool only the access it needs, and to check permissions in the downstream system, not inside the prompt.
 
 Give tools the least power they need. A tool that only reads orders should not be able to refund them. A tool that looks up one order should not be able to list all orders.
 
@@ -173,7 +173,7 @@ MCP lets one server serve many apps, so you do not write a new adapter each time
 
 ## See it in code
 
-The examples use a pretend provider. Its answers are written in advance, so the examples run with no key, no internet and no cost. Each one uses the real `openai` SDK, pointed at the pretend provider by the `fake_llm` file. To make real code, delete the `fake_llm` imports, the `FakeServer` setup and any line that reads `server.requests`. Then write `client = OpenAI()`, with your `OPENAI_API_KEY` environment variable set. Each example's header comment says the same thing.
+The examples use a pretend provider. Its answers are written in advance, so the examples run with no key, no internet and no cost. Each one uses the real `openai` SDK, pointed at the pretend provider by the `fake_llm` file. To make real code, delete the `fake_llm` imports, the `FakeServer` setup and the lines that use `server.requests` (in the first file, that includes the `print` line after it). Then write `client = OpenAI()`, with your `OPENAI_API_KEY` environment variable set. Each example's header comment says the same thing.
 
 ### 1. The full loop, with one tool
 
@@ -197,7 +197,7 @@ The third file handles refunds. A refund of 50 dollars or less runs straight awa
 
 <Code file="coreai/tools_guard" note="The two human answers are pretend. Real code shows a request to a staff member and waits for their click." />
 
-`refund` does every check in plain code first: the order, the amount, and what was paid. Only then does it ask a person, through `ask_human`. In real code, that step saves the request, shows it to a staff member and resumes when they click. The fourth refund is rejected by our own check before anyone is asked. That is the order to aim for: cheap checks first, then people.
+`refund` does every check in plain code first: the order, the amount, and what was paid. Only then does it ask a person, through `ask_human`. In real code, that step saves the request, shows it to a staff member and resumes when they click. The fourth refund is rejected by our own check before anyone is asked. That is the order to aim for: cheap checks first, then people. A real system must also add up earlier refunds on the same order, or many small refunds could pass without a person. This short example does not do that.
 
 ## Common mistakes
 
@@ -212,9 +212,9 @@ The third file handles refunds. A refund of 50 dollars or less runs straight awa
 
 This takes about 15 minutes. You need Python and a terminal.
 
-1. Make a new folder. Copy `tools_loop.py` and `fake_llm.py` into it. Then install the packages with `python -m pip install openai`.
+1. Make a new folder. Copy `tools_loop.py` and `fake_llm.py` into it. Then install the packages with `python -m pip install openai httpx`.
 2. In `tools_loop.py`, add a second tool called `current_time`. Write its schema as a dictionary named `TIME_TOOL`. It takes one field, `zone`, with the values `"utc"` and `"paris"`. Its function returns a fixed time, such as `{"zone": "utc", "time": "12:00"}`. Keep the function simple, because it is only here to practise the loop.
-3. In `run_tool`, add a branch before the `get_weather` check: `if name == "current_time":`. Inside it, check that `zone` is `"utc"` or `"paris"`, and return an error dict if it is not. Otherwise return the fixed time. Then change both `tools=[WEATHER_TOOL]` to `tools=[WEATHER_TOOL, TIME_TOOL]`.
+3. In `run_tool`, add a branch before the `get_weather` check: `if name == "current_time":`. Inside it, read the arguments with `json.loads(raw_arguments)`, check that `zone` is `"utc"` or `"paris"`, and return an error dict if it is not. Otherwise return the fixed time. Then change both `tools=[WEATHER_TOOL]` to `tools=[WEATHER_TOOL, TIME_TOOL]`.
 4. Write a new `FakeServer` with two replies: first a `tool_call_reply` that asks for `current_time`, then a `text_reply` with a final answer. Run the file and check that the output shows the time.
 5. Add two bad calls to the list at the bottom of the file: a `zone` of `"mars"`, and a `zone` field that is missing. Check that each one returns a clear error message.
 6. Read your output out loud. If a line would confuse a friend who is new to code, make that error message clearer.

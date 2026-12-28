@@ -14,11 +14,20 @@ Agent Card JSON:
     "streaming": false,
     "pushNotifications": false
   },
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
   "skills": [
     {
       "id": "check-invoice",
       "name": "Check invoice",
-      "description": "Verifies totals and line items."
+      "description": "Verifies totals and line items.",
+      "tags": [
+        "invoices"
+      ]
     }
   ]
 }
@@ -31,10 +40,9 @@ Validated JSON-RPC request:
   "params": {
     "message": {
       "messageId": "msg-001",
-      "role": "user",
+      "role": "ROLE_USER",
       "parts": [
         {
-          "kind": "text",
           "text": "Check invoice #88 vs PO #12."
         }
       ]
@@ -42,7 +50,7 @@ Validated JSON-RPC request:
   }
 }
 
-Task result: {"id":"task-501","contextId":"ctx-900","status":{"state":"TASK_STATE_COMPLETED"},"artifacts":[{"name":"result.json","match":true}]}
+Task result: {"id":"task-501","contextId":"ctx-900","status":{"state":"TASK_STATE_COMPLETED"},"artifacts":[{"artifactId":"art-1","name":"result.json","parts":[{"data":{"match":true}}]}]}
 
 Invalid request check:
 Caught 2 validation errors.

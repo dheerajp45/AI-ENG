@@ -1,6 +1,6 @@
 {
   "lead": "How programs talk over HTTP: requests, responses, methods, status codes, headers, JSON, REST URLs, and safe retries.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     { "title": "Overview of HTTP", "by": "MDN Web Docs (Mozilla)", "year": "2026", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview", "usedFor": "HTTP as a client-server protocol of requests and responses." },
     { "title": "HTTP request methods", "by": "MDN Web Docs (Mozilla)", "year": "2026", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods", "usedFor": "GET, POST, PUT, PATCH and DELETE, and which methods are safe and idempotent." },

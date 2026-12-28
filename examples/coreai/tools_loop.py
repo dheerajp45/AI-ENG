@@ -102,6 +102,8 @@ first = client.responses.create(
 follow_up = list(messages)
 results = []
 for item in first.output:
+    if item.type == "reasoning":
+        follow_up.append(item)  # reasoning models need it back
     if item.type != "function_call":
         continue
     try:

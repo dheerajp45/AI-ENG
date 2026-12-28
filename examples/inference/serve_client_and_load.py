@@ -24,6 +24,7 @@ def call_self_hosted_demo():
     #     base_url="http://localhost:8000/v1",
     #     api_key="not-needed",
     # )
+    # Real code also drops FakeServer and the fake_llm import.
     client = openai.OpenAI(
         api_key=FAKE_KEY,
         base_url="http://localhost:8000/v1",

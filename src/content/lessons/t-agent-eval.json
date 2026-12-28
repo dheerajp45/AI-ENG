@@ -34,8 +34,8 @@
       "title": "Agent trajectory evaluation (agentevals)",
       "by": "LangChain",
       "year": "2026",
-      "url": "https://docs.langchain.com/langsmith/evaluation-concepts",
-      "usedFor": "Strict and unordered trajectory matching and step-level vs end-to-end agent evaluation."
+      "url": "https://github.com/langchain-ai/agentevals",
+      "usedFor": "The create_trajectory_match_evaluator import and the strict and unordered trajectory match modes."
     },
     {
       "title": "Synthetic datasets for agent evals & guardrails",

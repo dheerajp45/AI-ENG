@@ -101,7 +101,7 @@ The rule we use in the code: run the plain checks first. Only ask the checker wh
 
 You will want to put rules in the system message: "Only talk about orders. Never promise a refund. Never share another customer's data." Write them. They help. The model follows clear instructions most of the time.
 
-But a system message is only a request. A clever user can write text that pushes the model to ignore it. The OWASP guide for LLM risks says it is unclear whether any prompt can stop this completely. Text on a web page that the model reads can do the same. So the system prompt is one layer, not the lock.
+But a system message is only a request. A clever user can write text that pushes the model to ignore it. The OWASP guide for LLM risks says it is unclear whether any method can stop this completely. Text on a web page that the model reads can do the same. So the system prompt is one layer, not the lock.
 
 Rules that really matter belong in code. For example, your code should decide which customer's orders the model may see, not the prompt. Your code should refuse a refund over the limit, not the prompt. The prompt guides the model. The code enforces the rules.
 
@@ -153,7 +153,7 @@ A real bias check works at a larger scale. It sends many requests for each name,
 
 ## See it in code
 
-The examples use a pretend provider. Its answers are written in advance, so the output is the same every time and nothing is sent over the internet. The fake server lives in `fake_llm.py`. Real code only changes the `client = ...` line, and it needs an `OPENAI_API_KEY` environment variable. Each example shows that real line in a comment.
+The examples use a pretend provider. Its answers are written in advance, so the output is the same every time and nothing is sent over the internet. The fake server lives in `fake_llm.py`. To use the real service, delete the `fake_llm` import and every `FakeServer` and `server.requests` line, add `from openai import OpenAI`, write `client = OpenAI()`, and set the `OPENAI_API_KEY` environment variable. The comments in the first three files point to the line to change.
 
 The examples use the OpenAI Responses API, through the `openai` package, and the model `gpt-6-luna`. Check the models page before you use a model name in your own code.
 
@@ -163,11 +163,11 @@ This file has three input checks: length, personal data and topic. It also logs 
 
 <Code file="coreai/guard_input" />
 
-The file masks an email, a valid card number and a phone number. It also hides the card-like number that fails the Luhn check, but labels it `[NUMBER]`, because the Luhn check says it is not a valid card. The file also shows that a shop word such as "orders" still counts as on topic. Refusing a message is a choice you make, and the text above is where to make it.
+The file masks an email, a valid card number and a phone number. It also hides the card-like number that fails the Luhn check, but labels it `[NUMBER]`, because the Luhn check says it is not a valid card. The tests in the last file also show that a shop word such as "orders" counts as on topic. Refusing a message is a choice you make, and `check_input` is where you make it.
 
 ### 2. Output guards
 
-This file checks the model's reply. The model is called once for each try. Each case uses a list of replies in a fixed order, so the fake provider can show a broken JSON, a wrong value, a promise the checker catches, and a banned phrase.
+This file checks the model's reply. Each try calls the model once, plus once more for the checker if the plain checks pass. Each case uses a list of replies in a fixed order, so the fake provider can show a broken JSON, a wrong value, a promise the checker catches, and a banned phrase.
 
 <Code file="coreai/guard_output" />
 
@@ -189,7 +189,7 @@ The last file turns the guards into tests. It has no logic of its own. It import
 
 <Code file="coreai/guard_tests" />
 
-Each test is short. It sets up a fake provider, calls one guard, and checks one fact. The count of model calls is a useful check too. A test that says "exactly two calls" proves that the retry happens once and no more.
+Each test is short. It calls one guard and checks what it should do. A test that needs the model sets up a fake provider. The count of model calls is a useful check too. A test that says "exactly two calls" proves that the retry happens once and no more.
 
 ## Common mistakes
 
@@ -203,12 +203,12 @@ Each test is short. It sets up a fake provider, calls one guard, and checks one 
 
 This takes about 15 minutes.
 
-1. Make a new folder. Copy `fake_llm.py`, `guard_input.py`, `guard_output.py`, `guard_user_checks.py` and `guard_tests.py` into it. Then run `python -m pip install openai pydantic pytest`.
+1. Make a new folder. Copy `fake_llm.py`, `guard_input.py`, `guard_output.py`, `guard_user_checks.py` and `guard_tests.py` into it. Then run `python -m pip install openai httpx pydantic pytest`.
 2. Run `python guard_input.py`. Check that the card number `4111 1111 1111 1111` becomes `[CARD]` and `4111 1111 1111 1112` becomes `[NUMBER]`.
 3. Add this message to the `cases` list in `guard_input.py`: `"My order 4411-2288-1190 is late."`. Before you run the file, predict whether it is masked and as what. Then run it and compare. You should see a false alarm: an order number is masked as a phone number.
-4. In `guard_output.py`, change the banned phrase `"guaranteed refund"` to `"refund guarantee"`. Before you run the file, predict which case changes its model call count. Run it and check your guess.
+4. In `guard_output.py`, change the banned phrase `"guaranteed refund"` to `"refund guarantee"`. Before you run the file, predict which case changes its model call count. Run it and check your guess. Restore `"guaranteed refund"` before continuing.
 5. Open `guard_tests.py`. Add a function named `test_phone_is_masked_in_refund_text` that calls `guard_input.check_input("Refund my order, call me on 07700 900123")`. Assert that `"[PHONE]"` is in the result's `text`. Run `python guard_tests.py` and check that it prints `All guard tests passed.`
-6. Pick one test and break it on purpose by changing a limit, such as `MAX_CHARS`. Run the tests and read the failure. Then put the limit back.
+6. Pick one test and break it on purpose by raising `MAX_CHARS` in `guard_input.py` to `1000`. Run `python -m pytest guard_tests.py` and read the failure. Then put the limit back.
 
 ## Check yourself
 

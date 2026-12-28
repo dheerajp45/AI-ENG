@@ -1,6 +1,6 @@
 {
   "lead": "Give your backend a memory with SQL databases, make repeated requests fast with a Redis cache, and move slow work into background jobs.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     {
       "title": "sqlite3 — DB-API 2.0 interface for SQLite databases",

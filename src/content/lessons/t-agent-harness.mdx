@@ -2,7 +2,7 @@
 
 Imagine two teams building an AI support assistant. Both teams call the exact same frontier model. Team A drops the model into a bare loop with five tools and hopes for the best. Their bot loops on broken searches, runs out of context space, deletes a customer's draft, and racks up a huge bill. Team B wraps the same model in clear rules, a step and cost budget, an approval gate on risky tools, a compact memory system, and a log of every step. Their bot finishes the job safely at a fraction of the cost.
 
-When an agent fails in production, beginners often blame the model and pay for a bigger one. Most of the time, the model was fine. The missing piece was the <Term>Agent harness</Term>: all the code you write around the model to keep it focused, safe, and easy to debug.
+When an agent fails in production, beginners often blame the model and pay for a bigger one. Often, the model was fine. The missing piece was the <Term>Agent harness</Term>: all the code you write around the model to keep it focused, safe, and easy to debug.
 
 This lesson builds on [the agents lesson](/modules/core-ai/t-agents) and [the tool design lesson](/modules/core-ai/t-tool-design). You already know the basic agent loop and how to design clean tools and MCP servers. Here you learn how to engineer the full harness around that loop.
 
@@ -36,7 +36,7 @@ You can see real harnesses in action every day in <Term of="Coding agent">coding
 
 <Note>
 
-Instruction files are helpful context, not hard security walls. Both Claude Code and Cursor docs warn that a model reads instructions with judgment and can still miss or ignore them. Enforce hard rules in permissions, sandboxes, and hooks, not in Markdown text.
+Instruction files are helpful context, not hard security walls. Claude Code's docs say these files are context, not enforced configuration, with no guarantee of strict compliance. Cursor's docs warn that AI guidance should not be your only security control. Enforce hard rules in permissions, sandboxes, and hooks, not in Markdown text.
 
 </Note>
 
@@ -46,7 +46,7 @@ When you give an agent a five-step task, a common failure is trying to one-shot 
 
 ### Todo lists inside the loop
 
-A simple **todo list** tool lets the agent write down a short checklist at the start of a run and update items as `pending`, `in_progress`, or `done`. Why does this help? Because the checklist sits in the context on every turn, reminding the model what is finished and what comes next. Anthropic's research on long-running agent harnesses found that working on one feature at a time and keeping clear progress notes prevents agents from declaring victory too early or repeating finished work.
+A simple **todo list** tool lets the agent write down a short checklist at the start of a run and update items as `pending`, `in_progress`, or `done`. Why does this help? Because the checklist sits in the context on every turn, reminding the model what is finished and what comes next. Anthropic's research on long-running agent harnesses found that working on one feature at a time and keeping clear progress notes helps stop agents from declaring victory too early or losing track of earlier work.
 
 ### Plan-and-execute versus reactive loops
 
@@ -156,7 +156,7 @@ With four ways to extend an agent, beginners often mix them up. Use this table t
 
 ## See it in code
 
-The examples below use a pretend provider (`fake_llm.py`) whose answers are written in advance, so they run with no API key, no internet, and no cost. Each file uses the real `openai` SDK pointed at that fake server. To run against the real OpenAI API, replace `client = openai_client(server)` with `client = OpenAI()`, import `OpenAI` from `openai`, remove the `fake_llm` lines, the `server = FakeServer([...])` block, and (in `harness_compact.py`) the `server.requests` line, then set your `OPENAI_API_KEY` environment variable.
+The examples below use a pretend provider (`fake_llm.py`) whose answers are written in advance, so they run with no API key, no internet, and no cost. Each file uses the real `openai` SDK pointed at that fake server. To run against the real OpenAI API, replace `client = openai_client(server)` with `client = OpenAI()`, import `OpenAI` from `openai`, remove the `fake_llm` lines, the `server = FakeServer([...])` block, and (in `harness_compact.py`) the last two lines, which use `server.requests`, then set your `OPENAI_API_KEY` environment variable.
 
 ### 1. A mini harness with permissions, hooks, todos, and budgets
 
@@ -194,7 +194,7 @@ Before compaction, the history is 70 estimated tokens (over the budget of 60). A
 
 This exercise takes about 15 minutes. You need Python and a terminal.
 
-1. Create a new folder and copy `harness_loop.py` and `fake_llm.py` into it. Install the OpenAI SDK with `python -m pip install openai`, then run `python harness_loop.py`. You should see Steps 1 through 4 print, ending with `Done. Cost: $0.000137` and `Saved files: {'summary.txt': 'Ship harness v1.'}`.
+1. Create a new folder and copy `harness_loop.py` and `fake_llm.py` into it. Install the OpenAI SDK with `python -m pip install openai httpx`, then run `python harness_loop.py`. You should see Steps 1 through 4 print, ending with `Done. Cost: $0.000137` and `Saved files: {'summary.txt': 'Ship harness v1.'}`.
 2. Open `harness_loop.py` and lower `max_cost` in `run_harness` from `0.01` to `0.00005` (50 micro-dollars). Run the script again: Steps 1 and 2 will run, and then Step 3 will stop early with `Answer: Stopped: cost budget $5e-05 reached.` (`5e-05` is Python's scientific notation for `0.00005`).
 3. Restore `max_cost=0.01`. Now update `pre_hook` so that it also blocks any `write_file` call whose `text` contains the word `"PASSWORD"` (hint: check `args.get("text", "")`).
 4. Add a new `tool_call_reply` inside `server` (before the final `text_reply`) that tries to call `write_file` on `"notes.txt"` with `"PASSWORD=abc"`. Run `python harness_loop.py` and confirm that `pre_hook` blocks it cleanly while the rest of the run finishes.
@@ -211,7 +211,7 @@ Team B engineered a stronger agent harness around the model: clear tool permissi
 </Question>
 <Question q="Why should you enforce a '.env protection' rule in a pre-tool hook instead of only writing it in AGENTS.md or CLAUDE.md?">
 
-Instruction files are advisory context that a model can overlook or be tricked into ignoring. A pre-tool hook runs deterministic code before the tool executes, so the block is guaranteed.
+Instruction files are advisory context that a model can overlook or be tricked into ignoring. A pre-tool hook runs deterministic code before the tool executes, so the block does not depend on the model obeying.
 
 </Question>
 <Question q="What is the difference between compaction, external notes, and subagents for managing context?">

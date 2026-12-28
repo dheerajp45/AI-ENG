@@ -1,12 +1,12 @@
 {
   "lead": "How serving engines turn a model file into a fast, concurrent, OpenAI-compatible API—and how to benchmark them under load.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     {
       "title": "OpenAI-Compatible Server",
       "by": "vLLM Documentation",
       "year": "2026",
-      "url": "https://docs.vllm.ai/en/latest/serving/openai_compatible_server.html",
+      "url": "https://docs.vllm.ai/en/stable/serving/online_serving/",
       "usedFor": "The vllm serve command, OpenAI-compatible endpoints, and calling it with base_url."
     },
     {
@@ -34,8 +34,8 @@
       "title": "Engine Arguments — Speculative Decoding and Prefix Caching",
       "by": "vLLM Documentation",
       "year": "2026",
-      "url": "https://docs.vllm.ai/en/latest/",
-      "usedFor": "Key vLLM flags including --max-model-len, --max-num-seqs, --gpu-memory-utilization, --enable-prefix-caching, and --speculative-config."
+      "url": "https://docs.vllm.ai/en/stable/configuration/engine_args/",
+      "usedFor": "Key vLLM flags including --max-model-len, --max-num-seqs, --gpu-memory-utilization, --disable-prefix-caching, and --speculative-config."
     },
     {
       "title": "Benchmarking vLLM (vllm bench serve)",
@@ -49,7 +49,7 @@
       "by": "Hugging Face, GitHub",
       "year": "2026",
       "url": "https://github.com/huggingface/text-generation-inference/blob/main/README.md",
-      "usedFor": "TGI's maintenance-mode status and Hugging Face's recommendation to use vLLM, SGLang, llama.cpp, or MLX."
+      "usedFor": "The repository's archived (read-only) status, TGI's maintenance-mode notice, and Hugging Face's recommendation to use vLLM, SGLang, llama.cpp, or MLX."
     },
     {
       "title": "SGLang OpenAI-Compatible Server",
@@ -70,7 +70,21 @@
       "by": "llama.cpp, GitHub",
       "year": "2026",
       "url": "https://github.com/ggml-org/llama.cpp/tree/master/tools/server",
-      "usedFor": "Running a local OpenAI-compatible server with GGUF models via llama-server."
+      "usedFor": "Running a local OpenAI-compatible server with GGUF models via llama-server, and its default port 9931."
+    },
+    {
+      "title": "Optimization and Tuning",
+      "by": "vLLM Documentation",
+      "year": "2026",
+      "url": "https://docs.vllm.ai/en/stable/configuration/optimization/",
+      "usedFor": "The default of gpu_memory_utilization: 1.0 on CUDA and ROCm, 0.92 on other platforms."
+    },
+    {
+      "title": "Speculative Decoding",
+      "by": "vLLM Documentation",
+      "year": "2026",
+      "url": "https://docs.vllm.ai/en/stable/features/speculative_decoding/",
+      "usedFor": "Speculative decoding being theoretically lossless up to hardware numeric precision."
     }
   ]
 }

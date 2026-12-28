@@ -157,7 +157,7 @@ Some chat apps have a "memory" feature. The model itself still learns nothing. T
 Many tutorials say that old text is quietly forgotten. That is only half true:
 
 - **In a chat app**, the app often shortens or leaves out the oldest messages, so that you can keep talking. You may not notice.
-- **In your own code**, a request that is too long normally fails with an error. You have to decide what to leave out or shorten. OpenAI has a setting that drops the oldest messages for you, but it is off until you turn it on.
+- **In your own code**, a request that is too long normally fails with an error. You have to decide what to leave out or shorten. OpenAI has an older setting, now marked as deprecated, that drops the oldest messages for you. It is off unless you turn it on.
 
 ### More text is not always better
 
@@ -302,7 +302,7 @@ These settings change how the pick is made:
 >
   <Chances
     sets={[
-      { title: "Temperature 0.2", note: "Almost always the favourite", chances: [["blue", 0.99], ["clear", 0.01], ["falling", 0.0005], ["green", 0]] },
+      { title: "Temperature 0.2", note: "Almost always the favourite", chances: [["blue", 0.99], ["clear", 0.01], ["falling", 0], ["green", 0]] },
       { title: "Temperature 1", note: "The model's own chances", chances: [["blue", 0.68], ["clear", 0.25], ["falling", 0.06], ["green", 0.01]] },
       { title: "Temperature 2", note: "More surprises", chances: [["blue", 0.49], ["clear", 0.3], ["falling", 0.14], ["green", 0.07]] },
     ]}

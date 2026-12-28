@@ -1,6 +1,6 @@
 {
   "lead": "Build typed, validated web APIs in Python with FastAPI and Pydantic—from your first endpoint to dependencies, async calls, routers, and token streaming.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     {
       "title": "First Steps",
@@ -84,7 +84,21 @@
       "by": "Pydantic",
       "year": "2026",
       "url": "https://docs.pydantic.dev/latest/concepts/models/",
-      "usedFor": "Pydantic BaseModel, Field constraints, field_validator, and BaseSettings."
+      "usedFor": "Pydantic BaseModel and nested models."
+    },
+    {
+      "title": "Settings Management",
+      "by": "Pydantic",
+      "year": "2026",
+      "url": "https://pydantic.dev/docs/validation/latest/concepts/pydantic_settings/",
+      "usedFor": "BaseSettings reading values from environment variables."
+    },
+    {
+      "title": "Cross-Origin Resource Sharing (CORS)",
+      "by": "MDN Web Docs (Mozilla)",
+      "year": "2026",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+      "usedFor": "The server must opt in before a page can read a cross-origin response."
     }
   ]
 }

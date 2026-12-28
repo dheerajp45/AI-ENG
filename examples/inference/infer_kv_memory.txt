@@ -1,5 +1,5 @@
 Example model config:
-  32 layers, 8 KV heads, 128 head size, 2 bytes (FP16)
+  32 layers, 8 KV heads, 128 head size, 2 bytes (16-bit)
 KV cache per token: 131,072 bytes (128.0 KiB)
 GPU VRAM budget for KV cache: 30.0 GiB
 

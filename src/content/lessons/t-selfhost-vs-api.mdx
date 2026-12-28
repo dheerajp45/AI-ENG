@@ -84,7 +84,7 @@ An <Term>LLM gateway</Term> is a service that sits between your app and many mod
 
 Think of a travel agent. You tell one person where you want to go. The agent picks the airline, handles a delay, and books another flight if the first one is full. You never call the airlines yourself.
 
-Many gateways copy the shape of the OpenAI API. This means your app keeps the same code. It only changes the base URL, which is the address it sends requests to. A gateway gives you four useful things: failover, load balancing, routing by cost, and spend tracking.
+Many gateways copy the shape of the OpenAI API. This means your app can keep most of its code. It mainly changes the base URL, which is the address it sends requests to, plus the key and sometimes the model name. A gateway gives you four useful things: failover, load balancing, routing by cost, and spend tracking.
 
 <Note>
 
@@ -139,10 +139,11 @@ router = Router(
     model_list=model_list,  # your deployments, as a list
     routing_strategy="cost-based-routing",
 )
-response = router.completion(model="gpt-6-luna", messages=messages)
+# Cost-based routing is async, so call this inside an async function.
+response = await router.acompletion(model="gpt-6-luna", messages=messages)
 ```
 
-**OpenRouter** is a managed service. You make one account and use one key. It reaches many models and providers, and it can route and fall back for you. You are billed for the model that actually answered, and the OpenRouter pricing page shows the rates. Check it for any extra fee. Its request body accepts a `models` list in priority order. Here is the request body from its fallback guide, which we checked today. (not run here) It is sent as a POST to `https://openrouter.ai/api/v1/responses`. It uses `input`, the field of the Responses endpoint. The Messages endpoint uses `messages` instead.
+**OpenRouter** is a managed service. You make one account and use one key. It reaches many models and providers, and it can route and fall back for you. You are billed for the model that actually answered, and the OpenRouter pricing page shows the rates. Check it for any extra fee. Its request body accepts a `models` list in priority order. Here is the request body from its fallback guide, which we checked today. (not run here) It is sent as a POST to `https://openrouter.ai/api/v1/responses`. It uses `input`, the field of the Responses endpoint. The Chat Completions endpoint uses `messages` instead.
 
 ```json
 {
@@ -155,7 +156,7 @@ OpenRouter also has a `provider` object with `order` and `allow_fallbacks` field
 
 ## See it in code
 
-The examples below use a pretend provider. Its answers are written in advance, so the output is the same every time. Real code changes only the line that makes the client. Each example puts the real line in a comment. For a real provider you would write `client = OpenAI()` with your own key in an environment variable.
+The examples below use a pretend provider. Its answers are written in advance, so the output is the same every time. In real code, you change the line that makes the client, and you also delete the practice-only parts: the `fake_llm` import, `FakeServer`, and the lines that use `health` or `server.requests`. The gateway and budget examples show the real client line in a comment. For a real provider you would write `client = OpenAI()` with your own key in an environment variable.
 
 The first example needs no provider at all. It is pure maths, with example prices, and it finds the volume where self-hosting wins.
 
@@ -188,10 +189,10 @@ Team A has a tiny budget on purpose. The script makes six calls for team A. The 
 
 This takes about 15 minutes. You need Python and a terminal.
 
-1. Make a new folder. Copy `route_breakeven.py`, `route_gateway.py`, `route_budget.py` and `fake_llm.py` into it. Then run `python -m pip install openai` in that folder.
-2. Run `python route_budget.py`. The script makes six calls for team A. Each call costs about $0.0000055 at the example prices, so calls 1 to 4 fit inside $0.00002, and calls 5 and 6 are refused. Then change team A's budget to `0.00001`. Before you run it, predict how many of the six calls will succeed. Run it and compare.
+1. Make a new folder. Copy `route_breakeven.py`, `route_gateway.py`, `route_budget.py` and `fake_llm.py` into it. Then run `python -m pip install openai httpx` in that folder.
+2. Run `python route_budget.py`. The script makes six calls for team A. Each call costs about $0.0000055 at the example prices, so calls 1 to 4 are allowed (the budget is checked before each call, so call 4 pushes spending slightly above $0.00002), and calls 5 and 6 are refused. Then change team A's budget to `0.00001`. Before you run it, predict how many of the six calls will succeed. Run it and compare.
 3. In `route_gateway.py`, add `"explain"` to the `hard_words` set. None of the four questions in part three contains the word "explain", so predict whether any group changes. Then add a fifth question, such as "Explain caching.", to the list, predict its group, and run the file to check.
-4. In `route_gateway.py`, add the line `health["B"] = 500` at the start of `main()`. Run it. Explain in one sentence what you see, and why round-robin still sends some requests to B first.
+4. In `route_gateway.py`, add the line `health["B"] = 500` at the start of `main()`. Run it. In part one, round-robin still tries B on its turns, then moves to A. In part two, the script stops with `RuntimeError: every provider failed`, because A and B are both failing. Explain in one sentence why a gateway cannot help here.
 5. In `route_breakeven.py`, change `API_PRICE_PER_M` from `2.00` to `0.50`. Predict the new break-even volume, roughly, before you run it. Then run it and check your answer.
 6. Write three sentences. Say when you would self-host, when you would use an API, and when you would use both.
 

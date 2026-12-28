@@ -32,7 +32,7 @@ Its weak spots are about missing information, not typing speed. So put that info
 
 Every session starts from zero, so teams write an <Term of="Instruction file (AGENTS.md / CLAUDE.md)">instruction file</Term>: a short Markdown file in the repo that tells any coding agent how the project works.
 
-**AGENTS.md** is the open, tool-neutral version: in effect, a README for agents. It sits at the repo root, has no required fields, and covers four things: what the project is, the exact commands to install, build, test and lint, conventions that differ from the obvious default, and what never to touch. In a monorepo, each package can have its own AGENTS.md, and the closest one to the file being edited wins. Codex reads AGENTS.md before it starts, plus a global one in your home folder, and stops at a size cap (32 KiB by default).
+**AGENTS.md** is the open, tool-neutral version: in effect, a README for agents. It sits at the repo root and has no required fields. A good one covers four things: what the project is, the exact commands to install, build, test and lint, conventions that differ from the obvious default, and what never to touch. In a monorepo, each package can have its own AGENTS.md, and the closest one to the file being edited wins. Codex reads AGENTS.md before it starts, plus a global one in your home folder, and stops at a size cap (32 KiB by default).
 
 **CLAUDE.md** is Claude Code's name for the same idea. It is read at the start of every session, from the project, your home folder, or a local file kept out of Git. With no CLAUDE.md, Claude Code reads AGENTS.md instead; to use both, put `@AGENTS.md` inside CLAUDE.md. Anthropic suggests staying under 200 lines.
 
@@ -136,7 +136,7 @@ Start the agent inside the project folder, never in your home folder or the whol
 
 ### Permission modes
 
-A permission mode decides how much the agent may do without asking. Claude Code ranges from asking for nearly everything, through accepting edits and a plan-only mode, to automatic and bypass modes. Rules allow, ask or deny tools, commands and paths; deny beats allow. Reading project files needs no approval; pushing code or opening `.env` should; bypass mode never.
+A permission mode decides how much the agent may do without asking. Claude Code ranges from asking for nearly everything, through accepting edits and a plan-only mode, to automatic and bypass modes. Rules allow, ask or deny tools, commands and paths; deny beats allow. Reading project files needs no approval; pushing code or opening `.env` should need it. Never use bypass mode outside an isolated container or virtual machine.
 
 ### Secrets never go in the prompt
 
@@ -187,7 +187,7 @@ One more weakness: the tasks and fixes come from public repositories, so a model
 
 ## Vibe coding vs agentic engineering
 
-<Term>Vibe coding</Term> is a term Andrej Karpathy coined in February 2025 for accepting a model's code without reading it, "fully giving in to the vibes" and forgetting "that the code even exists". Simon Willison defines it as building software with an LLM without reviewing the code it writes.
+<Term>Vibe coding</Term> is a term Andrej Karpathy coined in February 2025 for a style where you "fully give in to the vibes" and "forget that the code even exists". Simon Willison defines it as building software with an LLM without reviewing the code it writes.
 
 That is not a sin. For a weekend prototype or throwaway experiment, vibe coding is fast and fun, and a hidden bug costs almost nothing. The trouble starts when the code reaches other people: leaked secrets, data leaks, surprising bills, a codebase nobody understands.
 
@@ -202,7 +202,7 @@ Agentic engineering is the other side: agents write code, and you stay the engin
 
 ## See it in code
 
-Both examples run offline. The first uses a pretend provider whose answers are written in advance. Real code deletes the `fake_llm` imports, the `FakeServer` setup and any lines that read `server.requests`, then uses `client = OpenAI()` with the `OPENAI_API_KEY` environment variable set. The second makes no model call.
+Both examples run offline. The first uses a pretend provider whose answers are written in advance. Real code deletes the `fake_llm` imports, the `FakeServer` setup and any lines that read `server.requests`, then imports `OpenAI` from `openai` and uses `client = OpenAI()` with the `OPENAI_API_KEY` environment variable set. The second makes no model call.
 
 ### 1. Spec and tests first
 
@@ -214,7 +214,7 @@ Step 3 runs the tests before any code exists: the test file cannot import `prior
 
 ### 2. Review a diff before you trust it
 
-The second file has no model in it. It reads a unified diff, the text `git diff` prints, and checks added lines for three problems: secrets, files outside the ticket, and missing tests. It runs on two made-up patches for one ticket: "A ticket waiting 48 hours or more is always urgent".
+The second file has no model in it. It reads a unified diff, the text `git diff` prints, and checks it for three problems: secrets in added lines, files outside the ticket, and missing tests. It runs on two made-up patches for one ticket: "A ticket waiting 48 hours or more is always urgent".
 
 <Code file="coreai/coding_review" />
 
@@ -233,7 +233,7 @@ Patch 1 is the careless agent: it fixes the rule, but also adds a billing key to
 
 About 15 minutes. You will run both examples, break a test on purpose, and change a rule in the reviewer.
 
-1. Make a new folder called `coding_lab` and copy `fake_llm.py`, `coding_spec_first.py` and `coding_review.py` from the lesson into it. Install the two libraries with `python -m pip install openai pytest`.
+1. Make a new folder called `coding_lab` and copy `fake_llm.py`, `coding_spec_first.py` and `coding_review.py` from the lesson into it. Install the libraries with `python -m pip install openai httpx pytest`.
 2. Run `python coding_spec_first.py`. Check that the first test run reports `load_errors=1`, the second reports `passed=6`, and the last line says a person still reads the diff.
 3. Open `coding_spec_first.py` and add one more test to `TESTS`: a free ticket waiting 0 hours should get `"normal"`. Run again; you should see 7 passed. Now change that test's expected value to `"urgent"` and run again: one test fails and the script prints "Not done." The tests, not the prompt, decide when work is finished. Undo the change.
 4. In `coding_review.py`, add `"docs/*.md"` to `ALLOWED` and run it. The `docs/notes.md` problem disappears and Patch 1 has four problems instead of five. Undo the change.

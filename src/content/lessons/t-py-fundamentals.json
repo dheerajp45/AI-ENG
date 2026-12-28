@@ -1,10 +1,10 @@
 {
-  "lead": "The basics of Python, the language most AI tools are written in: how to run a file, then variables, lists, dictionaries, loops, functions, files and errors.",
+  "lead": "The basics of Python, a language many AI tools are written in: how to run a file, then variables, lists, dictionaries, loops, functions, files and errors.",
   "checked": "2026-12-28",
   "sources": [
     { "title": "Using Python on Windows", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/using/windows.html", "usedFor": "Installing Python on Windows, and running a script with python or py." },
     { "title": "Downloads", "by": "Python Software Foundation", "year": "2026", "url": "https://www.python.org/downloads/", "usedFor": "Where to get the installer, and that Linux users get source code instead." },
-    { "title": "2.1. Invoking the Interpreter", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/interpreter.html", "usedFor": "Interactive mode, and how to leave it with quit() or Control-Z on Windows." },
+    { "title": "2.1. Invoking the Interpreter", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/interpreter.html", "usedFor": "Interactive mode, leaving it with quit() or Control-Z on Windows, and why Unix systems do not install the name python by default." },
     { "title": "An Informal Introduction to Python", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/introduction.html", "usedFor": "Numbers, strings, lists, and the prompts used in examples." },
     { "title": "More Control Flow Tools", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/controlflow.html", "usedFor": "if, elif and else; for loops; range(); break and continue; default and keyword arguments." },
     { "title": "Data Structures", "by": "Python Software Foundation", "year": "2026", "url": "https://docs.python.org/3/tutorial/datastructures.html", "usedFor": "Lists, tuples, sets, dictionaries, and list comprehensions; KeyError for a missing key." },

@@ -47,10 +47,11 @@ def main():
     server = FakeServer(
         lambda body: text_reply("Here is a short answer for you."))
     gw = Gateway(server)
-    gw.add_key("team-a-key", budget=0.00002)  # tiny on purpose
+    a_budget = 0.00002  # tiny on purpose
+    gw.add_key("team-a-key", budget=a_budget)
     gw.add_key("team-b-key", budget=1.00)
 
-    print("Team A, budget $0.0000200:")
+    print(f"Team A, budget ${a_budget:.7f}:")
     for n in range(1, 7):
         try:
             _, cost, spent = gw.ask("team-a-key", "Hi?")

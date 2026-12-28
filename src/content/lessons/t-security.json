@@ -24,18 +24,18 @@
       "usedFor": "Architectural patterns such as dual-LLM, action selection, and plan-then-execute."
     },
     {
-      "title": "OWASP Top 10 for LLM Applications",
+      "title": "OWASP Top 10 for LLM Applications 2026",
       "by": "OWASP GenAI Security Project",
-      "year": "2025",
-      "url": "https://genai.owasp.org/llm-top-10/",
-      "usedFor": "The 2025 list of ten risk categories (LLM01 to LLM10) used as a pre-ship security checklist."
+      "year": "2026",
+      "url": "https://genai.owasp.org/top-10-for-llm-applications-2026/",
+      "usedFor": "The 2026 list of ten risk categories (LLM01 to LLM10) used as a pre-ship security checklist."
     },
     {
-      "title": "LLM01:2025 Prompt Injection",
+      "title": "LLM01:2026 Prompt Injection",
       "by": "OWASP GenAI Security Project",
-      "year": "2025",
-      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
-      "usedFor": "Direct vs indirect prompt injection and why instruction-only defences fail."
+      "year": "2026",
+      "url": "https://genai.owasp.org/llm2026/llm012026-prompt-injection/",
+      "usedFor": "Direct vs indirect prompt injection, and why no reliable prevention exists today."
     },
     {
       "title": "Your data",
@@ -63,14 +63,14 @@
       "by": "OpenAI",
       "year": "2026",
       "url": "https://developers.openai.com/api/docs/guides/safety-best-practices",
-      "usedFor": "Human-in-the-loop approval for high-impact actions and least-privilege design."
+      "usedFor": "Having a human review model output, especially where the stakes are high."
     },
     {
       "title": "Building effective AI agents",
       "by": "Anthropic",
       "year": "2024",
       "url": "https://www.anthropic.com/engineering/building-effective-agents",
-      "usedFor": "Sandboxing tool execution and keeping risky actions behind checks."
+      "usedFor": "Testing agents in sandboxed environments, with guardrails."
     }
   ]
 }

@@ -48,7 +48,7 @@ The **Responses API** is the newer one. OpenAI's guide says it is recommended fo
 | --- | --- | --- |
 | Recommended for new projects? | Yes | Still supported |
 | Where is the answer? | A list called `output` | Inside `choices` |
-| Built-in tools such as web search | Yes | No |
+| Built-in tools such as web search | Yes | Web search only, with special search models |
 | Who keeps the earlier turns? | Optional, the provider can keep them | Your code |
 
 This lesson uses the Responses API. Here is the older shape, for comparison only. It is not run here.
@@ -129,7 +129,7 @@ cost = (input tokens × input price + output tokens × output price)
        ÷ 1,000,000
 ```
 
-Output tokens usually cost more than input tokens. We checked OpenAI's pricing page on 28 December 2026. For the two models we looked at, `gpt-6-luna` and `gpt-6.3-astra`, output cost five times as much as input. Other models, and later dates, may differ, so check the pricing page on the day you plan your budget.
+Output tokens usually cost more than input tokens. We checked OpenAI's pricing page on 28 December 2026. For the two models we looked at, `gpt-6-luna` and `gpt-6.3-astra`, output cost five times as much as input at the standard rates for short prompts. Other models, other rates, and later dates, may differ, so check the pricing page on the day you plan your budget.
 
 <Example>
 
@@ -215,7 +215,7 @@ Version names change often, so read the family's page before you choose.
 
 The examples use a **pretend provider**. It is a small fake server in a file called `fake_llm.py`. It answers with scripts written in advance, so the output is the same every time. The code is still the real `openai` SDK, which sends real HTTP messages. You need no key and no internet.
 
-Only one line changes for real use. The examples create a client that points at the fake server. In real code you write `client = OpenAI()` and set `OPENAI_API_KEY`. Nothing runs as a separate server. The `fake_llm.py` file gives the SDK a mock transport, which is code inside your own program that catches each HTTP request and answers it from the script. The one exception is the `tiktoken` tokenizer download, which needs internet once. Each example shows that real line in a comment. The examples are in Python. The first, second and fourth also have a JavaScript version that prints the same output.
+Only a few lines change for real use. The examples create a client that points at the fake server. In real code you delete the `fake_llm` import, the `FakeServer` setup and the lines that use `server.requests`. Then you write `client = OpenAI()` and set `OPENAI_API_KEY`. Nothing runs as a separate server. The `fake_llm.py` file gives the SDK a mock transport, which is code inside your own program that catches each HTTP request and answers it from the script. The one exception is the `tiktoken` tokenizer download, which needs internet once. Each example shows that real line in a comment. The examples are in Python. The first, second and fourth also have a JavaScript version that prints the same output.
 
 ### First call: messages, the answer and the usage
 
@@ -235,7 +235,7 @@ The loop reads each event. The pieces arrive in events of one type, and the usag
 
 ### Counting tokens and the cost of a call
 
-This example counts a prompt with `tiktoken`, calls the fake OpenAI model and the fake Anthropic model, and works out each cost from its usage numbers. Install the packages first with `python -m pip install openai anthropic tiktoken`.
+This example counts a prompt with `tiktoken`, calls the fake OpenAI model and the fake Anthropic model, and works out each cost from its usage numbers. Install the packages first with `python -m pip install openai anthropic tiktoken httpx`.
 
 <Code file="coreai/llmapi_count_cost" note="Python only. It needs the anthropic and tiktoken packages. tiktoken downloads its tokenizer file on the first run, so that run needs internet." />
 
@@ -261,11 +261,11 @@ Case 1 shows that a 400 error is raised at once and not retried. Case 2 gets a 4
 
 This takes about 15 minutes. You need Python and a terminal.
 
-1. Make a new folder. Copy `llmapi_first_call.py` and `fake_llm.py` into it. Then run `python -m pip install openai`. You do not need the Anthropic package for this exercise.
+1. Make a new folder. Copy `llmapi_first_call.py` and `fake_llm.py` into it. Then run `python -m pip install openai httpx`. You do not need the Anthropic package for this exercise.
 2. Run `python llmapi_first_call.py`. Check that your lines match the output shown under the first example.
 3. Open `llmapi_first_call.py`. Change the `answer` text to a sentence about your favourite food, and change the two token numbers. Run it again. The output changes because you changed the script, which is how the fake provider works.
 4. Change `max_output_tokens` from 60 to 5 and run it again. Look at the sent `max_output_tokens` line. Explain in one sentence what this does to the bill.
-5. Add two lines at the end. The first calculates the cost of one call with the example prices 0.10 for input and 0.50 for output per million tokens. The second prints the cost of 100,000 calls. Round both to six decimal places.
+5. Add two lines at the end. The first calculates the cost of one call with the example prices 0.10 for input and 0.50 for output per million tokens. The second prints the cost of one call and of 100,000 calls formatted to six decimal places (for example `f"{one:.6f}"`, so you avoid scientific notation like `1.2e-05`).
 6. In your own words, write four sentences. Say what an API key is, why it belongs in an environment variable, what the usage numbers mean, and why a 400 error is not retried. Read them to a friend who does not code, and shorten any sentence where they get lost.
 
 ## Check yourself

@@ -13,6 +13,30 @@ from fake_llm import (
 
 ENC = tiktoken.get_encoding("o200k_base")
 
+# The tool definition tells the model that read_doc exists.
+READ_DOC = {
+    "type": "function",
+    "name": "read_doc",
+    "description": "Read one policy file.",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "name": {
+                "type": "string",
+                "enum": [
+                    "shipping.txt",
+                    "refunds.txt",
+                    "warranty.txt",
+                    "hours.txt",
+                ],
+            },
+        },
+        "required": ["name"],
+        "additionalProperties": False,
+    },
+    "strict": True,
+}
+
 
 def count_text(text):
     return len(ENC.encode(text))
@@ -79,17 +103,21 @@ def main():
         r1 = client.responses.create(
             model="gpt-6-luna",
             instructions="Use read_doc to check policy files.",
+            tools=[READ_DOC],
             input=user_msg,
         )
-        call = r1.output[0]
+        call = next(
+            i for i in r1.output if i.type == "function_call"
+        )
         args = json.loads(call.arguments)
         doc_name = args["name"]
         with open(os.path.join(folder, doc_name)) as f:
             doc_text = f.read()
 
-        # Turn 2: send only the tool result back to the model.
+        # Turn 2: send the question, the call and its result.
         r2 = client.responses.create(
             model="gpt-6-luna",
+            tools=[READ_DOC],
             input=[
                 {"role": "user", "content": user_msg},
                 {

@@ -80,10 +80,10 @@
       "usedFor": "Checking the current Claude model IDs, including claude-opus-5-6, claude-sonnet-5-6 and claude-haiku-5-5."
     },
     {
-      "title": "LLM06:2025 Excessive Agency",
+      "title": "LLM03:2026 Excessive Agency",
       "by": "OWASP Gen AI Security Project",
       "year": "2025",
-      "url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+      "url": "https://genai.owasp.org/llm2026/llm032026-excessive-agency/",
       "usedFor": "Human approval for high-impact actions, least privilege, and checking permissions in downstream systems."
     },
     {

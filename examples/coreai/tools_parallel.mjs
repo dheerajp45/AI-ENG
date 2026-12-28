@@ -192,6 +192,10 @@ async function chat(client, question) {
     }
     console.log(`  most running at once: ${peak}`);
 
+    // Reasoning models need their reasoning items sent back.
+    messages.push(
+      ...response.output.filter((i) => i.type === "reasoning"),
+    );
     for (const c of calls) {
       messages.push({
         type: "function_call",

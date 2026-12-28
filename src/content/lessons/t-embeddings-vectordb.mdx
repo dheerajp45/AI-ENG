@@ -44,7 +44,7 @@ response = client.embeddings.create(
     model="text-embedding-3-small", input=["my bicycle went missing"])
 ```
 
-The examples in this lesson use a pretend provider. It is the fake server in `fake_llm.py`. Its answers are written in advance, so the code runs with no key and no internet. Real code only changes the `client = ...` line. The pretend provider makes its vectors by counting shared words. That is enough to show how storing and searching work. It is not a real model, so do not judge quality from its results.
+The examples in this lesson use a pretend provider. It is the fake server in `fake_llm.py`. It runs on your computer, so the code runs with no key and no internet. In real code you write `client = OpenAI()`, and you remove the `fake_llm` import, the `FakeServer(...)` line and the lines that use `server.requests`. The pretend provider makes its vectors by counting shared words. That is enough to show how storing and searching work. It is not a real model, so do not judge quality from its results.
 
 ### Choosing a model and its size
 
@@ -56,11 +56,11 @@ Three choices matter when you pick an embedding model:
 | The dimensions | How long each vector is, so storage and speed | Bigger is not always better. Test on your data |
 | The language | Whether it understands your texts | Check the model's notes for the languages it was built for |
 
-Two rules matter most. First, vectors from two different models cannot be compared. Each model has its own space. If you change models, you must embed every text again. Second, the input has a size limit. The model reads only so many tokens of each text, and the rest is cut off. The next section explains how to deal with that.
+Two rules matter most. First, vectors from two different models cannot be compared. Each model has its own space. If you change models, you must embed every text again. Second, the input has a size limit. A model reads only so many tokens of each text. Some models cut off the rest. OpenAI's reference sets a limit of 8,192 tokens for each input, so send no more than that. The next section explains how to deal with that.
 
 ### Batching: many texts per call
 
-Calling the API once per text is slow. A <Term>batching</Term> step sends many texts in one request. The OpenAI reference allows up to 2,048 inputs in one request. Pick a group size that fits your memory and your retry plan. A failed group is easy to send again, so smaller groups are safer.
+Calling the API once per text is slow. A <Term>batching</Term> step sends many texts in one request. The OpenAI reference allows up to 2,048 inputs in one request, with at most 300,000 tokens in total. Pick a group size that fits your memory and your retry plan. A failed group is easy to send again, so smaller groups are safer.
 
 A batch saves time, because each request has a fixed cost: the trip over the network. Your loop then runs over groups, not single texts. The first code example shows this.
 
@@ -96,7 +96,7 @@ Here is the work a vector database does for you:
     { title: "Search", text: "Turn the question into a vector and find the nearest" },
     { title: "Filter", text: "Keep only the rows that match the labels" },
   ]}
-  caption="The four jobs of a vector store. The first three are needed for every search."
+  caption="The four jobs of a vector store. Small stores can skip the index, and you filter only when you need to."
 />
 
 ### Metadata and filtering
@@ -195,7 +195,7 @@ RAG is the most common use of embeddings, but not the only one. The same vectors
 
 ## See it in code
 
-Read the comments first. The first example needs no model. The second uses the pretend provider for its vectors. The third uses a real small model that runs on your own computer. Each example shows its output.
+Read the comments first. The first two examples use the pretend provider for their vectors, so they need no real model. The third uses a real small model that runs on your own computer. Each example shows its output.
 
 ### 1. Chunking and batching
 
@@ -203,7 +203,7 @@ This file cuts a short refund policy into overlapping chunks. Then it sends the 
 
 <Code file="coreai/embed_chunk_batch" />
 
-Look at the request count and the batch sizes. Six chunks need only two requests, not six. The overlap of three words is also printed, so you can see the repeated words between the first two chunks.
+Look at the request count and the batch sizes. Six chunks need only two requests, not six. The output also shows that the first two chunks share three words. That is the overlap.
 
 ### 2. A tiny vector store
 
@@ -219,7 +219,7 @@ This file runs three searches on the same ten texts. The keyword search is BM25 
 
 <Code file="coreai/embed_hybrid_search" note="The first run may print a few lines about the Hub in your terminal. They are not part of the search output. The file here prints only the results." />
 
-Compare the three lists for each question. For the first question, both searches agree on the two bicycle texts. For the second, the words match exactly and BM25 scores high. For the third, the word *open* never appears in the right text. Keyword search still ranks "closed on public holidays" first, but only because of the words *shop* and *holidays*; semantic search ranks it first because of its meaning. The re-ranker then moves the opening hours text up. It shares no words with the question ("opening" is not "open"), so its high semantic score is what lifts it.
+Compare the three lists for each question. For the first question, both searches agree on the two bicycle texts. For the second, the words match exactly and BM25 scores high. For the third, the word *open* never appears in the right text. Keyword search still ranks "closed on public holidays" first, but only because it shares words with the question, such as *shop* and *holidays*; semantic search ranks it first because of its meaning. The re-ranker then moves the opening hours text up. It shares no words with the question ("opening" is not "open"), so its high semantic score is what lifts it.
 
 ## Common mistakes
 
@@ -233,12 +233,12 @@ Compare the three lists for each question. For the first question, both searches
 
 This takes about 15 minutes. You need Python and the course example files. You do not need a key or the internet.
 
-1. Make a new folder. Copy `embed_store.py` and `fake_llm.py` into it. Then install the packages with `python -m pip install openai numpy`.
+1. Make a new folder. Copy `embed_store.py` and `fake_llm.py` into it. Then install the packages with `python -m pip install openai httpx numpy`.
 2. Open `embed_store.py`. Add three pairs to the `DOCS` list, such as `("Your parcel arrives in two days.", "shipping")`. Use the topics `"billing"`, `"shipping"` or `"account"`.
 3. Run the file with `python embed_store.py`. Check that the store now holds 11 items.
 4. Change the question to `"when will my parcel arrive"`. Run again. Write down the top two results and their scores.
 5. In `embed_store.py`, find `where={"topic": "shipping"}` in the second search and change `shipping` to `account`. Run again. Explain in one sentence why the results changed.
-6. Change the question to `"zebra"`, a word that is in no text. What scores do you see? Why does that happen?
+6. Change the question to `"zebra"`, a word that is in no text. Most scores are 0.000. Why? Some may be above or below zero, because this pretend provider has only 256 slots, so two different words can land in the same one.
 
 ## Check yourself
 

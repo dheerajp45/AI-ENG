@@ -19,7 +19,7 @@ There is one more time to record: <Term of="Time to first token (TTFT)">time to 
 
 <Note>
 
-The examples in this lesson use a pretend provider. The pretend provider's answers are written in advance, so the output is the same every time you run it. It needs no key and no internet. In real code, you change one line: the `client = ...` line. Real code also needs an `OPENAI_API_KEY` environment variable. The examples do not need one. The one exception is the cache example, which needs `python -m pip install sentence-transformers numpy` and one online first run that downloads the embedding model.
+The examples in this lesson use a pretend provider. The pretend provider's answers are written in advance, so the output is the same every time you run it. It needs no key and no internet. In real code, you remove the `fake_llm` import and the fake parts (the scripted replies, `FakeServer(...)` and any `server.requests` lines), and write `client = OpenAI()`. Real code also needs an `OPENAI_API_KEY` environment variable. The examples do not need one. The one exception is the cache example, which needs `python -m pip install sentence-transformers numpy` and one online first run that downloads the embedding model.
 
 </Note>
 
@@ -209,7 +209,7 @@ This takes about 15 minutes. You will change the router and see what happens to 
 1. Create a new folder, for example `my-router`. Copy `metrics_router.py` and `fake_llm.py` into it. Then run `python -m pip install openai httpx`.
 2. Run `python metrics_router.py`. Write down the four numbers in the table: cost, average time, p95 and quality.
 3. Add two hard questions to `DATASET`. Give each one a keyword a good answer would mention, and mark it `True`. Run the file again. Did the router send them to the strong model?
-4. Add the word `"faster"` to `HARD_WORDS`. Run the file again. The expected result: all 12 easy questions still go to the cheap model, the stealth question now goes to the strong model, quality returns to 100 percent, and cost rises by about 11 percent (from 0.2027 to 0.2259 dollars per 1,000 requests, at the example prices). Check this by running your copy, not the example file.
+4. First remove the two questions you added in step 3, so the numbers below match. Then add the word `"faster"` to `HARD_WORDS`. Run the file again. The expected result: all 12 easy questions still go to the cheap model, the stealth question now goes to the strong model, quality returns to 100 percent, and cost rises by about 11 percent (from 0.2027 to 0.2259 dollars per 1,000 requests, at the example prices). Check this by running your copy, not the example file.
 5. Write your own before and after table with the same columns. In one sentence, say which change you would keep and why.
 
 ## Check yourself

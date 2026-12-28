@@ -1,7 +1,7 @@
 # A tiny prompt optimiser in plain Python, using the OpenAI SDK
 # pointed at our local FakeServer.
-# In real code, replace the client line with:
-# client = OpenAI()
+# In real code, remove the fake_llm import and FakeServer,
+# and write: client = OpenAI()
 import pathlib
 import sys
 
@@ -158,7 +158,7 @@ for inst in candidates:
         )
     if inst == candidates[-1]:
         rows.append(("Tuned instruction only", inst, []))
-        rows.append(("Tuned + 3 demos", inst, demos))
+        rows.append((f"Tuned + {len(demos)} demos", inst, demos))
 
 print("\nVersion                | train | val   | test  | +tokens")
 print("-----------------------+-------+-------+-------+--------")

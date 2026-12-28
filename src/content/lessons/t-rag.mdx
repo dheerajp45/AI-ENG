@@ -183,7 +183,7 @@ Frameworks are handy for getting a system running quickly, especially when you n
 
 ## See it in code
 
-The three examples below need no API key. The first run downloads the small embedding model `all-MiniLM-L6-v2` (about 90 MB) from the internet; after that they run offline. Embedding and similarity search are real, using `all-MiniLM-L6-v2` and `numpy`. For the LLM generation step, they use a pretend provider (`fake_llm.py`) whose replies are scripted in advance so no API key or internet is needed. In real code, you replace the `FakeServer` lines with `client = OpenAI()` (with `OPENAI_API_KEY` set) and remove the lines that print `server.requests`.
+The three examples below need no API key. The first run downloads the small embedding model `all-MiniLM-L6-v2` (about 90 MB) from the internet; after that they run offline. Embedding and similarity search are real, using `all-MiniLM-L6-v2` and `numpy`. For the LLM generation step, they use a pretend provider (`fake_llm.py`) whose replies are scripted in advance so no API key or internet is needed. In real code, you remove the `fake_llm` import and the `FakeServer(...)` lines, write `client = OpenAI()` (with `from openai import OpenAI` and `OPENAI_API_KEY` set), and remove the lines that use `server.requests`.
 
 ### 1. End-to-end RAG pipeline
 
@@ -222,10 +222,10 @@ All four questions found their expected document in the top result, giving `reca
 This takes about 15 minutes.
 
 1. Create a new folder, copy `fake_llm.py` and `rag_pipeline.py` into it, and install the packages you need:
-   `python -m pip install openai numpy sentence-transformers`
+   `python -m pip install openai httpx numpy sentence-transformers`
 2. Run `python rag_pipeline.py` once to confirm it prints the retrieved chunks, the answer, and the prompt.
 3. Add a fourth document to `DOCS` in `rag_pipeline.py`—for example, `"equipment"` under `"team": "it"` explaining how to request a new laptop.
-4. In `rag_pipeline.py`, change `question` to a laptop question and the `team` value in the `retrieve(...)` call to `"it"`. Look at which chunks are printed. (The fake model's answer is written in advance, so it will not change; only the retrieved chunks will.) Then try a question that is *not* in any document, such as `"What is the lunch menu?"`, and check that no chunk passes the threshold.
+4. In `rag_pipeline.py`, change `question` to a laptop question and the `team` value in the `retrieve(...)` call to `"it"`. Look at which chunks are printed. (The fake model's answer is written in advance, so it will not change; only the retrieved chunks will.) Then (keeping `team="it"`) try a question that is *not* in any document, such as `"What is the lunch menu?"`, and check that no chunk passes the threshold.
 5. Raise or lower `min_score` (try `0.20` vs `0.40`) and watch how the retrieved chunks change.
 
 ## Check yourself

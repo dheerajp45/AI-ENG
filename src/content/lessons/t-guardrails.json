@@ -1,6 +1,6 @@
 {
   "lead": "How to check what goes into a model and what comes out, keep the assistant safe and on topic, and test those checks like code.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     {
       "title": "Safety best practices",
@@ -36,13 +36,6 @@
       "year": "2024",
       "url": "https://www.anthropic.com/engineering/building-effective-agents",
       "usedFor": "A separate model call can screen inputs, and simple solutions come first."
-    },
-    {
-      "title": "Reduce hallucinations",
-      "by": "Anthropic",
-      "year": "2026",
-      "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations",
-      "usedFor": "Letting the model say it does not know, and why these steps do not remove every error."
     },
     {
       "title": "LLM01:2025 Prompt Injection",

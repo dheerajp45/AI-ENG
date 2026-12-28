@@ -36,10 +36,7 @@ Both OpenAI and Anthropic support this pattern. With Anthropic's Messages API, y
 response = client.messages.create(
     model="claude-sonnet-5-6",
     max_tokens=1024,
-    tools=[{
-        "type": "computer_20251124", "name": "computer",
-        "display_width_px": 1024, "display_height_px": 768,
-    }],
+    tools=[{"type": "computer_toolset_20260801"}],
     messages=[{"role": "user", "content": "Open Settings and check Wi-Fi."}],
 )
 ```
@@ -58,7 +55,7 @@ Because of these risks, never run a computer-use agent on your own laptop or a p
 
 When the job lives only inside a web browser, full desktop control is overkill. A **browser agent** controls just a browser, usually through a tool like Playwright.
 
-Instead of sending a heavy screenshot on every turn, many browser agents read the page's **accessibility tree**. The accessibility tree is the clean text map that browsers build for screen readers, listing buttons, links, and text boxes with short labels. It is much smaller and cheaper than an image, and gives the agent exact element references to click.
+Instead of sending a heavy screenshot on every turn, many browser agents read the page's **accessibility tree**. The accessibility tree is the clean text map that browsers build for screen readers, listing buttons, links, and text boxes with short labels. It is much smaller and cheaper than an image, and Playwright can add element references (with `mode="ai"`) that tell the agent exactly what to click.
 
 ```python
 # (not run here) Reading a page's accessibility snapshot with Playwright
@@ -67,7 +64,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     page = p.chromium.launch().new_page()
     page.goto("https://example.com")
-    snapshot = page.aria_snapshot()
+    snapshot = page.aria_snapshot(mode="ai")
 ```
 
 ### Brittleness and guardrails
@@ -166,7 +163,7 @@ Even if you build your own checkpointing with SQLite or Postgres instead of Temp
 
 <Mistake>
 
-Do not treat a retry loop as safe without idempotency. If your server crashes *after* sending a refund request to Stripe but *before* saving the checkpoint, a retry without an idempotency key will refund the customer twice.
+Do not treat a retry loop as safe without idempotency. If your server crashes *after* sending a refund request to Stripe but *before* saving the checkpoint, a retry without an idempotency key can refund the customer twice.
 
 </Mistake>
 
@@ -183,7 +180,7 @@ That is what <Term>A2A</Term> (**Agent-to-Agent**) is for. A2A is an open protoc
 A2A works in two simple steps:
 
 1. **Discovery via an Agent Card:** Each A2A server publishes a small JSON file at `/.well-known/agent-card.json`. This **Agent Card** advertises who the agent is, what skills it offers, which URL to call, and whether it supports streaming.
-2. **Task delegation over JSON-RPC:** A client agent sends an HTTP **POST** request (a request that sends data to a server to start an action) using **JSON-RPC 2.0**—a simple JSON message format for asking another program to run a named method (`"SendMessage"`) with parameters and a request `id` to match the reply. For quick questions, the server can reply with a direct message. For longer jobs, it returns a **Task** object with an `id`, a `contextId`, and a `status.state` such as `TASK_STATE_WORKING`, `TASK_STATE_INPUT_REQUIRED`, `TASK_STATE_COMPLETED`, or `TASK_STATE_FAILED`, plus any output **artifacts**.
+2. **Task delegation over JSON-RPC:** A client agent sends an HTTP **POST** request (a request that sends data to a server to start an action) using **JSON-RPC 2.0**—a simple JSON message format for asking another program to run a named method (`"SendMessage"`) with parameters and a request `id` to match the reply. (A2A also allows gRPC and plain HTTP+JSON; JSON-RPC is one of the three choices.) For quick questions, the server can reply with a direct message. For longer jobs, it returns a **Task** object with an `id`, a `contextId`, and a `status.state` such as `TASK_STATE_WORKING`, `TASK_STATE_INPUT_REQUIRED`, `TASK_STATE_COMPLETED`, or `TASK_STATE_FAILED`, plus any output **artifacts**.
 
 ```python
 # (not run here) Conceptual A2A JSON-RPC SendMessage payload
@@ -191,7 +188,7 @@ payload = {
     "jsonrpc": "2.0",
     "id": "req-1",
     "method": "SendMessage",
-    "params": {"message": {"messageId": "m-1", "role": "user", "parts": [{"kind": "text", "text": "Check invoice #88"}]}},
+    "params": {"message": {"messageId": "m-1", "role": "ROLE_USER", "parts": [{"text": "Check invoice #88"}]}},
 }
 ```
 
@@ -230,7 +227,7 @@ Use this quick rule of thumb:
 
 ## See it in code
 
-The examples below run completely offline on your machine. The first two use a pretend AI provider in `fake_llm.py` whose answers are written in advance. In real code, delete the `fake_llm` lines and use `client = OpenAI()` with your `OPENAI_API_KEY` environment variable set.
+The examples below run completely offline on your machine. The first two use a pretend AI provider in `fake_llm.py` whose answers are written in advance. In real code, delete the `fake_llm` import, the `server = FakeServer([...])` block and (in the first script) the line that reads `server.requests`. Then add `from openai import OpenAI` and use `client = OpenAI()` with your `OPENAI_API_KEY` environment variable set.
 
 ### 1. Durable workflow with SQLite checkpoints and human approval
 
@@ -265,13 +262,13 @@ This takes about 15 minutes. You will extend the durable workflow example with a
 1. Create a new folder, copy `adv_durable_workflow.py` and `fake_llm.py` into it, and install the packages used in this lesson's examples:
 
 ```bash
-python -m pip install openai pydantic
+python -m pip install openai httpx pydantic
 ```
 
 2. Run `python adv_durable_workflow.py` once to confirm you see the crash, pause, approval, and duplicate-payout protection.
 3. Change the `"payout"` branch so instead of returning `"completed"`, it sets `step = "notify"` and calls `save_checkpoint(conn, run_id, step, "running", data)`. Then add an `elif step == "notify":` branch that prints `"Step 4 (notify): sent receipt email."`, saves `step = "done"` with status `"completed"`, and returns `"completed"`.
 4. Add a `crash_after_payout=False` parameter to `run_workflow` (just like `crash_after_draft=False`) that closes `conn` and raises `RuntimeError("Crash after payout!")` right after saving `step = "notify"`. Call it in Run 3 inside a `try/except`, then add a Run 4 call `run_workflow(db_file, "run-42", client)` that resumes from `workflow.db`. Confirm Run 4 sends the receipt email without running `"payout"` again.
-5. Set `MAX_STEPS = 1` temporarily and run the script. Expect Run 3 (which needs two steps: `approval` then `payout`) to stop with a `RuntimeError: Exceeded MAX_STEPS` traceback, then set `MAX_STEPS = 5` back.
+5. Set `MAX_STEPS = 1` temporarily and run the script. Expect Run 3 to run only the `approval` step and print `Crashed: Exceeded MAX_STEPS` (your `try` from step 4 catches it). Run 4 then pays, and stops with a `RuntimeError: Exceeded MAX_STEPS` traceback before it can send the receipt. Then set `MAX_STEPS = 5` back.
 
 ## Check yourself
 

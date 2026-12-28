@@ -31,9 +31,9 @@ Not every project needs a cluster of data-center GPUs. Serving tools fall into t
 | **vLLM** | Production GPU servers | Continuous batching, paged attention, prefix caching, speculative decoding, OpenAI-compatible API |
 | **SGLang** | Production GPU servers | Fast scheduling, RadixAttention prefix reuse, structured outputs, OpenAI-compatible API |
 | **Ollama** | Laptops and local dev | One-command model pulls, built-in OpenAI-compatible server on port 11434 |
-| **llama.cpp** (`llama-server`) | CPUs, Macs, edge devices | Runs GGUF quantized models with low overhead and an OpenAI-compatible server on port 8080 |
+| **llama.cpp** (`llama-server`) | CPUs, Macs, edge devices | Runs GGUF quantized models with low overhead and an OpenAI-compatible server, on port 9931 by default (8080 in older versions) |
 
-You may also see older tutorials mention **TGI** (Hugging Face Text Generation Inference). According to the TGI README, the project is now in maintenance mode—accepting only minor bug fixes, documentation updates, and lightweight maintenance—and Hugging Face recommends **vLLM** or **SGLang** for GPU serving, or **llama.cpp** or MLX locally.
+You may also see older tutorials mention **TGI** (Hugging Face Text Generation Inference). Hugging Face archived the TGI repository on 21 March 2026, so it is now read-only. Its README says the project is in maintenance mode, and Hugging Face recommends **vLLM** or **SGLang** for GPU serving, or **llama.cpp** or MLX locally.
 
 On a GPU server, starting **vLLM** takes one terminal command (not run here, because this course environment has no GPU):
 
@@ -54,6 +54,7 @@ On your own laptop, <Term>Ollama</Term> or `llama.cpp` gives you a local server 
 ```bash
 # (not run here) Ollama runs an OpenAI-compatible API on port 11434
 ollama serve
+# In a second terminal:
 ollama pull llama3.2
 
 # (not run here) Build llama.cpp to get ./build/bin/llama-server, then download
@@ -67,7 +68,7 @@ Notice the pattern: whether you run vLLM, SGLang, Ollama, or `llama-server`, eac
 
 In Module 4, you wrote Python code using the `openai` SDK. If you self-host an open model, you do **not** have to rewrite your app for a new SDK. Almost every serving engine exposes an **OpenAI-compatible endpoint**—the same `/v1/chat/completions`, `/v1/completions`, and `/v1/embeddings` routes (plus `/v1/responses` on vLLM and Ollama) that OpenAI uses.
 
-To switch your app from a cloud API to your own server, you change only two things: `base_url` and `model` (not run here):
+To switch your app from a cloud API to your own server, you mostly change the client settings: `base_url`, `model`, and the API key (not run here):
 
 ```python
 from openai import OpenAI
@@ -79,7 +80,7 @@ client = OpenAI(
 )
 ```
 
-For Ollama, you change `base_url` to `"http://localhost:11434/v1"`. For SGLang, you use `"http://127.0.0.1:30000/v1"`. Everything else in your application—prompt formatting, error handling, and response parsing—stays the same.
+For Ollama, you change `base_url` to `"http://localhost:11434/v1"`. For SGLang, you use `"http://127.0.0.1:30000/v1"`. Most of the rest of your application—prompt formatting, error handling, and response parsing—can stay the same. Compatibility is not complete, though: for example, Ollama's `/v1/responses` does not support `previous_response_id`. Test the features your app uses.
 
 ### Streaming tokens from a self-hosted server
 
@@ -89,7 +90,7 @@ With `stream=True`, the serving engine sends each token over HTTP as soon as the
 
 <Note>
 
-Because `base_url` is just a configuration string, keep it in an environment variable such as `LLM_BASE_URL`. That lets you develop against Ollama on your laptop, test against a staging vLLM box, and switch to a hosted API in production without touching a line of business logic.
+Because `base_url` is just a configuration string, keep it in an environment variable such as `LLM_BASE_URL`, and do the same for the model name and API key. That lets you develop against Ollama on your laptop, test against a staging vLLM box, and switch to a hosted API in production, often without touching your business logic.
 
 </Note>
 
@@ -144,7 +145,7 @@ Imagine reserving a whole 20-page blank notebook for every person who walks into
 
 In [How LLM inference works](/modules/inference/t-inference-internals), you learned that **prefix caching** saves prefill work when many requests share the same opening text—such as a long system prompt, tool definitions, or a shared company handbook.
 
-Because paged attention already stores the KV cache in small blocks, serving engines can turn prefix caching on cleanly: if two requests share the exact same first 500 tokens, they point to the **same** read-only KV-cache blocks in memory instead of computing and storing them twice. In vLLM's current V1 engine, prefix caching is enabled by default (`--no-enable-prefix-caching` turns it off; `--enable-prefix-caching` turns it on explicitly in older versions), and SGLang enables it automatically with RadixAttention. Just remember to put static instructions first and changing user questions last, as you learned in [Context engineering](/modules/core-ai/t-context-eng).
+Because paged attention already stores the KV cache in small blocks, serving engines can turn prefix caching on cleanly: if two requests share the exact same first 500 tokens, they point to the **same** read-only KV-cache blocks in memory instead of computing and storing them twice. In vLLM's current V1 engine, prefix caching is enabled by default (`--disable-prefix-caching` turns it off; `--enable-prefix-caching` turns it on explicitly in older versions), and SGLang enables it automatically with RadixAttention. Just remember to put static instructions first and changing user questions last, as you learned in [Context engineering](/modules/core-ai/t-context-eng).
 
 ## Speculative decoding: a fast helper drafts, the big model checks
 
@@ -158,7 +159,7 @@ Remember why decode is slow: to write one token, the GPU must read billions of m
 2. The big **target model** checks all `K` guessed tokens in **one single forward pass** (one trip through the model's layers)—roughly the same memory-read cost as generating a single token!
 3. Any prefix of tokens that the big model agrees with is accepted at once. At the first disagreement, the big model supplies the right token and throws away the rest of the draft. If all `K` draft tokens match, the target model also emits **1 bonus token** from that same pass, giving `K + 1` tokens in one step.
 
-Because the big model verifies every token mathematically, the final text follows the **exact same quality and probability distribution** as running the big model alone. You get faster answers with zero loss in quality.
+Because the big model checks every token, the method is designed to keep the **same probability distribution** as running the big model alone. vLLM calls it theoretically lossless up to the precision limits of the hardware: tiny floating-point differences can cause slight variations. So you can get faster answers without giving up quality.
 
 When does speculative decoding help most? When the draft model is often right—such as writing code, JSON, summaries, or repetitive boilerplate—and when the GPU is not already completely maxed out by a huge batch of concurrent users. In vLLM, you enable it with `--speculative-config` (not run here):
 
@@ -174,9 +175,9 @@ You do not need to learn fifty flags to run a serving engine well. Three knobs c
 
 | Knob (vLLM flag) | What it controls | If too high | If too low |
 | --- | --- | --- | --- |
-| `--max-model-len` | Longest prompt + answer allowed (tokens) | Reserves huge KV capacity per user, shrinks max concurrency | Long prompts or chats fail with a length error |
+| `--max-model-len` | Longest prompt + answer allowed (tokens) | Very long requests can each take many KV blocks, and the server may fail to start if the memory is too small for that length | Long prompts or chats fail with a length error |
 | `--max-num-seqs` | Maximum requests running in one continuous batch | High latency under load or KV cache runs out and queues/preempts | GPU sits under-used even when memory has room |
-| `--gpu-memory-utilization` | Share of total <Term>VRAM</Term> given to weights + KV cache (default `0.9`) | Risk of out-of-memory crash if another process shares the GPU | Smaller KV cache pool, fewer concurrent users |
+| `--gpu-memory-utilization` | Cap on the share of <Term>VRAM</Term> vLLM may use (default `1.0` on NVIDIA and AMD GPUs, `0.92` on other platforms) | Risk of out-of-memory crash if another process shares the GPU | Smaller KV cache pool, fewer concurrent users |
 
 A common beginner win is lowering `--max-model-len`. Many open models ship with a default context window of 32,768 or 131,072 tokens. If your app only ever sends 4,000 tokens, leaving the default at 131,072 forces the engine to plan for giant sequences and can stop it from even booting on a smaller GPU.
 
@@ -189,7 +190,7 @@ Four metrics tell the full story:
 - **<Term of="Time to first token (TTFT)">TTFT</Term> (Time to First Token):** How long a user waits from sending a request to seeing the very first token. Driven mostly by prefill and queue wait time.
 - **TPOT (Time Per Output Token):** Average time between consecutive output tokens during decode.
 - **Output tokens per second (TPS):** Total tokens generated per second across all active users (system **<Term>throughput</Term>**).
-- **Percentiles (`p50`, `p95`, `p99`):** Averages hide bad experiences. `p95` TTFT is the wait time that 95% of requests beat—and the 5% slowest requests suffer.
+- **Percentiles (`p50`, `p95`, `p99`):** Averages hide bad experiences. `p95` TTFT is the wait time that 95% of requests beat. The slowest 5% wait even longer.
 
 vLLM includes a built-in load generator called `vllm bench serve` (not run here):
 
@@ -218,7 +219,7 @@ Never size a server using only `concurrency = 1` benchmarks or average (`mean`) 
 
 ## See it in code
 
-The first three scripts run completely offline in plain Python with no extra packages and no GPU. The fourth script needs `python -m pip install openai` and uses our offline fake provider (`fake_llm.py`) to show how changing `base_url` points the real `openai` SDK at a self-hosted server, then reads example load-test rows to find the saturation point. (In real code, you remove the mock transport and point `base_url` at your live vLLM or Ollama server.)
+The first three scripts run completely offline in plain Python with no extra packages and no GPU. The fourth script needs `python -m pip install openai httpx` and uses our offline fake provider (`fake_llm.py`) to show how changing `base_url` points the real `openai` SDK at a self-hosted server, then reads example load-test rows to find the saturation point. (In real code, you delete the `fake_llm` import, `FakeServer`, and the `http_client` mock transport, and use your live server's `base_url`, key and model name.)
 
 ### 1. Static vs continuous batching simulator
 
@@ -238,7 +239,7 @@ With contiguous reservation, the pool can only admit 2 of the 4 requests, wastin
 
 ### 3. Speculative decoding with a toy draft and target
 
-Here, a small draft model guesses 4 tokens ahead, and the large target model verifies all 4 in a single step—accepting matching tokens, correcting the first mismatch, or awarding 1 bonus token when all 4 match.
+Here, a small draft model guesses up to 4 tokens ahead, and the large target model verifies the draft in a single step—accepting matching tokens, correcting the first mismatch, or awarding 1 bonus token when all 4 match.
 
 <Code file="inference/serve_speculative_decoding" />
 
@@ -255,9 +256,9 @@ Look at the load-test table: up to concurrency 16, throughput climbs to 460 tok/
 ## Common mistakes
 
 - **"I loaded the model in a FastAPI route, so I am ready for production."** A plain model object handles one request at a time or crashes under concurrent KV-cache growth; use a serving engine like vLLM or SGLang for shared GPU traffic.
-- **"I should start a new project on Hugging Face TGI."** According to the TGI README, TGI is in maintenance mode for minor fixes only; Hugging Face recommends vLLM or SGLang for new GPU deployments, or llama.cpp / MLX locally.
-- **"Leaving `--max-model-len` at the model's 128k default is harmless."** Large max sequence lengths force the engine to plan for massive KV caches, shrinking your batch size or causing startup out-of-memory errors.
-- **"Speculative decoding changes the model's answers to be lower quality."** Because the target model verifies every draft token mathematically, accepted tokens keep the exact same output distribution as standard decoding.
+- **"I should start a new project on Hugging Face TGI."** The TGI repository was archived in March 2026 and is read-only; Hugging Face recommends vLLM or SGLang for new GPU deployments, or llama.cpp / MLX locally.
+- **"Leaving `--max-model-len` at the model's 128k default is harmless."** It lets single requests grow very large and take many KV-cache blocks, and on a small GPU the server may not have enough memory to start.
+- **"Speculative decoding changes the model's answers to be lower quality."** Because the target model verifies every draft token mathematically, accepted tokens follow the same output distribution as standard decoding, apart from tiny floating-point differences.
 - **"Maximum tokens/sec in a load test is the best operating point."** Peak throughput often happens past the saturation knee, where queues are backed up and `p95` TTFT is unacceptable for real users.
 
 ## Try it yourself
@@ -267,10 +268,10 @@ In about 15 minutes, experiment with the batching and load-test simulators on yo
 1. Create a new folder, copy `examples/inference/serve_continuous_batching.py`, `examples/inference/serve_client_and_load.py`, and `examples/coreai/fake_llm.py` into it, and install the client package:
 
 ```bash
-python -m pip install openai
+python -m pip install openai httpx
 ```
 
-2. Run `python serve_continuous_batching.py`, then change `requests` to `[1, 1, 1, 20, 1, 1]` and re-run. Watch how much wider the gap between static and continuous batching becomes when one very long request sits beside short ones.
+2. Run `python serve_continuous_batching.py`, then change `requests` to `[20, 1, 1, 20, 1, 1]` and re-run. Watch how much wider the gap between static and continuous batching becomes (40 steps against 21) when very long requests sit beside short ones.
 3. Open `serve_client_and_load.py` and tighten `ttft_limit_ms` from `500` to `250`. Run it again and note which concurrency becomes your new healthy ceiling.
 4. If you have Ollama installed locally, run `ollama serve` and `ollama pull llama3.2`. Then, inside `call_self_hosted_demo()` in `serve_client_and_load.py`, remove the `http_client=...` argument, set `base_url="http://localhost:11434/v1"` and `api_key="ollama"`, and change both `model=` arguments to `"llama3.2"` to hit your local server.
 

@@ -46,7 +46,7 @@ The fix is hashing. A hash is a one-way scramble. You can turn a password into a
 
 A simple hash is not enough, though. Computers are fast, so an attacker can try billions of guesses per second. So we use a **slow** hash made for passwords, and we add a **salt**. A salt is a random value, made new for each password, and stored next to the hash. It means that two users with the same password get different hashes. It also stops attackers from using one ready-made table of answers for every user.
 
-The OWASP password storage guide, written by a security community that publishes free guides, asks for slow hashing with a unique salt. It lists Argon2id, bcrypt and PBKDF2 as strong choices, and names scrypt as a fallback. Python's standard library includes scrypt and PBKDF2 in the `hashlib` module, so you need no extra package. Our example uses scrypt.
+The OWASP password storage guide, written by a security community that publishes free guides, asks for slow hashing with a unique salt. It recommends Argon2id first, and scrypt if Argon2id is not available. It keeps bcrypt for older systems, and PBKDF2 for cases that must follow FIPS-140, a US government security standard. Python's standard library includes scrypt and PBKDF2 in the `hashlib` module, so you need no extra package. Our example uses scrypt.
 
 ```python
 import hashlib
@@ -142,7 +142,7 @@ Our demo prints those two numbers for that exact list. It also keeps request and
 
 <Example>
 
-An AI answer usually takes a few seconds, so people think the system is fine. Then the p95 climbs from 4 seconds to 40 seconds because one model provider slows down. The average barely moves. Only the p95 alarm tells you that one user in twenty is waiting far too long.
+An AI answer usually takes a few seconds, so people think the system is fine. Then the p95 climbs from 4 seconds to 40 seconds because one model provider slows down. The average moves much less. The p95 alarm tells you clearly that one user in twenty is waiting far too long.
 
 </Example>
 
@@ -201,7 +201,7 @@ Each log line is one JSON object. The request ID is stored in a context variable
 
 This is the main app. Read the dependencies first: `current_user`, `api_key_owner` and `ask_limit` are small checks, and the routes list them in their signatures. The middleware sets the request ID and records metrics. The demo at the bottom sends requests in order and prints what happens. Watch the fourth call by Alice, printed as `4.4`: it gets 429 and a `Retry-After` header, whose value is printed on the next line. Request 12 shows what a model outage looks like to a user.
 
-To run the real server, you would use a command like this. It is not run here, because this lesson's examples must finish by themselves. The command is for development on your own computer only (`--reload` restarts the server when you save a file). Before a real server, replace the demo secret, users and API keys, and load the token secret from an environment variable, never from the code.
+To run the real server, you would use a command like this. It is not run here, because this lesson's examples must finish by themselves. The command is for development on your own computer only (`--reload` restarts the server when you save a file). Before a real server, replace the demo secret, users and API keys, and load the token secret from an environment variable, never from the code. Also swap the fake clock for a real one, such as `time.monotonic`. The fake clock never moves on a real server, so the rate limit would never reset.
 
 ```text
 # Not run here: starts a real server on your machine.

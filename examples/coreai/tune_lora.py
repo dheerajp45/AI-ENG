@@ -19,8 +19,9 @@ W = rng.normal(scale=0.2, size=(SIZE, SIZE))
 W_before = W.copy()
 
 # The change we want the model to learn: a hidden rank-4 update.
-U = rng.normal(scale=0.25, size=(SIZE, RANK))
-V = rng.normal(scale=0.25, size=(RANK, SIZE))
+# It stays rank 4 when you change RANK above.
+U = rng.normal(scale=0.25, size=(SIZE, 4))
+V = rng.normal(scale=0.25, size=(4, SIZE))
 target = inputs @ W.T + inputs @ (U @ V).T
 
 # LoRA: A is (rank, SIZE), B is (SIZE, rank).

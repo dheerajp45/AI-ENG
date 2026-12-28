@@ -36,7 +36,7 @@ Try to cover three kinds of case: typical questions, unusual ones, and risky one
 
 Save the dataset as JSON lines. That means one JSON object on each line, so a file can hold hundreds of cases and still be easy to read. Each case needs an id, so you can point to it later.
 
-Around 25 good cases beat 500 careless ones. Grow the set slowly, adding a case whenever a customer shows you a new kind of failure.
+A few good cases are worth more than hundreds of careless ones. Anthropic's article on agent evals says 20 to 50 simple tasks drawn from real failures is a great start. Grow the set slowly, adding a case whenever a customer shows you a new kind of failure.
 
 ## Level 1: checks you run on every change
 
@@ -102,7 +102,7 @@ Without the retrieved text you cannot tell a search problem from a model problem
 
 Evals on a test set tell you about the cases you wrote. Production tells you about the cases customers actually send. <Term of="Observability">Observability</Term> means you can see what your system is doing from the records it keeps.
 
-Watch a small set of numbers on a dashboard. Quality can be the share of sampled answers that a judge or a person marks bad. Cost is the average <Term of="Cost per request">cost per request</Term>. Latency shows how long customers wait. The <Term of="Error rate">error rate</Term> shows how often a request fails. Use percentiles for latency, not only the average. A percentile is a cut-off point. The p50, also called the median, is the time that half of the requests beat. The p95 is the time that 95 out of 100 requests beat, so the slowest 5 percent are above it. An average can hide a tail of very slow requests, and the p95 shows it. For more on latency, see /modules/metrics-eval/t-metrics-opt.
+Watch a small set of numbers on a dashboard. Quality can be the share of sampled answers that a judge or a person marks bad. Cost is the average <Term of="Cost per request">cost per request</Term>. Latency shows how long customers wait. The <Term of="Error rate">error rate</Term> shows how often a request fails. Use percentiles for latency, not only the average. A percentile is a cut-off point. The p50, also called the median, is the time that half of the requests beat. The p95 is the time that 95 out of 100 requests beat, so the slowest 5 percent are above it. An average can hide a tail of very slow requests, and the p95 shows it. For more on latency, see [Metrics & optimisation](/modules/metrics-eval/t-metrics-opt).
 
 Quality drift is the slow change in those numbers, such as bad answers growing from 3 to 9 percent over a month.
 
@@ -134,23 +134,23 @@ You can build your own trace file, as in this lesson. Many teams use a tool inst
 
 LangSmith is a platform from LangChain. Its documentation covers tracing, evaluation and datasets, and it has a setup guide for adding tracing with environment variables or the SDK.
 
-Langfuse is an open-source platform for tracing, evaluation and prompt management. It uses OpenTelemetry, which is a common standard for trace data. Its Python SDK has a decorator that records a function call as a trace. You can see a short sketch in the next part of this lesson.
+Langfuse is an open-source platform for tracing, evaluation and prompt management. It uses OpenTelemetry, which is a common standard for trace data. Its Python SDK has a decorator that records a function call as a trace. You can see a short sketch later in this lesson.
 
-Arize Phoenix is an open-source tool for observing and scoring AI apps. It accepts traces over OpenTelemetry, and it can run evaluators on new traces as they arrive.
+Arize Phoenix is a tool for observing and scoring AI apps. Its source code is public, under the Elastic License 2.0, and you can host it yourself for free. It accepts traces over OpenTelemetry, and it can run evaluators on new traces as they arrive.
 
 ## Named eval tools
 
 Some tools are built for evals. Three names come up often.
 
-Ragas is a library for RAG metrics, such as faithfulness, and it can help create test questions. DeepEval is a testing framework that lets you write evals as pytest-style tests. You build a test case, add a metric such as an LLM-judged rubric, and check the result with a function called assert_test. Helicone is a gateway between your app and the model provider that logs your requests.
+Ragas is a library for RAG metrics, such as faithfulness, and it can help create test questions. DeepEval is a testing framework that lets you write evals as pytest-style tests. You build a test case, add a metric such as an LLM-judged rubric, and check the result with a function called assert_test. Helicone is a gateway between your app and the model provider that logs your requests. In March 2026 it joined Mintlify and moved to maintenance mode: fixes continue, but do not expect big new features.
 
 Promptfoo is another popular tool, with red-team features that generate attack inputs. The next lesson in this module covers red-teaming in depth. Read the official docs for each tool before you use it, because these projects change quickly.
 
-For cost and speed, see the metrics and optimisation lesson: /modules/metrics-eval/t-metrics-opt. For the RAG side of the story, see /modules/core-ai/t-rag, and for safety checks, see /modules/core-ai/t-guardrails.
+For cost and speed, see [the metrics and optimisation lesson](/modules/metrics-eval/t-metrics-opt). For the RAG side of the story, see [the RAG lesson](/modules/core-ai/t-rag), and for safety checks, see [the guardrails lesson](/modules/core-ai/t-guardrails).
 
 ## See it in code
 
-The examples use a pretend provider. Its answers are written in advance, so the output is the same every time you run the file. No key is needed and no internet is used. Real code changes three things. Remove the `fake_llm` import, the scripted replies and the `FakeServer(...)` line, then change `client = openai_client(server)` to `client = OpenAI()`. Remove any `server.requests` line, because no fake server is recording anything. Set `OPENAI_API_KEY` in your environment, and the code itself never contains a key.
+The examples use a pretend provider. Its answers are written in advance, so the output is the same every time you run the file. No key is needed and no internet is used. Real code changes a few things. Remove the `fake_llm` import, the scripted replies and the `FakeServer(...)` line, then change `client = openai_client(server)` to `client = OpenAI()`. Remove any `server.requests` line, because no fake server is recording anything. Set `OPENAI_API_KEY` in your environment, and the code itself never contains a key.
 
 <Note>
 
@@ -227,7 +227,7 @@ The Ragas faithfulness metric is imported like this, and it is also not run here
 
 This takes about 15 minutes.
 
-1. Create a folder called `my_evals`. Inside it, make two subfolders: `coreai` and `evals`. Copy `fake_llm.py` into `coreai`, and copy `evals_dataset.py` into `evals`. Then run `python -m pip install openai pytest`.
+1. Create a folder called `my_evals`. Inside it, make two subfolders: `coreai` and `evals`. Copy `fake_llm.py` into `coreai`, and copy `evals_dataset.py` into `evals`. Then run `python -m pip install openai httpx pytest`.
 2. Open a terminal in the `evals` folder and run `python evals_dataset.py`. Confirm that three cases pass and the password case fails.
 3. In `evals_dataset.py`, add a fifth case to `CASES`. Use the id `receipt`, the question "How do I get a receipt?", and `"must_include": ["email"], "must_not_include": []`. Add `"receipt": "Receipts are sent by email."` to `SCRIPT`. Run the file again and check that the pass rate is now 0.8.
 4. Change the `hours` reply in `SCRIPT` so it no longer contains "Monday". Run the file and check that the hours case fails and the bot's answer is printed. Then restore the reply.

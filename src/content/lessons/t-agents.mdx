@@ -110,7 +110,7 @@ Some rules help here. Save only facts that will help later, never secrets such a
 
 ## Common patterns
 
-Anthropic's guide describes five workflow patterns. The first, prompt chaining, runs calls one after another, each taking the previous output as its input, with a check between steps. The other four are below. You can combine them.
+Anthropic's guide describes five workflow patterns. The first, prompt chaining, runs calls one after another, each taking the previous output as its input, and you can add a check between steps. The other four are below. You can combine them.
 
 - **Routing.** A first call sorts the input into one of a few groups. Each group then gets its own helper, prompt or tool set. Check the label in code, because the model may answer with a word you did not ask for.
 - **Parallelisation.** Several calls run at the same time. Each one may handle a different part of the task, or the same task may run several times so the answers can be compared.
@@ -187,7 +187,7 @@ Use a hand-written loop while the task is small or you are still learning. Move 
 
 ## See it in code
 
-The examples use a pretend provider whose answers are written in advance, so they run with no key, no internet and no cost. Each uses the real `openai` SDK, pointed at that provider by the `fake_llm` file. To make real code, change three things. Add `from openai import OpenAI` at the top. Remove the `fake_llm` import lines, every `FakeServer(...)` block, every `openai_client(...)` line, and any line that reads `server.requests`. Write `client = OpenAI()` in their place. Set the `OPENAI_API_KEY` environment variable on your computer, and never type the key into the file.
+The examples use a pretend provider whose answers are written in advance, so they run with no key, no internet and no cost. Each uses the real `openai` SDK, pointed at that provider by the `fake_llm` file. To make real code, change these things. Add `from openai import OpenAI` at the top. Remove the `fake_llm` import lines and every `FakeServer(...)` block. Replace each `openai_client(...)` call with `OpenAI()`. Remove the lines that use `.requests`, and the printing that depends on them. Set the `OPENAI_API_KEY` environment variable on your computer, and never type the key into the file.
 
 ### 1. A workflow, then an agent loop with two rules
 
@@ -226,7 +226,7 @@ In the router, `banana` is not a label, so our code falls back to `other`. In th
 
 This takes about 15 minutes. You need Python and a terminal.
 
-1. Make a new folder. Copy `agent_loop.py` and `fake_llm.py` into it. Run `python -m pip install openai`. Then run `python agent_loop.py` to check that the copy works before you change it.
+1. Make a new folder. Copy `agent_loop.py` and `fake_llm.py` into it. Run `python -m pip install openai httpx`. Then run `python agent_loop.py` to check that the copy works before you change it.
 2. In `agent_loop.py`, add a tool called `today_hours`. Its schema is a dictionary named `HOURS_TOOL`. It has no fields, so `properties` is empty:
 
    ```python

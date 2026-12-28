@@ -48,7 +48,7 @@ A venv is disposable. If it gets messy, delete the folder and make a new one. Ne
 
 Many AI engineers now use a tool called uv instead. It is made by a company called Astral, and it does three jobs at once. It makes the venv, installs packages, and runs your code inside the venv. You do not need to activate anything.
 
-Astral changes its install command from time to time, so check the current one on the official site, docs.astral.sh/uv. The main commands look like this:
+The install command can change, so check the current one on the official site, docs.astral.sh/uv. The main commands look like this:
 
 - `uv init example` makes a new project folder called example, with a settings file inside.
 - `uv add ruff` adds a package to the project and saves it in the settings file.
@@ -135,7 +135,7 @@ my-ai-tools/
     └── test_prices.py
 ```
 
-The main code lives in `src/`, inside a folder with the package name. The tests live in `tests/`, outside the main code. For the tests to import your package, install it once: with uv, `uv sync` does it; with pip, run `python -m pip install -e .` from the top folder with the venv active. The settings file and the README sit at the top.
+The main code lives in `src/`, inside a folder with the package name. The tests live in `tests/`, outside the main code. For the tests to import your package, install it once: with uv, `uv sync` does it, if `pyproject.toml` has a `[build-system]` part, as `uv init` makes it; with pip, run `python -m pip install -e .` from the top folder with the venv active. The settings file and the README sit at the top.
 
 Why put the code inside `src/`? Python looks for modules in the current folder first. If your code sits right next to the top-level files, you can import the copy in your folder by mistake, and not the version you installed. Putting the code one level down avoids that trap. The Python packaging guide explains this in more detail.
 
@@ -162,7 +162,7 @@ A **.env file** is a plain text file with lines like `MY_API_KEY=abc123`. It is 
 
 <Note>
 
-Add `.env` to a file called `.gitignore`. Git is a tool that saves the history of your code and can share it online. A `.gitignore` file lists files that Git must never upload. Without this line, your secret key could be published to the internet by mistake.
+Add `.env` to a file called `.gitignore`. Git is a tool that saves the history of your code and can share it online. A `.gitignore` file lists files that Git must never upload. Without this line, your secret key could be published to the internet by mistake. Add the line before you first save `.env` in Git. A file that Git already tracks is not ignored.
 
 </Note>
 
@@ -185,7 +185,7 @@ The name `__name__` is the name of the current module. If you set a log format t
 
 A **test** is a small program that checks another part of your program. Tests matter in AI work because the model's answers change, and it is easy to break something by accident. Tests catch those breaks. You run them after every change.
 
-**pytest** is the most popular testing tool for Python. Install it into your venv with the pinned version from before:
+**pytest** is a very popular testing tool for Python. Install it into your venv with the pinned version from before:
 
 ```bash
 python -m pip install pytest==9.2.0
@@ -254,7 +254,7 @@ with patch("my_ai_tools.call_model") as fake:
     # Run your code here. It gets "Hello!" and never goes online.
 ```
 
-One rule matters here. Patch the name where your code *looks it up*, not where the function is written. The official documentation gives this advice. In the example file, the same idea is shown with `monkeypatch`, which replaces the price table.
+One rule matters here. Patch the name where your code *looks it up*, not where the function is written. The official documentation gives this advice. In the example file, the same idea is shown with `monkeypatch`, which adds a test price to the price table.
 
 ## What to test, and coverage
 
@@ -304,7 +304,7 @@ The second example is the test file. It checks the first file, and it shows fixt
 
 <Code file="python/tooling/test_prices" note="The last line shows the time, and it changes each run. Your number may differ." />
 
-The file name has a dash, so Python's normal `import` cannot read it. The first lines of the test load the file by its path instead. The fixture `fake_prices` uses `monkeypatch` to add a test model with a known price. The first test runs three times, once per row. The other two tests check the monthly bill and the error. The summary says five passed, because there are five test runs in total.
+The test file starts with `import prices`. This works because both files sit in the same folder. The fixture `fake_prices` uses `monkeypatch` to add a test model with a known price. The first test runs three times, once per row. The other two tests check the monthly bill and the error. The summary says five passed, because there are five test runs in total.
 
 ## Common mistakes
 

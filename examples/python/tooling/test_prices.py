@@ -7,7 +7,7 @@ import prices
 
 @pytest.fixture
 def fake_prices(monkeypatch):
-    # Replace the real price table with known numbers.
+    # Add a test model with a known price to the table.
     # monkeypatch undoes this change after the test ends.
     monkeypatch.setitem(prices.PRICES, "test-model", 2.0)
     return "test-model"

@@ -133,7 +133,7 @@ except asyncio.TimeoutError:
     answer = "Sorry, please try again."
 ```
 
-Cancellation works on tasks too. A task is a coroutine that the event loop runs in the background. You can send a task a cancel request with `task.cancel()`. A task is a coroutine that the event loop runs in the background. The Python documentation says the call "does not stop the task, it only requests the cancellation." The task receives a `CancelledError` the next time it pauses, and it can clean up before it ends. Do not catch `CancelledError` and ignore it, unless you have a clear reason. Otherwise your program may fail to stop when it should.
+Cancellation works on tasks too. A task is a coroutine that the event loop runs in the background. You can send a task a cancel request with `task.cancel()`. The Python documentation says the call "does not stop the task, it only requests the cancellation." The task receives a `CancelledError` the next time it pauses, and it can clean up before it ends. Do not catch `CancelledError` and ignore it, unless you have a clear reason. Otherwise your program may fail to stop when it should.
 
 ## Streaming: async for and async with
 
@@ -185,7 +185,7 @@ This takes about 15 minutes. Use the first example file as your starting point.
 2. Change the list of questions to five questions, such as `"Q1"` to `"Q5"`.
 3. Run the file. Write down the two times it prints. Do they match what you expect for five calls of one second each?
 4. Change `asyncio.sleep(1.0)` to `asyncio.sleep(2.0)`. Run again. What changes, and what stays the same?
-5. Keep the sleep at 2.0 seconds from step 4. Inside `ask_model`, wrap the sleep with `asyncio.wait_for` and a timeout of 1.5 seconds. If it times out, catch `asyncio.TimeoutError` and return "timed out" instead. Run the file again. All three calls should time out, because each one needs 2.0 seconds.
+5. Keep the sleep at 2.0 seconds from step 4. Inside `ask_model`, wrap the sleep with `asyncio.wait_for` and a timeout of 1.5 seconds. If it times out, catch `asyncio.TimeoutError` and return "timed out" instead. Run the file again. All five calls should time out, because each one needs 2.0 seconds.
 
 ## Check yourself
 

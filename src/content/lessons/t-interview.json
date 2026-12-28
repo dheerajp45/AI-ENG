@@ -10,10 +10,10 @@
       "usedFor": "How RAG retrieves relevant chunks from private documents."
     },
     {
-      "title": "Evaluation",
+      "title": "Evaluation best practices",
       "by": "OpenAI",
       "year": "2026",
-      "url": "https://developers.openai.com/api/docs/guides/evals",
+      "url": "https://developers.openai.com/api/docs/guides/evaluation-best-practices",
       "usedFor": "Building eval datasets and catching regressions before shipping."
     },
     {
@@ -45,10 +45,10 @@
       "usedFor": "Context compaction, subagent isolation, and managing long agent traces."
     },
     {
-      "title": "LLM01:2025 Prompt Injection",
+      "title": "LLM01:2026 Prompt Injection",
       "by": "OWASP",
-      "year": "2025",
-      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "year": "2026",
+      "url": "https://genai.owasp.org/llm2026/llm012026-prompt-injection/",
       "usedFor": "Direct and indirect prompt injection risks and layered defences."
     },
     {
@@ -66,25 +66,25 @@
       "usedFor": "Origins of the FDE role and why AI companies hire for customer-facing engineering."
     },
     {
-      "title": "OpenAI Careers",
+      "title": "Forward Deployed Engineer (FDE), NYC",
       "by": "OpenAI",
       "year": "2026",
-      "url": "https://openai.com/careers/",
-      "usedFor": "Forward Deployed Engineer responsibilities in scoping and deploying production AI."
+      "url": "https://openai.com/careers/forward-deployed-engineer-(fde)-nyc-new-york-city/",
+      "usedFor": "FDE duties: scoping work, working closely with customers, making trade-offs, and shipping to production."
     },
     {
       "title": "Anthropic Careers",
       "by": "Anthropic",
       "year": "2026",
       "url": "https://www.anthropic.com/careers/jobs",
-      "usedFor": "Applied AI Forward Deployed Engineer expectations for customer integrations."
+      "usedFor": "Shows that Anthropic lists open Forward Deployed Engineer roles."
     },
     {
-      "title": "Palantir Careers",
+      "title": "Palantir open positions",
       "by": "Palantir",
       "year": "2026",
-      "url": "https://www.palantir.com/careers/",
-      "usedFor": "Forward Deployed Software Engineer (Delta) focus on problem decomposition and customer delivery."
+      "url": "https://jobs.lever.co/palantir",
+      "usedFor": "Shows that Palantir lists open Forward Deployed Software Engineer roles."
     }
   ]
 }

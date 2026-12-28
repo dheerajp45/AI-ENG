@@ -2,8 +2,9 @@
 # check. Each one shows the real request shape the SDK sends.
 # This example uses a pretend provider whose answers are written
 # in advance, through the fake_llm file. For real code, delete the
-# fake_llm import and the FakeServer lines, and use
-# client = OpenAI(), with the OPENAI_API_KEY variable set.
+# fake_llm import and every FakeServer and server.requests line,
+# add "from openai import OpenAI", use client = OpenAI(), and set
+# the OPENAI_API_KEY variable.
 import hashlib
 import hmac
 import json

@@ -1,6 +1,6 @@
 {
   "lead": "How to curate what enters the model's context window on long tasks, and when to pay for a reasoning model to think before it answers.",
-  "checked": "2026-12-28",
+  "checked": "2026-12-29",
   "sources": [
     {
       "title": "Effective context engineering for AI agents",
@@ -57,6 +57,13 @@
       "year": "2025",
       "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
       "usedFor": "Indirect prompt injection when untrusted files, web pages, or tool outputs enter the context window."
+    },
+    {
+      "title": "Effort",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/effort",
+      "usedFor": "Setting output_config.effort and the effort levels."
     }
   ]
 }
