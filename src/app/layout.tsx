@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { CourseProvider } from "@/components/CourseContext";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getOutline } from "@/lib/content";
 import { LS_CODE } from "@/lib/codeLang";
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
   title: { default: "AI Engineer Roadmap", template: "%s · AI Engineer Roadmap" },
   description:
     "A beginner-to-production curriculum for AI engineers. Modules, lessons and projects, in order, one screen at a time.",
+  authors: [{ name: "dheerajp.in", url: "https://dheerajp.in" }],
 };
 
 /* Sets the theme and the code language before the first paint, so neither one flashes. */
@@ -43,6 +45,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <CourseProvider outline={getOutline()}>
           <SiteHeader />
           {children}
+          <SiteFooter />
         </CourseProvider>
         <Analytics />
       </body>
