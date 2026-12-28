@@ -1,0 +1,5 @@
+Tokens before compaction: 70 (budget 60)
+Tokens after compaction:  35
+Compacted note: [Summary] Order A100 shipped, arrives Friday. Still need to check late-delivery refund rule.
+Final reply: Late deliveries over 3 days qualify for a 10% credit.
+Messages sent in final call: 3

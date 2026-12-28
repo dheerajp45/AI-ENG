@@ -1,0 +1,21 @@
+Scenario 1: four tools in one reply
+Round 1: 4 tool call(s)
+  most running at once: 4
+  c1: {"city":"Paris","temp_c":12}
+  c2: {"zone":"Europe/Paris","time":"09:30"}
+  c3: {"error":"get_stock failed: stock service is down"}
+  c4: {"error":"slow_report took too long"}
+Answer: Paris is 12 degrees and the time is 09:30. I could not get the stock price or the report.
+
+Scenario 2: a model that keeps asking
+Round 1: 1 tool call(s)
+  most running at once: 1
+  loop: {"zone":"UTC","time":"09:30"}
+Round 2: 1 tool call(s)
+  most running at once: 1
+  loop: {"zone":"UTC","time":"09:30"}
+Round 3: 1 tool call(s)
+  most running at once: 1
+  loop: {"zone":"UTC","time":"09:30"}
+Stopped: reached the limit of 3 rounds.
+Answer: None

@@ -1,0 +1,111 @@
+{
+  "lead": "How your Python code calls a real AI model: keys, messages, streaming, token counts, cost, and errors, with a pretend provider so you can run every example for free.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "API pricing",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/pricing",
+      "usedFor": "Checking that output costs five times input for gpt-6-luna and gpt-6.3-astra on 28 December 2026. The example prices are not taken from this page."
+    },
+    {
+      "title": "Migrate to the Responses API",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/migrate-to-responses",
+      "usedFor": "Why Responses is recommended for new projects, and how it differs from Chat Completions."
+    },
+    {
+      "title": "Create a model response",
+      "by": "OpenAI API reference",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/reference/resources/responses/methods/create",
+      "usedFor": "The Responses request parameters: no stop parameter appears in the list we checked."
+    },
+    {
+      "title": "Create chat completion",
+      "by": "OpenAI API reference",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create",
+      "usedFor": "The stop parameter, and the note to leave it out for gpt-6.3-astra and gpt-6-luna."
+    },
+    {
+      "title": "Streaming responses",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/streaming-responses",
+      "usedFor": "The text delta event, the completed event, and the advice to keep streamed text provisional."
+    },
+    {
+      "title": "Error codes",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/error-codes",
+      "usedFor": "What 400 and 429 errors mean, the spending-limit case, and waiting for the Retry-After header."
+    },
+    {
+      "title": "Best practices for API key safety",
+      "by": "OpenAI Help Center",
+      "year": "2026",
+      "url": "https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety",
+      "usedFor": "Keeping keys in an environment variable, out of source code and Git, and out of web and mobile apps."
+    },
+    {
+      "title": "tiktoken",
+      "by": "OpenAI, GitHub",
+      "year": "2026",
+      "url": "https://github.com/openai/tiktoken",
+      "usedFor": "Loading an encoding with get_encoding and counting tokens. The page does not list every new model."
+    },
+    {
+      "title": "Models overview",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/models/overview",
+      "usedFor": "The four current Claude model IDs, their 1 million token context windows, and what Anthropic says each is for."
+    },
+    {
+      "title": "Create a Message",
+      "by": "Anthropic API reference",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/api/messages/create",
+      "usedFor": "The stop_sequences parameter, and that max_tokens is required."
+    },
+    {
+      "title": "Gemini models",
+      "by": "Google AI Studio",
+      "year": "2026",
+      "url": "https://aistudio.google.com/docs/models",
+      "usedFor": "The newest Gemini models, their 1 million token context, and their audio and video input."
+    },
+    {
+      "title": "Command models",
+      "by": "Cohere",
+      "year": "2026",
+      "url": "https://docs.cohere.com/docs/models",
+      "usedFor": "The Command family for tool-using agents and RAG, and the Rerank and Embed models for search."
+    },
+    {
+      "title": "meta-llama",
+      "by": "Meta, Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/meta-llama",
+      "usedFor": "The Llama open-weight families, and the license you accept before you download."
+    },
+    {
+      "title": "mistralai",
+      "by": "Mistral AI, Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/mistralai",
+      "usedFor": "The Mistral open-weight model families and sizes."
+    },
+    {
+      "title": "deepseek-ai",
+      "by": "DeepSeek, Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/deepseek-ai",
+      "usedFor": "The DeepSeek open-weight model families."
+    }
+  ]
+}

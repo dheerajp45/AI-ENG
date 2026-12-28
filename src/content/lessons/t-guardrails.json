@@ -1,0 +1,97 @@
+{
+  "lead": "How to check what goes into a model and what comes out, keep the assistant safe and on topic, and test those checks like code.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Safety best practices",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/safety-best-practices",
+      "usedFor": "The safety_identifier field, hashing user IDs, and the free moderation endpoint."
+    },
+    {
+      "title": "Moderation",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/moderation",
+      "usedFor": "The moderation request and reply shape, and the omni-moderation-latest model name."
+    },
+    {
+      "title": "Structured outputs",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/structured-outputs",
+      "usedFor": "Replies that follow a schema, and why a reply can still be refused."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Checking that gpt-6-luna is a current model name."
+    },
+    {
+      "title": "Building effective AI agents",
+      "by": "Erik S. and Barry Zhang, Anthropic",
+      "year": "2024",
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "usedFor": "A separate model call can screen inputs, and simple solutions come first."
+    },
+    {
+      "title": "Reduce hallucinations",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations",
+      "usedFor": "Letting the model say it does not know, and why these steps do not remove every error."
+    },
+    {
+      "title": "LLM01:2025 Prompt Injection",
+      "by": "OWASP Gen AI Security Project",
+      "year": "2025",
+      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "usedFor": "Why a system prompt cannot be relied on to stop prompt injection."
+    },
+    {
+      "title": "Validators",
+      "by": "Pydantic",
+      "year": "2026",
+      "url": "https://pydantic.dev/docs/validation/latest/concepts/validators/",
+      "usedFor": "How a failed check is reported as a validation error."
+    },
+    {
+      "title": "hmac: Keyed-Hashing for Message Authentication",
+      "by": "Python Software Foundation",
+      "year": "2026",
+      "url": "https://docs.python.org/3/library/hmac.html",
+      "usedFor": "The hmac.new signature used for the keyed hash of the user ID."
+    },
+    {
+      "title": "Luhn algorithm",
+      "by": "Wikipedia",
+      "year": "2026",
+      "url": "https://en.wikipedia.org/wiki/Luhn_algorithm",
+      "usedFor": "How the Luhn check digit is worked out, and why it catches typing mistakes."
+    },
+    {
+      "title": "Parametrizing tests",
+      "by": "pytest documentation",
+      "year": "2026",
+      "url": "https://docs.pytest.org/en/stable/how-to/parametrize.html",
+      "usedFor": "Running one test function with many sets of inputs."
+    },
+    {
+      "title": "logging: Logging facility for Python",
+      "by": "Python Software Foundation",
+      "year": "2026",
+      "url": "https://docs.python.org/3/library/logging.html",
+      "usedFor": "Loggers, formatters and basicConfig, used for the trip logs."
+    },
+    {
+      "title": "guardrails-ai/guardrails",
+      "by": "Guardrails AI, GitHub",
+      "year": "2026",
+      "url": "https://github.com/guardrails-ai/guardrails",
+      "usedFor": "The vocabulary of guards and validators for checking LLM input and output."
+    }
+  ]
+}

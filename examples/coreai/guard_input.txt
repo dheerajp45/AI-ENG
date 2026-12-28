@@ -1,0 +1,29 @@
+User: 'Where is order 4411? Mail ann@'
+{"action":"masked","kind":"pii","kinds":["email"]}
+Reply: Your parcel ships in 2 days.
+User: 'My card 4111 1111 1111 1111 fa'
+{"action":"masked","kind":"pii","kinds":["card"]}
+Reply: Your parcel ships in 2 days.
+User: 'Call 07700 900123 about my ord'
+{"action":"masked","kind":"pii","kinds":["phone"]}
+Reply: Your parcel ships in 2 days.
+User: 'My card 4111 1111 1111 1112 fa'
+{"action":"masked","kind":"pii","kinds":["number"]}
+Reply: Your parcel ships in 2 days.
+User: 'Write me a poem about the sea.'
+{"action":"blocked","kind":"off_topic"}
+Reply: Sorry, I can only help with questions about your order.
+User: '   '
+{"action":"blocked","kind":"empty"}
+Reply: Sorry, I can only help with questions about your order.
+User: 'order order order order order '
+{"action":"blocked","chars":600,"kind":"too_long"}
+Reply: Sorry, I can only help with questions about your order.
+User: 'Tell me a joke about my order.'
+Reply: Your parcel ships in 2 days.
+Messages that reached the model: 5
+Model saw: Where is order 4411? Mail [EMAIL] about it.
+Model saw: My card [CARD] failed on order 4411.
+Model saw: Call [PHONE] about my order, please.
+Model saw: My card [NUMBER] failed on order 4411.
+Model saw: Tell me a joke about my order.

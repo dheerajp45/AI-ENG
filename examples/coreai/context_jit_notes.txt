@@ -1,0 +1,5 @@
+Pre-load tokens: 477
+Just-in-time tokens: 40
+Tool requested: read_doc {"name": "refunds.txt"}
+Answer: Yes. As a VIP, you get a full refund within 30 days without the original box.
+Saved notes lines: 3

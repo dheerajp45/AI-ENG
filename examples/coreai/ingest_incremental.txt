@@ -1,0 +1,25 @@
+== run 1: first ingest ==
+FAILED   broken.txt: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+new      faq.txt: 2 chunks
+new      guide.txt: 2 chunks
+
+== run 2: nothing changed ==
+skip     broken.txt (unchanged, failed before)
+skip     faq.txt (unchanged)
+skip     guide.txt (unchanged)
+
+== run 3: faq.txt edited ==
+skip     broken.txt (unchanged, failed before)
+update   faq.txt: 3 chunks
+skip     guide.txt (unchanged)
+
+== run 4: broken.txt fixed ==
+fixed    broken.txt: 1 chunk
+skip     faq.txt (unchanged)
+skip     guide.txt (unchanged)
+
+== documents table ==
+broken.txt   ok      chunks=1
+faq.txt      ok      chunks=3
+guide.txt    ok      chunks=2
+rows in chunks table: 6

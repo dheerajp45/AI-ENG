@@ -1,0 +1,14 @@
+Chunks: 6
+1 starts with: Refunds are possible
+2 starts with: us your order
+3 starts with: check each request
+4 starts with: can be refunded
+5 starts with: Shipping costs are
+6 starts with: refunded, but they
+Words shared by chunks 1 and 2: 3
+Requests sent: 2
+  inputs in this request: 4
+  inputs in this request: 2
+Model name sent: text-embedding-3-small
+Vectors: 6 with 16 numbers
+First vector, first 4 numbers: [-2.0, 0.0, 1.0, 0.0]

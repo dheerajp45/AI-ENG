@@ -1,0 +1,3 @@
+Plain recall@1: 0.667
+Contextual recall@1: 1.0
+Sample contextual chunk: 2026 Orion Cloud billing memo. The service fee rose by 12% after the July switch.

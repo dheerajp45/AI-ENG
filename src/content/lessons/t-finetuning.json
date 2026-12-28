@@ -1,0 +1,55 @@
+{
+  "lead": "Fine-tuning trains a model further on your own examples to change how it behaves, and it is usually not the first fix to try.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Checked the current model ID gpt-6-luna used in the evaluation example."
+    },
+    {
+      "title": "Model optimization",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/model-optimization",
+      "usedFor": "The shutdown date of the self-serve fine-tuning API (15 December 2026) and the advice to use few-shot prompting instead."
+    },
+    {
+      "title": "Fine-tuning quickstart",
+      "by": "Together AI",
+      "year": "2026",
+      "url": "https://docs.together.ai/docs/fine-tuning-quickstart",
+      "usedFor": "Uploading a JSONL training file with purpose fine-tune, and the lora option (LoRA by default; lora=False for full fine-tuning)."
+    },
+    {
+      "title": "SFT Trainer",
+      "by": "Hugging Face, TRL docs",
+      "year": "2026",
+      "url": "https://huggingface.co/docs/trl/sft_trainer",
+      "usedFor": "The conversational messages dataset format, assistant_only_loss, and passing a LoRA peft_config to SFTTrainer."
+    },
+    {
+      "title": "Fine-tuning LLMs guide",
+      "by": "Unsloth",
+      "year": "2026",
+      "url": "https://unsloth.ai/docs/get-started/fine-tuning-llms-guide",
+      "usedFor": "The advice to start with LoRA or QLoRA, use 1 to 3 epochs, and check validation when training loss reaches zero."
+    },
+    {
+      "title": "Model tuning",
+      "by": "Google AI Studio docs",
+      "year": "2026",
+      "url": "https://aistudio.google.com/docs/model-tuning",
+      "usedFor": "The statement that the Gemini API and AI Studio have no fine-tunable model, and that tuning moved to Gemini Enterprise Agent Platform."
+    },
+    {
+      "title": "Fine-tuning API (legacy)",
+      "by": "Mistral AI docs",
+      "year": "2026",
+      "url": "https://docs.mistral.ai/resources/deprecated/customization",
+      "usedFor": "The notice that the legacy fine-tuning API is deprecated and no longer actively supported."
+    }
+  ]
+}

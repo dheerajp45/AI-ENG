@@ -1,0 +1,22 @@
+Parallel fan-out, at most 2 specialists at once
+start  pricing
+start  shipping
+finish pricing
+start  warranty
+finish warranty
+finish shipping
+peak specialists running at once: 2
+Specialist findings:
+  pricing: Starter costs $12 a month for one seat. Pro costs $29 a month for up to ten seats, and yearly billing saves two months.
+  shipping: Standard shipping is free and takes 3 to 5 working days. Express shipping costs $9 extra and takes 1 to 2 working days.
+  warranty: A cracked screen is not covered. Accidental damage cover costs $4 a month per seat and must be added within 30 days.
+Four-agent run: 1292 in, 194 out (1486 tokens)
+Lead answer:
+  For a team of six, choose the Pro plan at $29 a month. Starter is $12 a month for one seat, and yearly billing saves two months. Standard shipping is free and takes 3 to 5 working days; express shipping costs $9 extra and takes 1 to 2 working days. A cracked screen is not covered, but you can add accidental damage cover for $4 a month per seat within 30 days.
+
+One-agent baseline (same notes, one call)
+  204 in, 58 out (262 tokens)
+Extra tokens for fanning out: 1224 (5.7 times as many)
+Cost per 1,000 questions (example prices, check pricing)
+  four agents: $0.2262
+  one agent:   $0.0494

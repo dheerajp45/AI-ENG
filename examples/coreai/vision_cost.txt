@@ -1,0 +1,10 @@
+OpenAI, multiplier 1.2, no budget:
+(1024, 1024) patches: 1024 tokens: 1229 cost: $0.00246
+(512, 512) patches: 256 tokens: 308 cost: $0.00062
+OpenAI, multiplier 1.2, budget 2500 patches:
+(4000, 3000) patches: 2451 tokens: 2942
+(1600, 900) patches: 1450 tokens: 1740
+Anthropic, 28 by 28 blocks:
+(1000, 750) tokens: 972
+(1568, 1568) tokens: 3136
+Picture tokens per day at 10,000 requests: 12290000

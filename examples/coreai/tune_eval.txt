@@ -1,0 +1,25 @@
+Model sent to fake provider: gpt-6-luna
+Rule characters: baseline=127 tuned=44
+
+Case 1: My loaf arrived squashed. I want my money back.
+  want=REFUND | base=REFUND (ok) | tuned=REFUND (ok)
+Case 2: Can I change the delivery address for tomorrow?
+  want=DELIVERY | base=HOURS (no) | tuned=DELIVERY (ok)
+Case 3: Does the seeded loaf contain sesame?
+  want=ALLERGY | base=ALLERGY (ok) | tuned=ALLERGY (ok)
+Case 4: Are you open on Sunday morning?
+  want=HOURS | base=HOURS. (no) | tuned=HOURS (ok)
+Case 5: I was charged twice for one cake.
+  want=REFUND | base=REFUND (ok) | tuned=REFUND (ok)
+Case 6: My delivery never arrived and I want a refund.
+  want=REFUND | base=REFUND (ok) | tuned=DELIVERY (no)
+Case 7: Do you bake anything without nuts?
+  want=ALLERGY | base=ALLERGY (ok) | tuned=ALLERGY (ok)
+Case 8: What time do you close on Friday?
+  want=HOURS | base=HOURS (ok) | tuned=HOURS (ok)
+
+Held-out cases: 8
+Baseline prompt: 6/8 = 0.75
+Fine-tuned copy: 7/8 = 0.875
+Change: +1 case, +0.125
+Requests per run: 8

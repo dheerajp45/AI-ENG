@@ -1,0 +1,62 @@
+{
+  "lead": "Upgrade basic RAG with contextual retrieval, multi-hop search, agentic loops, knowledge graphs, and multimodal retrieval—only when evals show you need them.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Introducing Contextual Retrieval",
+      "by": "Anthropic",
+      "year": "2024",
+      "url": "https://www.anthropic.com/news/contextual-retrieval",
+      "usedFor": "Prepending chunk-specific context before embedding and BM25, plus prompt caching and retrieval failure reductions."
+    },
+    {
+      "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+      "by": "Edge and others, Microsoft Research (arXiv)",
+      "year": "2024",
+      "url": "https://arxiv.org/abs/2404.16130",
+      "usedFor": "Microsoft GraphRAG architecture: entity/relation extraction, community summaries, and local vs global search."
+    },
+    {
+      "title": "Microsoft GraphRAG",
+      "by": "Microsoft (GitHub)",
+      "year": "2026",
+      "url": "https://github.com/microsoft/graphrag",
+      "usedFor": "Reference implementation of GraphRAG local and global search."
+    },
+    {
+      "title": "LightRAG: Simple and Fast Retrieval-Augmented Generation",
+      "by": "Guo and others, HKUDS (arXiv)",
+      "year": "2024",
+      "url": "https://arxiv.org/abs/2410.05779",
+      "usedFor": "LightRAG's dual-level graph and vector retrieval design."
+    },
+    {
+      "title": "Building effective agents",
+      "by": "Anthropic",
+      "year": "2024",
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "usedFor": "Workflows vs autonomous agent loops and choosing the simplest pattern that works."
+    },
+    {
+      "title": "ColPali: Efficient Document Retrieval with Vision Language Models",
+      "by": "Faysse and others (arXiv)",
+      "year": "2024",
+      "url": "https://arxiv.org/abs/2407.01449",
+      "usedFor": "Embedding document page images directly with vision-language models for multimodal RAG."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Confirming the current model name gpt-6-luna used in the Python examples."
+    },
+    {
+      "title": "all-MiniLM-L6-v2 model card",
+      "by": "Sentence Transformers, Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+      "usedFor": "The local embedding model used in the runnable examples."
+    }
+  ]
+}

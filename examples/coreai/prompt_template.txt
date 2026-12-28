@@ -1,0 +1,8 @@
+Prompt version: v2.0
+Model sent: gpt-6-luna
+Instructions chars: 503
+Input sent:
+<message>
+I got two receipts for one order. Please fix this.
+</message>
+Model reply: billing

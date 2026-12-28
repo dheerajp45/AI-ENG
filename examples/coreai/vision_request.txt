@@ -1,0 +1,8 @@
+Answer: The left side is red and the right side is blue.
+Model: gpt-6-luna
+Text part: What colours do you see?
+Image part type: input_image
+Detail: high
+URL starts with: data:image/png;base64,
+Base64 characters: 104
+Same bytes after decoding: True

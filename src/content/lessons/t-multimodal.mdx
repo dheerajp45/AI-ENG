@@ -1,0 +1,239 @@
+## Why it matters
+
+A bank app gets a photo of a paper cheque. A shop wants the total from a receipt, typed into a form. A support team gets screenshots of an error message. In all three cases, the important information is in a picture, not in plain text.
+
+A model that can read pictures as well as text is called a <Term of="Multimodal">multimodal</Term> model, or a vision model. "Multi" means many, and "modal" means kind of input or output. This lesson is about text and pictures. Audio and video come at the end.
+
+As an AI engineer, you will often hear: "Take a photo, and the app fills in the form for me." Behind that feature is a picture sent to a model, a request with clear instructions, and code that checks the answer before anyone trusts it.
+
+## How a picture gets in
+
+A model works with numbers, not with light. So a picture must be turned into bytes, and those bytes travel inside the request. With the OpenAI Responses API, the newer API for sending requests to a model, there are three ways to send a picture:
+
+| Way | What you send | Good for | Watch out for |
+| --- | --- | --- | --- |
+| **Web address (URL)** | A link that starts with `https://` | Pictures already on the internet | The provider must be able to open the link. Private links fail. |
+| **Data URL** | The whole picture, written as text, starting with `data:image/png;base64,` | Pictures on your own computer or phone | The text is about a third bigger than the file, so the request grows. |
+| **File ID** | An ID from the Files API, after you upload the picture once with the purpose set to "vision" | A picture you send many times | You must upload and manage the file. |
+
+A data URL uses <Term of="Token">tokens</Term> like any other text, so big pictures make big requests. "Base64" is a way to write bytes using only letters, digits and a few signs. Your code does this step; the model never sees base64 as a picture. It sees the picture after the provider decodes it.
+
+Other providers use similar ideas, but the names and limits differ. Always read the vision page of the provider you use.
+
+## One request, two parts
+
+A vision request is a list of parts. Each part is one piece of content. You usually send two parts:
+
+- A **text part** with your instruction, such as "Read the total and the date."
+- An **image part** with the picture.
+
+Without a clear question, the model describes everything it sees, which is rarely what your app needs. Say what you want back, and say what to do when a value is missing. For example: "If the date is not visible, write an empty string." Our code then flags an empty date as not real.
+
+## Detail: how carefully the model looks
+
+The `detail` setting tells the model how sharply to look at the picture. OpenAI's guide lists four values:
+
+- **low**: a coarse view, for a quick overall idea.
+- **high**: the standard level, for reading normal text.
+- **original**: the full picture, for large or very dense images. Only some models support it.
+- **auto**: the default. The model chooses.
+
+Detail is not a simple dial from cheap to expensive. The guide says that `low` does not always use fewer tokens than `high`. For some models it can use more. So test both levels on your own pictures, and compare the token counts the API reports back.
+
+## Pictures cost tokens
+
+A picture is billed as <Term of="Input / output tokens">input tokens</Term>, the same as the text you send. The count depends on the picture's size, the model, and the detail level.
+
+OpenAI's guide cuts a picture into squares of 32 by 32 pixels, called patches. The count is the width divided by 32, rounded up, times the height divided by 32, rounded up. A 1024 by 1024 picture has 32 times 32, which is 1,024 patches. The guide lists a multiplier of 1.2 for GPT-6 Astra. This lesson uses 1.2 as an example, so the picture costs 1,229 tokens in our code. GPT-6 Luna is not in the guide's multiplier table. For GPT-6 Luna, use the token counts that the API returns, not a formula.
+
+Two rules can change the count. Many model and detail-level pairs set a resizing patch budget, and a picture over that budget is shrunk first. Also, an image that still has more than 30,000 patches after processing is rejected, not resized to fit.
+
+You control cost in three simple ways:
+
+1. **Resize before you send.** A phone photo of 4000 by 3000 pixels is far bigger than you need to read a total.
+2. **Crop.** Send only the part with the text you need.
+3. **Choose the detail level** that still gives correct answers on your test set.
+
+Claude counts differently. Its vision guide counts blocks of 28 by 28 pixels, so the formula is the width divided by 28, rounded up, times the height divided by 28, rounded up. Big pictures are scaled down first.
+
+<Note>
+
+Cost is per request, so it adds up. Ten thousand requests a day, each with a 1024 by 1024 picture at 1,229 tokens, is about 12.3 million tokens a day. Multiply by the input price on the pricing page to see your bill. Those prices change, so do not copy a number from a blog post.
+
+</Note>
+
+## Several pictures in one request
+
+You can send more than one picture in a request. OpenAI's guide allows up to 1,500 images and a total payload of 512 MB. Anthropic's vision guide allows up to 600 images per request on the API for most models, or 100 for models with a 200k-token context window. Each picture can be at most 8000 by 8000 pixels, and at most 10 MB base64-encoded on the Claude API. Amazon Bedrock allows 5 MB. Limits change, so check the page before you design a feature.
+
+More pictures mean more tokens, more time, and more chances for the model to mix up which picture is which. Label them in your text: "Picture 1 is the front of the receipt. Picture 2 is the back."
+
+## Screenshots, charts and layouts
+
+Vision models help most where the layout matters. Examples are a table in a scanned report, a chart with labelled axes, a screenshot of a form, or a bill with the amount in a box on the right. The model sees where each label sits, so it can match a label to the number beside it. Plain text copied out of the same document often loses that link.
+
+Some documents also need <Term of="Document parsing">document parsing</Term>, a step that splits a page into headings, tables and paragraphs. A vision model can do part of that job, but for a large batch of documents, a dedicated parser is often easier to test.
+
+Dense tables and very small text are hard. The model can read an 8 as a 6, or skip a row. If a value matters, crop the area and send it at a higher detail level.
+
+## Vision models or OCR?
+
+<Term of="OCR">OCR</Term> stands for optical character recognition. It is older software that finds letters in a picture and returns plain text, often with the position of each word. A vision model also understands the layout and meaning. It can say, "this number is the total and that one is the tax."
+
+| Job | Plain OCR | Vision model |
+| --- | --- | --- |
+| Millions of clean printed pages | Good choice: fast and cheap | Costs many tokens |
+| A handwritten note with tick boxes | Weak | Good choice |
+| Find the total on a messy receipt | Gives you words. You write the rules. | Often works without rules |
+| Every single character must be exact | Good, with checks | Must be checked |
+
+Many real systems use both. OCR reads the text first, and the model gets the OCR text together with the picture. That way the model does not have to guess the exact characters.
+
+## When the model is wrong
+
+Vision models make mistakes. They can read small text wrongly, skip a row in a table, or invent a value that fits the layout but is not on the page. An invented value stated as fact is a <Term of="Hallucination">hallucination</Term>, the same problem as with text.
+
+So your code checks the answer. Here are four checks that catch many errors:
+
+1. **Do the numbers add up?** Line items should add to the subtotal, and subtotal plus tax should equal the total.
+2. **Is the date real?** "2026-02-31" has the right shape, but no such day exists.
+3. **Is the value on the page?** Compare the answer with OCR text, or ask a person to look.
+4. **Is anything missing?** An empty list of items on an invoice is a warning sign.
+
+The model's own tone tells you nothing. Serious cases, such as money or medical data, need a person to approve the result.
+
+## Structured answers from a picture
+
+If your app needs fields, not a paragraph, ask for a fixed shape. <Term of="Structured outputs">Structured outputs</Term> means the model returns data that follows a schema you define. In Python, you define that schema with a Pydantic model, which is a class with typed fields. You then call `client.responses.parse` and pass `text_format=YourModel`. The parsed object is in `reply.output_parsed`, a real Python object, not a string you must read.
+
+There is one limit to know. OpenAI's structured outputs guide shows text-only examples. It does not confirm, for every model, that a schema works together with picture input. Test it on the model you choose. The example in this lesson runs on a pretend provider, so it shows the code shape, not the real model's accuracy.
+
+## Privacy: faces, IDs and personal data
+
+A picture carries more than the thing you asked about. A face identifies a person. A passport, driving licence or bank card shows a name, a number and a date of birth. Phone photos can also carry location data in their hidden metadata. Once a picture leaves your computer, you no longer control every copy. Logs, caches and backups may keep it.
+
+Good habits:
+
+- **Send only what the task needs.** Crop out the face, or the card number, before you send.
+- **Remove metadata in your own code.** OpenAI's guide says: "The model doesn't process original file names or metadata." Your storage may still keep them, so strip them yourself.
+- **Treat signed URLs like passwords.** Do not write them to logs. OpenAI's guide says: "Keep signed URLs intact and out of logs."
+- **Get permission and check the law.** For ID documents, ask the person first, and read the provider's data terms and the rules in your country.
+
+<Note>
+
+Privacy is not the model's job. A system message that says "do not reveal the ID number" is only a request. If a number must not be shown to a user, your code must remove it before the answer leaves your server.
+
+</Note>
+
+## Image generation and editing
+
+Image generation is the opposite task. You describe a picture, and the model makes one. The name for this is <Term of="Image generation">image generation</Term>. OpenAI's guide shows it as a tool in the Responses API. The `action` setting controls what the tool does: `"generate"` always makes a new picture, `"edit"` changes a picture already in the conversation, and `"auto"` lets the model decide. Size and quality are settings you choose. Pick the smallest one that does the job, and check the pricing page for what each option costs.
+
+(not run here) Checked against OpenAI's image generation guide:
+
+```python
+from openai import OpenAI
+client = OpenAI()
+response = client.responses.create(
+    model="gpt-6.3-astra",
+    input="A red bicycle by a blue door, flat drawing",
+    tools=[{"type": "image_generation", "action": "generate"}],
+)
+```
+
+## Video and audio: other kinds of input
+
+**Video.** A video is many pictures in order, with sound and time. Google's Gemini API accepts video as an uploaded file, as inline data, through Cloud Storage registration, or as a YouTube URL. At the default low resolution, Gemini reads about 100 tokens per second of video. At high resolution, it reads about 300 tokens per second. Models with a 1M-token context window can process up to 3 hours at low resolution, or up to 1 hour at high resolution. So a 10-minute video costs about 60,000 tokens at low resolution, and about 180,000 at high, before you ask anything. To ask about an exact moment, Google says to use the `MM:SS` format, such as `01:15`. OpenAI's video guide covers making video, not reading it. It says: "The Sora 2 models and Videos API were shut down on September 24, 2026 and are no longer available."
+
+(not run here) Checked against Google's video understanding guide. Set `VIDEO_MODEL` to a model name from Google's models page:
+
+```python
+from google import genai
+client = genai.Client()
+video = client.files.upload(file="clip.mp4")
+part = {"type": "video", "uri": video.uri, "mime_type": video.mime_type}
+text = {"type": "text", "text": "At what time (MM:SS)?"}
+interaction = client.interactions.create(model=VIDEO_MODEL, input=[part, text])
+```
+
+**Audio.** You have two choices. You can send the recording straight to a model that accepts audio, and ask questions about it. Gemini does this for WAV, MP3, FLAC and other formats, at about 32 tokens per second, so one minute is about 1,920 tokens. The model can hear tone and pauses. Or you can first run <Term of="Speech-to-text">speech-to-text</Term>, which turns the recording into words, and send only the words. The text is cheaper to store, search and log, but the tone is lost. OpenAI's audio guide describes a chain of speech-to-text, then a text model, then text-to-speech for voice apps built on text agents.
+
+## See it in code
+
+The examples use a pretend provider called `FakeServer`. Its answers are written in advance, so the output is always the same, and you need no key and no internet. The real SDK code is in comments. In real code you change only the client line to `client = OpenAI()` and set `OPENAI_API_KEY` in your environment. The SDK sends the same kind of request either way.
+
+### 1. Send a picture and a question
+
+The first file makes a tiny PNG picture with the standard library, turns it into a data URL, and sends it with a text question. It then prints the parts of the request that the SDK really sent.
+
+<Code file="coreai/vision_request" />
+
+The `make_png` function writes the picture as bytes. The `input_image` part holds the data URL and `"detail": "high"`. The end of the file shows what went over the wire: the model name, the two parts, the detail setting, and a check that the base64 text decodes to the same bytes.
+
+### 2. Read an invoice into a typed object, then check it
+
+The second file asks for a typed `Invoice` object with `responses.parse`. The first run is correct and passes every check. The second run is wrong. It has an invoice number that is not on the page, a date that does not exist, and a total that does not add up. The checks flag each problem.
+
+<Code file="coreai/vision_invoice" note="The pretend provider gives both answers. Your code makes the same checks." />
+
+The `check_invoice` function runs five checks: the date is real, the items add up to the subtotal, subtotal plus tax equals the total, the invoice number is on the page, and the tax and total are on the page. The model is never trusted on its own. Notice that the date is kept as text, so our code can judge whether it is real, instead of letting Pydantic reject it with an unclear error.
+
+### 3. Estimate what a picture costs
+
+The third file does no model call. It is only arithmetic, so it runs anywhere.
+
+<Code file="coreai/vision_cost" note="Only arithmetic. No model is called." />
+
+The first table row, a 1024 by 1024 picture, gives 1,229 tokens with multiplier 1.2. That matches the guide's own example for GPT-6 Astra. In this example, we set a budget of 2,500 patches. Real budgets depend on the model and the detail level, so check the guide. The 4000 by 3000 picture has 11,750 patches, which is over our budget, so the code shrinks it first, to 2,451 patches and 2,942 tokens. The Claude line uses the 28 by 28 rule. The price is a labelled example, so change it to the number on your provider's pricing page.
+
+## Common mistakes
+
+- **"The model sees my whole picture, every pixel, every time."** It works in patches and may shrink the picture first. Tiny text and dense tables can be lost. Crop and zoom in on the part you need.
+- **"A higher detail level is always better and always costs more."** Not always. The guide says `low` does not always use fewer tokens than `high`. Test both on your own pictures, and read the token counts.
+- **"If the JSON looks neat, the values must be right."** A neat shape can hold an invented total. Check the sums, the dates and whether each value is really on the page.
+- **"A base64 picture is the same size as the file."** It is about a third bigger, and the whole request grows with it.
+- **"Sending a photo of an ID is harmless."** It shows a name, a number and often a face. Crop, remove what you do not need, and get permission first.
+- **"A vision model always beats OCR."** For big batches of clean printed pages, OCR is often faster and cheaper. Measure both on your own documents.
+
+## Try it yourself
+
+This takes about 15 minutes. You need Python 3.10 or newer, and a terminal.
+
+1. Make a new folder called `vision_lab`. Copy `fake_llm.py`, `vision_invoice.py` and `vision_cost.py` into it. Then run `python -m pip install openai pydantic`.
+2. Run `python vision_invoice.py`. Write down which checks pass and which fail in each run.
+3. Open `vision_invoice.py` and find `bad_json`. Change the total to `24.2` and the date to `"2026-12-03"`. Leave the invoice number wrong. Save, run again, and write down which flags remain.
+4. In `check_invoice`, add a sixth check: if `invoice.items` is empty, add the problem `"no line items"`. Run the file again to make sure the first run still passes.
+5. In `vision_cost.py`, predict the tokens for a 2048 by 1536 picture at multiplier 1.2, with no budget. Then add a line to print it and run the file. Was your prediction right?
+6. In three sentences, say when you would use OCR instead of a vision model, and why. Use the table from this lesson.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="A shop app gets a photo of a receipt and must return the total as a number. Name two things your code checks after the model answers.">
+
+Your code can check that the line items add up to the subtotal, and that the subtotal plus tax equals the total. It can also check that the date is real, and that the number really appears on the page, for example with OCR text. Any one of these checks can catch an invented value.
+
+</Question>
+<Question q="Name the three ways to send a picture to the OpenAI Responses API. When would you pick a file ID?">
+
+You can send a web address (URL), a data URL with the picture written as base64 text, or a file ID from the Files API. Pick a file ID when you send the same picture many times, so you upload it once and send only the short ID.
+
+</Question>
+<Question q="What does the detail setting control, and why should you test it instead of assuming?">
+
+It controls how sharply the model looks at the picture. You should test it because a higher detail is not always better, and `low` does not always use fewer tokens. The best setting depends on the model and on your own pictures.
+
+</Question>
+<Question q="A picture is 2000 by 1000 pixels, and no resizing happens. Using the 32 by 32 patch rule and multiplier 1.2, how many patches does it have, and how many tokens does it cost?">
+
+The width gives 63 patches (2000 divided by 32 is 62.5, rounded up to 63). The height gives 32 patches (1000 divided by 32 is 31.25, rounded up to 32). So there are 63 times 32, which is 2,016 patches. Times 1.2 is 2,419.2, rounded up to 2,420 tokens.
+
+</Question>
+<Question q="Why should you check privacy before you send a photo of a passport to a model?">
+
+A passport shows a name, a number and a date of birth, and often a face. Once sent, copies may sit in logs or caches, and you may not have the right to share it. So you send only the part the task needs, remove metadata in your own code, and get permission from the person first.
+
+</Question>
+</Quiz>

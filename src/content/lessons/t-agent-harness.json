@@ -1,0 +1,90 @@
+{
+  "lead": "The code around the model — loop, tools, context, permissions, sandbox, memory, hooks, recovery and traces — and why it often matters more than which model you picked.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Effective harnesses for long-running agents",
+      "by": "Anthropic Engineering",
+      "year": "2025",
+      "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+      "usedFor": "Why long agent runs fail and how progress notes, step-by-step work, and verification keep them on track."
+    },
+    {
+      "title": "Effective context engineering for AI agents",
+      "by": "Anthropic Engineering",
+      "year": "2025",
+      "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "usedFor": "Compaction of old turns, structured note-taking outside the window, and subagent context isolation."
+    },
+    {
+      "title": "Building effective agents",
+      "by": "Anthropic",
+      "year": "2024",
+      "url": "https://www.anthropic.com/research/building-effective-agents",
+      "usedFor": "Stopping conditions, tool loops, and keeping agent systems as simple as the task allows."
+    },
+    {
+      "title": "Configure permissions",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://code.claude.com/docs/en/permissions",
+      "usedFor": "Claude Code permission modes and allow, ask, and deny rules."
+    },
+    {
+      "title": "Hooks reference",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://code.claude.com/docs/en/hooks",
+      "usedFor": "Deterministic PreToolUse and PostToolUse hooks that run around tool calls."
+    },
+    {
+      "title": "How Claude remembers your project",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://code.claude.com/docs/en/memory",
+      "usedFor": "CLAUDE.md instruction files as context rather than enforced security rules."
+    },
+    {
+      "title": "Rules",
+      "by": "Cursor",
+      "year": "2026",
+      "url": "https://cursor.com/docs/context/rules",
+      "usedFor": "How Cursor loads project rules and why AI rules are not security controls."
+    },
+    {
+      "title": "Custom instructions with AGENTS.md",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/codex/guides/agents-md",
+      "usedFor": "How Codex reads AGENTS.md instruction files for project conventions."
+    },
+    {
+      "title": "Agent approvals and security",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/codex/agent-approvals-security",
+      "usedFor": "Codex sandbox boundaries and approval policies for terminal commands and network access."
+    },
+    {
+      "title": "Agent Skills specification",
+      "by": "Agent Skills project",
+      "year": "2026",
+      "url": "https://agentskills.io/specification",
+      "usedFor": "The skill folder layout, SKILL.md frontmatter fields (name and description), and optional scripts, references, and assets folders."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Confirming the current model ID gpt-6-luna used in the examples."
+    },
+    {
+      "title": "API pricing",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/pricing",
+      "usedFor": "Reference for example token prices; real rates change so readers should check the pricing page."
+    }
+  ]
+}

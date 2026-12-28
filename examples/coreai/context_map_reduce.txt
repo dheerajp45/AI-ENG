@@ -1,0 +1,7 @@
+Part 1 summary: On 14 October, checkout hit error ERR-504.
+Part 2 summary: Priya cleared 3,000 stuck jobs by 09:40.
+Final summary: On 14 October, error ERR-504 stalled checkout. Priya cleared 3,000 stuck jobs by 09:40.
+Tokens: 54 -> 27
+Fact '14 October': PASS
+Fact 'ERR-504': PASS
+Fact 'Priya': PASS

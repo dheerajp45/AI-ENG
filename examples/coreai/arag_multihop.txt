@@ -1,0 +1,7 @@
+Question: Who manages the engineer who built the Search API?
+Plan:
+1. Who built the Search API?
+2. Who is {x}'s manager?
+Hop 1 [doc_a score=0.778]: Maya Lin designed and built the Search API.
+Hop 2 [doc_b score=0.678]: Maya Lin reports to VP David Okafor.
+Final answer: David Okafor manages Maya Lin (Search API).

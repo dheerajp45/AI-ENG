@@ -1,0 +1,292 @@
+## Why it matters
+
+Mina runs customer support for Fern Bakery, a small online bakery. Messages arrive about refunds, delivery, allergies and opening hours. She built a chatbot to sort each message and reply in the bakery's voice: two short sentences, no emojis, ending with "Fern Bakery".
+
+The bot is good, not reliable. One reply in five is too long, adds an emoji, or drops the sign-off. Mina's prompt now holds 400 words of rules and examples. With 30,000 messages a month, those words cost money on every request. Her manager asks: "Can't you train the model on our old replies so it just does this?"
+
+Training a model further on your own examples is called <Term>Fine-tuning</Term>. It can be the right answer, but only after cheaper options fail. It changes how a model behaves, not what it reliably knows. It also costs money to build and maintain. This lesson shows when it helps, how to prove it helped, and when to skip it.
+
+## What fine-tuning changes, and what it does not
+
+Inside a model are numbers called <Term of="Parameter (weight)">parameters</Term>, or weights. They shape how the model turns text into an answer. Fine-tuning starts from a model that is already trained and nudges those weights using examples you chose.
+
+Each example pairs an input with the response you want. The program compares the model's guess with that response, nudges the weights, and repeats. With enough examples, the model picks up the pattern.
+
+That pattern is mostly **behaviour**. Fine-tuning is good at teaching:
+
+- **Style and tone:** short, warm, formal, or your house voice.
+- **Format:** one label from a list, a JSON shape, a sign-off, or a set length.
+- **A narrow skill:** sorting messages into refund, delivery, allergy, or hours.
+- **A consistent refusal:** how to say "I cannot help with that".
+
+It is weak at **knowledge**. A model tuned on 500 old replies may sound like Fern Bakery, but it will not reliably know today's soup, next week's prices, or a new allergy rule. Facts in examples become patterns, not records it can look up or cite. It may also blend two old facts into a new wrong one.
+
+<Note>
+
+Fine-tuning can teach stable facts in a narrow field. But it is a poor place for knowledge that changes or needs a source. Use RAG for facts; use fine-tuning for how the model speaks and acts.
+
+</Note>
+
+First ask what went wrong. If the bot gives wrong opening hours, it needs better facts, so use RAG. If its facts are right but the two-sentence rule breaks, fine-tuning may help.
+
+## Fine-tuning vs prompting vs RAG: the decision framework
+
+Start with the cheapest change that could work.
+
+1. **Prompting.** Write clear rules and add a few good examples. This is <Term of="Few-shot prompting">few-shot prompting</Term>, covered in [Prompting](/modules/core-ai/t-prompting).
+2. **RAG.** If the model lacks private or fresh facts, let it search your documents before answering. See [RAG](/modules/core-ai/t-rag).
+3. **Code and tools.** For exact sums, database lookups, or actions, use code or [tool calling](/modules/core-ai/t-tool-calling).
+4. **Fine-tuning.** If one narrow behaviour still fails at scale, fine-tune and compare.
+
+<Flow
+  steps={[
+    { title: "1. Prompt", text: "Clear rules and a few examples. Measure it." },
+    { title: "2. Add RAG", text: "Supply private or changing facts." },
+    { title: "3. Check the gap", text: "Does one narrow behaviour still fail?" },
+    { title: "4. Tune last", text: "Only if it beats the baseline and pays for itself." },
+  ]}
+  caption="Try the cheapest option first. Fine-tuning comes last."
+/>
+
+| Your problem | Try first | Why |
+| --- | --- | --- |
+| The bot gives wrong menu details | RAG | Update one document; the answer changes at once |
+| Some replies sound off | A clearer prompt with examples | Cheap and often enough |
+| A strict style at 30,000 messages a month | Prompt baseline, then tune | A learned habit can shrink the prompt |
+
+Fine-tuning makes sense when a strong baseline still misses the same narrow behaviour, the task repeats often enough for savings to matter, and you can collect clean examples and measure results. Most problems stop at step 1 or 2. Then you have saved a dataset, a training bill and a new thing to maintain.
+
+## Full fine-tuning vs LoRA: how much do we change?
+
+There are two broad choices: change every weight, or train a small add-on.
+
+**Full fine-tuning** updates every weight. If a model has billions of parameters, you train billions. That takes a lot of GPU memory and time, and you get a full model copy per task. It suits a deep behaviour change when you have the data and hardware.
+
+**Parameter-efficient fine-tuning** leaves the base model frozen and trains a small add-on instead. The best-known method is <Term>LoRA</Term>, low-rank adaptation. For a weight matrix `W`, LoRA learns two thin matrices, `A` and `B`, and adds `B @ A`. The new weight is `W + B @ A`.
+
+The rank, written `r`, limits how much the add-on can express. If `W` is 64 by 64, full fine-tuning trains 4,096 weights. LoRA rank 4 trains an `A` of 4 by 64 and a `B` of 64 by 4: 256 plus 256, or 512 weights, 12.5%. Real models have billions of weights, so the gap is far larger.
+
+| | Full fine-tuning | LoRA |
+| --- | --- | --- |
+| Trains | Every weight | Small added matrices `A` and `B` |
+| Base model | Changed | Frozen |
+| Storage per task | A full model copy | A small adapter file |
+| Best for | Deep behaviour change, with data and hardware | Most narrow tasks; a sensible first try |
+
+QLoRA stores the frozen base model in lower precision, usually 4 bits, to save more memory. TRL and Unsloth both support LoRA and QLoRA. Unsloth recommends starting there, not with full fine-tuning.
+
+## What good training data looks like
+
+Most of the work in fine-tuning is the data. Gathering high-quality examples takes more time than training. A clever script cannot rescue examples that are wrong, inconsistent, or unlike real requests.
+
+Good examples share four habits:
+
+- **Real inputs.** Use actual customer messages, including short ones, typos, and angry wording.
+- **One clear rule.** "Two sentences" must mean two sentences in every answer.
+- **Edge cases.** Include a mixed "lost delivery, want a refund" message and a question the bot should hand to a human.
+- **Safe and allowed.** Remove passwords and personal details, and check that you may train on the data.
+
+Quality matters more than quantity at the start. Begin with a small set of clean, consistent examples, test on cases the model never saw, and add data where failures cluster. There is no magic number that guarantees success.
+
+<Example>
+
+Forty Fern Bakery examples are labelled `REFUND`, but three are delivery complaints. A model trained on them learns a fuzzy boundary. Fixing those labels and adding the mixed case teaches the model more than adding more easy examples would.
+
+</Example>
+
+Hold out a <Term of="Test dataset">test dataset</Term> before training. Lock those rows away and never train on them. An 80/20 train/test split is a common start, but keep each kind of real case in both parts.
+
+## Formatting your data for the tool you use
+
+Many tools, including TRL, read **JSONL**, a text file with one small JSON object on each line. Chat data has a `messages` list of roles and content:
+
+```json
+{"messages": [
+  {"role": "system", "content": "Sort the message. Reply with one label."},
+  {"role": "user", "content": "Are you open on Sunday?"},
+  {"role": "assistant", "content": "HOURS"}
+]}
+```
+
+In a real `.jsonl` file, the object sits on one line. Build lines with `json.dumps`. The roles match [How an LLM writes](/modules/foundations/t-llm-model).
+
+Training scores the model on its answers. Trainers can score only the **assistant** turns, so the model learns the answer rather than copying the question. TRL does this with `assistant_only_loss=True`. A wrong role can hide the text you want learned.
+
+**Open library: TRL.** <Term>Hugging Face</Term> maintains TRL. It accepts a `messages` column, applies the model's chat template, and can use LoRA through PEFT. This snippet follows its docs (not run here):
+
+```python
+# Not run here: Hugging Face TRL + PEFT
+from datasets import load_dataset
+from trl import SFTConfig, SFTTrainer
+from peft import LoraConfig
+data = load_dataset("json", data_files="train.jsonl", split="train")
+trainer = SFTTrainer(model="Qwen/Qwen3-0.6B", train_dataset=data,
+    peft_config=LoraConfig(), args=SFTConfig(assistant_only_loss=True))
+```
+
+Then call `trainer.train()`. `assistant_only_loss=True` needs a chat template that marks assistant turns with `{% generation %}` tags. TRL adds those tags for some model families, such as Qwen3. For other models, check the template first. Unsloth is another open library. Its guide also starts with LoRA or QLoRA.
+
+**Hosted route: Together AI.** A provider can train the model for you if you have no GPU. [Together's quickstart](https://docs.together.ai/docs/fine-tuning-quickstart) uploads a JSONL training file and uses LoRA by default (`lora=False` asks for full fine-tuning). Check its format page for the exact fields. The quickstart looks like this (not run here):
+
+```python
+# Not run here: Together AI hosted LoRA
+from together import Together
+client = Together()  # reads TOGETHER_API_KEY
+file = client.files.upload(
+    file="train.jsonl", purpose="fine-tune", check=True)
+job = client.fine_tuning.create(training_file=file.id,
+    model="Qwen/Qwen3.5-9B", lora=True, n_epochs=3)
+```
+
+The model name `Qwen/Qwen3.5-9B` is on Together's [supported models list](https://docs.together.ai/docs/fine-tuning/supported-models), with LoRA support.
+
+Routes change. The table records what official docs said on 28 December 2026:
+
+| Route | Status | What to know |
+| --- | --- | --- |
+| TRL and Unsloth | Available | Open source; you bring a GPU |
+| Together AI | LoRA and full fine-tuning | Some tuned models need a dedicated endpoint to run |
+| [OpenAI self-serve](https://developers.openai.com/api/docs/guides/model-optimization) | Shut down 15 December 2026 | Existing tuned models run until their base model shuts down |
+| [Gemini API and AI Studio](https://aistudio.google.com/docs/model-tuning) | No fine-tunable model | Tuning moved to Gemini Enterprise Agent Platform |
+| Mistral | Legacy fine-tuning API, marked deprecated | No replacement date given; check current docs first |
+
+<Note>
+
+[OpenAI's fine-tuning guide](https://developers.openai.com/api/docs/guides/model-optimization) says the self-serve fine-tuning API and dashboard shut down on 15 December 2026. Existing tuned models work until their base models shut down. For new work, OpenAI suggests few-shot prompting: include a few example inputs and their ideal answers in the prompt, then test on examples you left out of the prompt.
+
+</Note>
+
+## Cost, time and maintenance
+
+Fine-tuning starts with a people bill. Collecting real examples, writing good answers, and checking edge cases takes time. Training is often the small part.
+
+Compute adds more. A hosted provider charges for the training job, and its price page sets the rate. Hosting can be a separate cost, so check whether a tuned model needs a dedicated endpoint. On your own GPU, you pay in GPU hours.
+
+Savings can exist. A shorter prompt cuts input tokens on every request. A small tuned model may replace a larger one on a narrow task, cutting cost and wait time. Check today's prices and include the next re-tune.
+
+<Example>
+
+Shrinking a 400-word prompt to 40 saves many tokens over 30,000 monthly messages. At 300 messages a month, the same tune is probably a costly hobby. Volume changes the answer.
+
+</Example>
+
+Time and maintenance are easy to miss. A job takes minutes or hours, but the project takes days or weeks. A tune is tied to one <Term>Base model</Term> version: when it is upgraded or retired, you tune again and rerun evals. Providers change too. [OpenAI shut down its self-serve fine-tuning](https://developers.openai.com/api/docs/guides/model-optimization) on 15 December 2026, and Mistral marks its fine-tuning API as deprecated. A prompt can move to a new model; an adapter cannot.
+
+## Evaluating whether the fine-tune beat the baseline
+
+An <Term>Eval</Term> is a repeatable test: fixed cases, fixed scoring, stored scores you can compare. Without one, "the new model feels better" is only a story.
+
+Build the baseline first: your best prompt, with few-shot examples if they help, plus RAG if facts are needed. Run it on the held-out test set. Record score, failures, cost, and speed. That is the score to beat.
+
+Run the tuned model on the **same** cases with the **same** rule. For labels like `REFUND` or `HOURS`, exact match gives one point when the reply matches and zero otherwise. For open replies, use a fixed checklist, human raters, or a model judge. Decide the rule before seeing results.
+
+Report both scores, the case count, and where they disagree. Small sets are noisy: on 8 cases, one case moves the score by 0.125. A tuned model may also fix one case type while breaking another.
+
+Then compare the whole package: score, cost per request, wait time, and upkeep. A tune that gains two points but doubles cost and needs frequent re-tuning may still lose.
+
+## Risks: overfitting, drift and re-tuning
+
+<Term>Overfitting</Term> is when a model memorises its small training set instead of learning the rule. Training loss falls, maybe near zero, while test score stalls or drops. The model copies exact phrases and fails when a customer phrases things differently. Unsloth warns: if training loss reaches zero, check validation before celebrating.
+
+To reduce it, use varied examples, clean labels, fewer passes over the data, and stop when validation stops improving. Unsloth suggests 1 to 3 epochs, meaning full passes through the training set. A held-out test set is your alarm.
+
+**Drift** is slower. Menus, policies, and customer wording change. A model tuned on last year's replies becomes less right. Keep sampling real cases on a schedule, and update data when scores fall.
+
+**Re-tuning on model upgrades** repeats the cost. An adapter is tied to its base version. When a new base arrives, tune again on the same data and test on the same cases. Sometimes the new base with a plain prompt beats the old tune. Then delete the tune and save money.
+
+Keep data, scripts, and test sets in version control. Store the base model, date, and score beside every adapter. Keep normal guardrails: a tuned model can still invent facts or copy bad examples.
+
+## Distillation: a small model learns from a big one
+
+<Term>Distillation</Term> moves behaviour from a big teacher model to a small student. The teacher solves many real prompts. After checking the answers, you use them as training data for the smaller model.
+
+<Flow
+  steps={[
+    { title: "1. Teacher answers", text: "A big model solves many real prompts." },
+    { title: "2. Check answers", text: "Remove wrong, unsafe, or private examples." },
+    { title: "3. Train student", text: "Fine-tune a small model on the kept answers." },
+    { title: "4. Compare", text: "Test against the baseline and teacher on held-out cases." },
+  ]}
+  caption="Distillation turns checked answers into training data for a smaller model."
+/>
+
+Distillation can bake a long prompt into a small model, saving prompt tokens and maybe using cheaper hardware. But the student copies the teacher's mistakes too. Generated answers, sometimes called synthetic data, still need human checks, permission, and a test set the teacher did not write. Some providers' terms also restrict using their outputs to train other models, so read the terms before you distill from one.
+
+## See it in code
+
+These three programs prepare data, size LoRA, and compare a tune with its baseline. The first two use no model. The third uses the real `openai` SDK pointed at `fake_llm.py`, a pretend provider whose replies are written in advance. It needs no internet, key, or cost. In real code, replace `client = ...` with `client = OpenAI()` and set `OPENAI_API_KEY`. Both reply lists are scripted, so this models the evaluation method, not a real training run.
+
+### 1. Clean, validate, and split a dataset
+
+This script checks 12 chat examples, reports a bad role, an empty answer, and a duplicate, then prints a clean split and counts tokens.
+
+<Code file="coreai/tune_dataset" />
+
+Three rows fail, leaving 9 unique examples. Seed 7 holds out 2 test questions and leaves 7 for training. The 429 tokens cover message text only; chat formatting adds a few more. The test questions never enter training.
+
+### 2. See what LoRA trains
+
+A NumPy stand-in for one 64 by 64 weight matrix. Full fine-tuning changes 4,096 numbers; LoRA freezes `W` and learns a hidden rank-4 update.
+
+<Code file="coreai/tune_lora" />
+
+Loss falls from 0.607319 to 0.000275, and `W` never changes. `B @ A` is 64 by 64 like `W` but has rank 4. The adapter trains 512 weights, 12.5% of the full update.
+
+### 3. Compare a tune with its baseline
+
+The script sends 8 held-out messages to a baseline prompt (127 characters of rules) and a pretend tuned copy (44 characters). Replies are scripted; only an exact label match scores.
+
+<Code file="coreai/tune_eval" />
+
+The baseline gets 6 of 8; the tuned copy gets 7 of 8, a gain of 0.125. It fixes a wrong label and a trailing full stop, but misses the mixed delivery-and-refund message. Real teams add far more cases and check cost and speed. Compare on the same cases and read the failures.
+
+## Common mistakes
+
+- **"Fine-tune on our handbook so it knows every policy."** Fine-tuning shapes behaviour, not a reliable database. Policies change and need sources, so use RAG. Fine-tuning can teach the team's voice and format.
+- **"Five hundred messy examples beat fifty clean ones."** Wrong labels, duplicates, and conflicting answers teach noise. Start with a small consistent set, then add examples where tests fail.
+- **"It aces the training examples, so it is ready."** Training examples test memory. A held-out test set, scored like the baseline, tests whether behaviour improved.
+- **"Start with full fine-tuning; LoRA is a toy."** Try LoRA or QLoRA first. It freezes the base model, trains a small update, and is cheaper to run and store.
+- **"Fine-tuning is a one-time job."** Base models, providers, and real messages change. A tune comes with a dataset, evals, and a re-training schedule.
+
+## Try it yourself
+
+This takes about 15 minutes with Python 3.10 or newer.
+
+1. Make a new folder. Copy `tune_dataset.py`, `tune_lora.py`, `tune_eval.py`, `fake_llm.py`, and the three `.txt` files into it from `examples/coreai`. Install with `python -m pip install openai tiktoken numpy`. The first run of `tune_dataset.py` downloads tiktoken's `o200k_base` encoding, so that run needs internet once. Then run each file and compare its output with the `.txt` beside it.
+2. In `tune_dataset.py`, add two `chat(...)` rows near the end of `RAW_ROWS`: one real question and an exact copy. Which row is a duplicate? What happens to the training rows?
+3. In `tune_lora.py`, change `RANK = 4` to `2` and run. Note the new trainable weight count and share. Does the final loss fall as low? Why?
+4. Change `RANK` to `8` and run. What changes in the share and the loss? Why does rank matter?
+5. In `tune_eval.py`, change the first reply in `TUNED_REPLIES` from `"REFUND"` to `"DELIVERY"`. Run and note the scores. Then change Case 4's baseline reply from `"HOURS."` to `"HOURS"` and rerun. What does that full stop teach about exact match?
+6. In three sentences, tell Mina whether Fern Bakery should fine-tune now, what baseline to measure first, and what result would change your mind.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="A team wants replies under 40 words, no emojis, ending in 'Team Fern'. They send 30,000 messages a month and the prompt is 400 words. What order should they try, and what evidence justifies a tune?">
+
+Prompt with examples first, then add RAG if facts are missing, and measure on held-out cases. Tune only if that baseline still misses the style rule often and shorter prompts or a smaller model would save more than data, training, hosting, and upkeep. Evidence is a better score on the same test set with acceptable cost and speed.
+
+</Question>
+<Question q="A 128 by 128 weight matrix is adapted with LoRA rank 4. How many weights does LoRA train for that matrix, and what share of a full fine-tune is that?">
+
+`A` has 4 times 128 weights and `B` has 128 times 4, so LoRA trains 512 plus 512, or 1,024 weights. Full fine-tuning changes 128 times 128, or 16,384. The share is 1,024 divided by 16,384, which is 0.0625, or 6.25%.
+
+</Question>
+<Question q="You have a CSV with question and answer columns. What must you do before TRL or Together AI can train on it, and why does each message's role matter?">
+
+Turn each row into a JSONL chat example with a `messages` list. Each message needs a role (system, user, or assistant) and its content. Trainers learn from assistant turns, so a wrong role can hide the answer you want learned. TRL reads a `messages` column with those same roles.
+
+</Question>
+<Question q="A small model is trained on 3,000 answers written by a large model. It repeats one of the large model's wrong tax claims. How could that happen, and what should you do before and after training?">
+
+Distillation teaches the student to copy the teacher's answers, including mistakes and style quirks. The student does not gain the teacher's ability to check facts. Filter generated examples before training, remove unreliable claims, use RAG for changing facts, and test on a separate held-out set you trust.
+
+</Question>
+<Question q="A tuned model gets 12 of 20 test cases right, while the prompt baseline gets 8 of 20. Your manager wants to ship tomorrow. Give two reasons to pause and what you would check next.">
+
+Twenty cases is small: one case is 5 percentage points, so the gap may be noisy. Check which cases each model misses, whether the test set was truly held out and scored fairly, and how serious the misses are. Repeat the run, add cases, and compare cost, wait time, and re-tuning work.
+
+</Question>
+</Quiz>

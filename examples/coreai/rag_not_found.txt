@@ -1,0 +1,9 @@
+Q: How many paid vacation days do staff get?
+Best similarity score: 0.875
+A: Full-time staff get 20 paid vacation days [pto#0].
+
+Q: What is the office Wi-Fi password?
+Best similarity score: 0.14
+A: Not found in the documents.
+
+Total LLM calls made: 1

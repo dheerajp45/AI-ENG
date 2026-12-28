@@ -1,0 +1,9 @@
+Step   0: loss=0.607319
+Step 600: loss=0.000275
+
+Full fine-tuning: 4096 trainable weights
+LoRA rank 4: 512 trainable weights
+LoRA share of full: 12.5%
+Frozen W changed: False
+Update B @ A shape: (64, 64)
+Update rank: 4 (asked for at most 4)

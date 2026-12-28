@@ -1,0 +1,232 @@
+## Why it matters
+
+Imagine two teams building an AI support assistant. Both teams call the exact same frontier model. Team A drops the model into a bare loop with five tools and hopes for the best. Their bot loops on broken searches, runs out of context space, deletes a customer's draft, and racks up a huge bill. Team B wraps the same model in clear rules, a step and cost budget, an approval gate on risky tools, a compact memory system, and a log of every step. Their bot finishes the job safely at a fraction of the cost.
+
+When an agent fails in production, beginners often blame the model and pay for a bigger one. Most of the time, the model was fine. The missing piece was the <Term>Agent harness</Term>: all the code you write around the model to keep it focused, safe, and easy to debug.
+
+This lesson builds on [the agents lesson](/modules/core-ai/t-agents) and [the tool design lesson](/modules/core-ai/t-tool-design). You already know the basic agent loop and how to design clean tools and MCP servers. Here you learn how to engineer the full harness around that loop.
+
+## What an agent harness is
+
+An agent harness is everything in your agent system except the model itself. Think of a horse and its harness. The horse provides the power, and the harness guides that power safely along the road.
+
+In software, a complete harness has nine parts:
+
+| Part | What it does |
+| --- | --- |
+| **The loop** | Calls the model, runs requested tools, and repeats until done or stopped |
+| **Tool registry** | Holds the list of allowed tools, their schemas, and the Python functions behind them |
+| **Context assembly** | Decides what goes into each request: system rules, memory, todo state, and recent messages |
+| **Permissions** | Decides which tools run right away, which ask a human first, and which are blocked |
+| **Sandbox** | Isolates where commands and file edits can run so mistakes stay contained |
+| **Memory** | Keeps short-term chat under budget and stores useful notes outside the window |
+| **Hooks** | Runs your own code automatically before or after a tool call |
+| **Recovery** | Handles errors, retries safely with idempotent tools (calling the same tool twice has the same effect as calling it once), and stops runaway loops |
+| **Tracing** | Records every model call, token count, and tool result to a log you can inspect and replay |
+
+Upgrading from a small model to a larger one can help with hard reasoning. Yet a better harness often beats a model upgrade, because no model can fix a missing step limit, a broken tool error, or a cluttered context window on its own.
+
+## Coding agents at a high level
+
+You can see real harnesses in action every day in <Term of="Coding agent">coding agents</Term> such as Claude Code, Cursor, and OpenAI Codex. Even though their interfaces look different, all three are built from the same three building blocks:
+
+- **Tools.** Built-in actions to read files, search a codebase, edit code, and run terminal commands, plus optional <Term>MCP server</Term> connections for external tools.
+- **Permissions and sandbox.** Rules that decide when the agent can act on its own and when it must ask you. For example, Claude Code has six permission modes (`default`, `acceptEdits`, `plan`, `auto`, `dontAsk`, and `bypassPermissions`) and `allow` or `deny` rules in settings. Codex runs terminal commands inside an OS-level <Term>Sandbox</Term> that limits writes to the workspace and blocks network access by default, paired with approval policies. Cursor runs file reads automatically, writes normal code edits, and asks before running terminal commands by default.
+- **Instruction files.** Plain Markdown files in your repository — such as `CLAUDE.md`, `AGENTS.md`, or `.cursor/rules` — that load project conventions, test commands, and style rules at the start of a session.
+
+<Note>
+
+Instruction files are helpful context, not hard security walls. Both Claude Code and Cursor docs warn that a model reads instructions with judgment and can still miss or ignore them. Enforce hard rules in permissions, sandboxes, and hooks, not in Markdown text.
+
+</Note>
+
+## Planning, todo lists, and loop styles
+
+When you give an agent a five-step task, a common failure is trying to one-shot everything in one messy burst or losing track halfway through. Good harnesses give the agent a way to plan and track its own progress.
+
+### Todo lists inside the loop
+
+A simple **todo list** tool lets the agent write down a short checklist at the start of a run and update items as `pending`, `in_progress`, or `done`. Why does this help? Because the checklist sits in the context on every turn, reminding the model what is finished and what comes next. Anthropic's research on long-running agent harnesses found that working on one feature at a time and keeping clear progress notes prevents agents from declaring victory too early or repeating finished work.
+
+### Plan-and-execute versus reactive loops
+
+How the agent plans splits into two main styles:
+
+- **Reactive loop.** The model looks at the current state, picks one tool, reads the result, and picks the next. It adapts well when you cannot predict what a search or test will return, though it can wander without a checklist.
+- **<Term>Plan-and-execute</Term>.** The model writes a full plan of steps first. Your harness (or a human) checks the plan, and only then does the loop carry out each step. Cursor's Plan Mode and Claude Code's plan workflows follow this idea: read and plan before touching any files.
+
+### Reflection and critic loops
+
+A <Term>Reflection loop</Term> adds a check after an action. Before moving on, the harness runs a test, a linter, or a second "critic" model call that asks: *did this step actually solve the problem?* If not, the failure message goes back into the loop so the agent can fix its own mistake.
+
+<Example>
+
+A coding agent edits a Python function, then a post-edit check runs `pytest`. Two tests fail. Instead of stopping and claiming success, the harness feeds the test output back into the next turn so the agent reads the error and fixes the bug.
+
+</Example>
+
+## Context management in long-running loops
+
+A model's <Term>Context window</Term> is finite, and long loops fill it fast. Every file read, search result, and error message piles up. As Anthropic's guide on context engineering explains, models suffer from "context rot" as the window fills with stale tool output: attention gets diluted and accuracy drops.
+
+Harnesses use three main tools to keep context clean:
+
+1. **Compaction.** When the conversation passes a token budget, the harness pauses, asks the model to summarise the oldest turns into a short note (keeping key decisions, file paths, and open problems while dropping raw tool dumps), and replaces the old messages with that summary.
+2. **External notes.** Instead of keeping every detail inside the chat history, the agent writes structured notes or state files (such as `TODO.md` or `progress.txt`) to disk and reads them only when needed.
+3. **Subagents.** For noisy tasks like searching fifty files, the lead agent spawns a <Term>Subagent</Term> with its own fresh context window. The subagent does the messy searching and returns only a short summary to the lead agent, keeping the main window clean.
+
+## Permission modes and approval flows
+
+Giving an agent tools that can write files, send emails, or run shell commands means a mistake can do real damage. A harness separates *what a tool can do* from *when it is allowed to run*.
+
+Most harnesses use a three-way <Term>Permission mode</Term> per tool:
+
+- **Allow.** Safe, read-only tools (like reading a note or checking stock) run right away with no prompt.
+- **Ask.** Tools that change state (like editing a file or issuing a refund) pause the loop and ask a human to approve the exact tool name and arguments.
+- **Deny.** Dangerous tools (like deleting records or dropping tables) are blocked in code before they ever run.
+
+<Flow
+  steps={[
+    { title: "1. Model asks", text: "Picks a tool and fills arguments" },
+    { title: "2. Permission check", text: "Allow, Ask a human, or Deny" },
+    { title: "3. Pre-tool hook", text: "Code checks path or safety rules" },
+    { title: "4. Run & post-hook", text: "Execute tool, log and trim output" },
+  ]}
+  caption="Every tool call passes through permissions and hooks before touching real data."
+/>
+
+## Hooks and guardrails around tool calls
+
+A <Term>Hook</Term> is a small piece of your own deterministic code that runs automatically at a fixed point in the loop, without waiting for the model to remember.
+
+- **Pre-tool hooks** run *before* a tool executes. They can block a dangerous argument (for example, stopping `write_file` from touching `.env` files even when `write_file` is normally allowed; in production, resolve full file paths and compare case-insensitively so tricks like `../.ENV` cannot slip past a simple text check), rewrite an input, or add a safety check.
+- **Post-tool hooks** run *after* a tool executes. They can log every call for auditing, format a file that was just edited, or trim a huge output before it enters the context window.
+
+Claude Code uses this exact pattern with `PreToolUse` and `PostToolUse` hooks: if a `PreToolUse` script exits with code `2`, the tool call is blocked deterministically, no matter what the prompt said. Together with input validation and output checks, hooks form the <Term>Guardrails</Term> that enforce your rules in code.
+
+## Trace logging and replay
+
+When an agent behaves strangely in production, you cannot fix what you cannot see. Printing text to a terminal disappears as soon as the window closes.
+
+A harness solves this with **trace logging**: writing a structured record of every event in a run to a file, usually in **JSONL** (JSON Lines, where each line is one self-contained JSON object). Each line records a sequence number, the event kind (`model_call` or `tool_result`), token counts, tool names, arguments, and outputs.
+
+With a JSONL trace on disk, you can do <Term>Trace replay</Term>: read the log back line by line to inspect every step and check total token usage, or feed those recorded model answers back into your harness to test changes with zero live API calls and zero cost.
+
+## Failure modes and harness defences
+
+Even with good tools, long-running agents fail in predictable ways. A solid harness builds a defence for each one:
+
+| Failure mode | What goes wrong | Harness defence |
+| --- | --- | --- |
+| **Infinite loops** | The model repeats the same failing tool call over and over | Set a hard `max_steps` limit and detect repeated identical calls |
+| **Goal drift** | After ten turns, the agent forgets the original task | Keep the user goal and a todo list pinned in context |
+| **Runaway cost** | One stuck loop burns thousands of output tokens | Track token usage on every call and stop at a dollar budget |
+| **Duplicate side effects** | A network timeout causes a retry that charges a card twice | Use idempotent tools with an <Term>Idempotency</Term> key |
+| **No off switch** | A background run keeps going when something looks wrong | Provide a kill switch or cancellation flag checked every step |
+
+<Mistake>
+
+Never rely on the model to stop itself when it is stuck or over budget. A model cannot count its own dollars or see a wall-clock timer. Always enforce step limits, cost caps, and tool blocks in Python code outside the model.
+
+</Mistake>
+
+## Agent Skills and choosing the right building block
+
+As you add more capabilities to an agent, dumping every workflow instruction into one giant system prompt makes the prompt slow, expensive, and confusing. **<Term of="Agent skill">Agent Skills</Term>** solve this with a simple open standard (hosted at `agentskills.io`).
+
+An Agent Skill is just a folder containing a required `SKILL.md` file, plus optional `scripts/`, `references/`, and `assets/` folders:
+
+```text
+refund-policy/
+├── SKILL.md          # YAML frontmatter (name, description) + instructions
+├── references/       # Optional docs read only when needed
+└── scripts/          # Optional scripts the agent can run
+```
+
+At startup, the harness reads only the `name` and `description` from each skill's `SKILL.md` frontmatter. Only when a user's task matches that description does the agent load the full `SKILL.md` instructions. This progressive loading keeps the context window lean.
+
+With four ways to extend an agent, beginners often mix them up. Use this table to pick the right one:
+
+| Building block | What it is | When to use it |
+| --- | --- | --- |
+| **Instruction file** (`CLAUDE.md`, `AGENTS.md`) | Short rules loaded at the start of every session | Project conventions, test commands, and rules that always apply |
+| **Agent Skill** (`SKILL.md` folder) | A procedure and optional scripts loaded on demand | Multi-step workflows needed only for specific tasks |
+| **Tool** | One callable function with a JSON schema | A single action, such as `read_note` or `check_stock` |
+| **MCP server** | A standalone program exposing a set of tools | Sharing the same tools safely across multiple apps or agents |
+
+## See it in code
+
+The examples below use a pretend provider (`fake_llm.py`) whose answers are written in advance, so they run with no API key, no internet, and no cost. Each file uses the real `openai` SDK pointed at that fake server. To run against the real OpenAI API, replace `client = openai_client(server)` with `client = OpenAI()`, import `OpenAI` from `openai`, remove the `fake_llm` lines, the `server = FakeServer([...])` block, and (in `harness_compact.py`) the `server.requests` line, then set your `OPENAI_API_KEY` environment variable.
+
+### 1. A mini harness with permissions, hooks, todos, and budgets
+
+This first file puts the core harness pieces together: a tool registry, `allow` / `ask` / `deny` permission rules, a `pre_hook` that blocks `.env` writes, a `post_hook` that logs previews, a todo list the agent updates, and both step and cost budgets.
+
+<Code file="coreai/harness_loop" note="The prices in this file are example prices only. Always check the provider's pricing page for current rates." />
+
+Notice how two different layers stop bad actions in Step 2: `ask_human` always answers yes in this demo so the run finishes automatically, yet `pre_hook` blocks writing to `.env` anyway, and `PERMISSIONS` blocks `delete_file` before any hook or function runs.
+
+### 2. Trace logging to JSONL and replaying a run
+
+The second file runs a short tool-calling loop, writes every model call and tool result as a JSON line to `trace.jsonl` in a temporary folder, and then replays the entire run from that file without calling the model again.
+
+<Code file="coreai/harness_trace" note="Using tempfile.TemporaryDirectory() keeps the trace file out of your project folder and cleans it up automatically." />
+
+Look at the replay output: `replay_trace` reads the saved JSONL file and prints each step, the tool result, the total input and output tokens, and the final answer with zero model calls.
+
+### 3. Context compaction when a token budget is passed
+
+The third file tracks an estimated token count across turns. When the history crosses `TOKEN_BUDGET`, `compact_history` asks the model to summarise the older turns into a short note, keeps the system prompt and the most recent message, and drops the bulky old text.
+
+<Code file="coreai/harness_compact" note="This demo estimates tokens from word count to avoid extra dependencies. Real apps use a tokenizer such as tiktoken." />
+
+Before compaction, the history is 70 estimated tokens (over the budget of 60). After compaction, it drops to 35 tokens and the final request sends only 3 messages instead of growing without limit.
+
+## Common mistakes
+
+- **"Upgrading to a bigger model will fix my agent."** If your harness lacks a step limit, clean tool errors, or context compaction, a bigger model will still loop and fail. Fix the harness first.
+- **"Putting 'never delete files' in `CLAUDE.md` makes it safe."** Instruction files are advisory context, not security controls. Enforce safety in permission rules, sandboxes, and pre-tool hooks.
+- **"Keep every tool output in chat history so the model remembers."** Raw tool dumps fill the context window and dilute attention. Compact old turns and offload state to external notes or subagents.
+- **"If a tool is allowed, I do not need hooks."** Permissions control *which* tool can run; hooks inspect and guard *what arguments* it receives and *what output* comes back.
+- **"Terminal print statements are enough for debugging."** Without a structured JSONL trace log, you cannot inspect token usage or replay a production failure after it happens.
+
+## Try it yourself
+
+This exercise takes about 15 minutes. You need Python and a terminal.
+
+1. Create a new folder and copy `harness_loop.py` and `fake_llm.py` into it. Install the OpenAI SDK with `python -m pip install openai`, then run `python harness_loop.py`. You should see Steps 1 through 4 print, ending with `Done. Cost: $0.000137` and `Saved files: {'summary.txt': 'Ship harness v1.'}`.
+2. Open `harness_loop.py` and lower `max_cost` in `run_harness` from `0.01` to `0.00005` (50 micro-dollars). Run the script again: Steps 1 and 2 will run, and then Step 3 will stop early with `Answer: Stopped: cost budget $5e-05 reached.` (`5e-05` is Python's scientific notation for `0.00005`).
+3. Restore `max_cost=0.01`. Now update `pre_hook` so that it also blocks any `write_file` call whose `text` contains the word `"PASSWORD"` (hint: check `args.get("text", "")`).
+4. Add a new `tool_call_reply` inside `server` (before the final `text_reply`) that tries to call `write_file` on `"notes.txt"` with `"PASSWORD=abc"`. Run `python harness_loop.py` and confirm that `pre_hook` blocks it cleanly while the rest of the run finishes.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Two teams use the exact same model, but Team B's agent is cheaper and far more reliable. What usually explains the difference?">
+
+Team B engineered a stronger agent harness around the model: clear tool permissions, pre- and post-tool hooks, context compaction, step and cost budgets, and trace logging.
+
+</Question>
+<Question q="Why should you enforce a '.env protection' rule in a pre-tool hook instead of only writing it in AGENTS.md or CLAUDE.md?">
+
+Instruction files are advisory context that a model can overlook or be tricked into ignoring. A pre-tool hook runs deterministic code before the tool executes, so the block is guaranteed.
+
+</Question>
+<Question q="What is the difference between compaction, external notes, and subagents for managing context?">
+
+Compaction summarises old turns inside the chat history when a token budget is passed. External notes save state to files outside the window. Subagents run noisy sub-tasks in a separate context window and return only a short summary.
+
+</Question>
+<Question q="How does trace logging to a JSONL file help after a run fails in production?">
+
+Each line records one model call or tool result with its inputs, outputs, and token counts, so you can inspect exactly what happened and replay the run without making new live API calls.
+
+</Question>
+<Question q="When should you package instructions as an Agent Skill (SKILL.md) instead of putting them in an instruction file?">
+
+Use an instruction file for short rules that always apply to every session, and an Agent Skill for a multi-step procedure that the agent should load only when a matching task arrives.
+
+</Question>
+</Quiz>

@@ -1,0 +1,9 @@
+Estimated prompt tokens: 10
+Real input tokens: 41
+Real output tokens: 24
+Cost of one call ($): 0.000016
+Cost of 100,000 such calls ($): 1.61
+Claude answer: A context window is the text a model reads at once.
+Claude input tokens: 38
+Claude output tokens: 15
+Claude cost of one call ($): 0.000011

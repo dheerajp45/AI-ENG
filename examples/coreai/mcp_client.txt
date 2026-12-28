@@ -1,0 +1,20 @@
+Server tools: ['search_orders', 'get_order', 'refund_order']
+Model asked for: search_orders
+    status = open
+    limit = 3
+Model asked for: refund_order
+    order_id = A100
+    amount_cents = 500
+    idempotency_key = refund-A100-1
+  consent asked for refund_order:
+    order_id = A100
+    amount_cents = 500
+    idempotency_key = refund-A100-1
+  answer: no
+Answer: Open orders: A100, A103, A106. I did not refund A100. The
+person said no.
+Tools sent to the model:
+   search_orders
+   get_order
+   refund_order
+First tool takes: limit, page, status

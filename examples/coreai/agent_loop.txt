@@ -1,0 +1,22 @@
+Workflow:
+  Refunds take 5 working days to arrive.
+Agent, with a forbidden tool call:
+  step 1: asks search_docs {"topic": "refund"}
+  step 1: our result
+    {"text":"Refunds take 5 working days to arrive."}
+  step 2: asks delete_all_orders {"confirm": "yes"}
+  step 2: our result
+    {"error":"delete_all_orders is not allowed for this agent"}
+  Final answer: Refunds take 5 working days to arrive.
+Agent, that never stops asking:
+  step 1: asks add_numbers {"a": 1, "b": 1}
+  step 1: our result
+    {"sum":2}
+  step 2: asks add_numbers {"a": 2, "b": 2}
+  step 2: our result
+    {"sum":4}
+  step 3: asks add_numbers {"a": 3, "b": 3}
+  step 3: our result
+    {"sum":6}
+  Stopped: the step limit of 3 was hit.
+Model calls made in part 3: 3

@@ -1,0 +1,259 @@
+## Why it matters
+
+Imagine you built the company help-desk bot from [RAG (Retrieval-Augmented Generation)](/modules/core-ai/t-rag). It answers simple questions like *"How many vacation days do we get?"* cleanly. Then your manager tries three harder questions:
+
+1. *"How much did the Orion Cloud fee rise in 2026?"* — The chunk says *"The service fee rose by 12%"*, without naming Orion Cloud or 2026, so vector search misses it.
+2. *"Who manages the engineer who built the Search API?"* — One document names the engineer; a completely different document names her manager.
+3. *"What are the main shared dependencies across all our engineering projects?"* — Top-3 vector search only sees three chunks, so it cannot summarize the whole library.
+
+Basic <Term>RAG</Term> (embed, fetch top-k, paste into a prompt) breaks on questions like these. Advanced RAG patterns fix those exact blind spots—but every extra step adds cost, <Term>Latency</Term>, and moving parts. The real skill is knowing which failure you have, fixing it with the simplest upgrade that works, and proving the gain with numbers.
+
+## Where basic RAG breaks
+
+Before adding new tools, sort the failing questions into four buckets. Each bucket points to a different fix:
+
+| Failure type | Example question | Why top-k vector search fails |
+| --- | --- | --- |
+| **Orphan chunk** | *"What was Acme's Q4 profit?"* | The chunk says *"Net profit rose 3%"* with no company name or year. |
+| **Multi-hop** | *"Who manages the Search API author?"* | No single chunk holds both the author and the manager. |
+| **Relational** | *"Which team owns the DB that Atlas uses?"* | Answer requires following a chain across 3+ documents (`Atlas -> Auth -> TokenDB -> Security`). |
+| **Global summary** | *"What are the top 5 risks in these 200 reports?"* | Fetching 3 or 5 chunks leaves 98% of the corpus unread. |
+
+<Note>
+
+If basic RAG fails on a simple single-fact question, do not jump to graphs or agents yet. Check your chunk size, headings, and `recall@k` from [the RAG lesson](/modules/core-ai/t-rag) first.
+
+</Note>
+
+## First upgrades: hybrid search and re-ranking
+
+When your evals show that relevant chunks exist in your documents but are not landing in the top 3 results, try two low-complexity upgrades before changing your architecture:
+
+1. **<Term>Hybrid search</Term>.** Combine semantic vector search (which matches meaning) with keyword search such as BM25 (which matches exact words, product codes, and names). Merge the two ranked lists—for example, by normalizing both scores to 0–1 and averaging them, or using Reciprocal Rank Fusion.
+2. **<Term>Re-ranking</Term>.** Fetch a wider net first—say, the top 20 chunks using fast vector + keyword search. Then pass those 20 `(question, chunk)` pairs to a slower, sharper **re-ranker** model (a cross-encoder) that reads the question and chunk side by side and keeps only the best 3.
+
+Hybrid search and re-ranking require no extra LLM calls at query time and work inside almost any existing RAG pipeline. Only move to heavier patterns when these two are not enough.
+
+## Contextual retrieval
+
+Even with hybrid search, a chunk can still be invisible if it lacks context. Suppose a 40-page financial report is split into 100 chunks. Chunk 47 says: *"The service fee rose by 12% after the July switch."* Neither vector search nor BM25 knows which product or year that sentence belongs to.
+
+**Contextual retrieval** (popularized by Anthropic) fixes this at indexing time. Before you embed a chunk or add it to your BM25 index, you ask an LLM to write a short, 1-to-2-sentence summary placing that chunk inside the whole document. Then you prepend that summary to the chunk:
+
+```python
+# Before: "The service fee rose by 12% after the July switch."
+# After:  "2026 Orion Cloud billing memo. The service fee rose by 12% after the July switch."
+```
+
+You store the enriched text for **both** embedding search and BM25 keyword search. In Anthropic's benchmarks, adding contextual embeddings and contextual BM25 cut retrieval failures by 49%, and adding re-ranking pushed that reduction to 67%.
+
+### Keeping indexing affordable with prompt caching
+
+Calling an LLM once per chunk sounds expensive if you have 10,000 chunks. That is where <Term>Prompt caching</Term> helps. The shared document text must come first in each prompt so later chunks match the same prefix. The first request costs extra to write the cache, and then chunks 2 through 100 reuse that cached prefix at a fraction of the normal input token price.
+
+## Query decomposition and multi-hop retrieval
+
+Sometimes every chunk has plenty of context, yet a single search still fails because the answer is split across two or more documents.
+
+Consider: *"Who manages the engineer who built the Search API?"*
+
+- Document A says: *"Maya Lin designed and built the Search API."*
+- Document B says: *"Maya Lin reports to VP David Okafor."*
+
+A single vector search for the whole question matches Document A (because of *"Search API"*), or neither clearly, and misses Document B because the original question never mentions *"Maya Lin"*.
+
+Two patterns work together to solve this:
+
+1. **Query decomposition.** Ask an LLM to break a complex question into smaller, searchable sub-questions—either in parallel (for comparisons like *"Compare Plan A and Plan B pricing"*) or in sequence.
+2. **Multi-hop retrieval.** Run the first sub-question, extract the missing bridge fact (*"Maya Lin"*), and plug that fact into the next search.
+
+<Flow
+  steps={[
+    { title: "1. Decompose", text: "Split question into Hop 1 and Hop 2" },
+    { title: "2. Hop 1 search", text: "Find who built the Search API -> Maya Lin" },
+    { title: "3. Hop 2 search", text: "Search for Maya Lin's manager -> David Okafor" },
+    { title: "4. Synthesize", text: "Combine both chunks into one cited answer" },
+  ]}
+  caption="Multi-hop retrieval chains searches together so the answer from Hop 1 unlocks Hop 2."
+/>
+
+Multi-hop retrieval works well when you know ahead of time that questions follow 2-to-3-step chains. When you do not know in advance how many searches a question will need, you need an agent.
+
+## Agentic RAG
+
+In a fixed pipeline, your code always runs the same steps: retrieve once, then answer. In **<Term>Agentic RAG</Term>**, an LLM agent controls the search tool itself, using the plan-act-observe loop you will study in [Agents, memory & MCP](/modules/core-ai/t-agents).
+
+When a user asks a question, the agent decides:
+
+- **Whether** to search at all (skipping search for *"Thanks!"* or simple follow-ups).
+- **What** query to send to the retriever (rewriting vague words into clear search terms).
+- **Whether the chunks are enough.** If the first search returns weak or incomplete chunks, the agent can rephrase the query, filter by a different team, or run a second hop before writing the final answer.
+
+<Example>
+
+A support agent receives: *"Can a contractor on the Starter plan use SSO?"* First it searches `SSO` and sees *"SSO requires Enterprise."* Then it notices it has not checked contractor rules, so it runs a second search for `contractor plan` before answering.
+
+</Example>
+
+Agentic RAG is flexible, but it is slower and less predictable than a fixed pipeline. Every extra loop adds another LLM call, and a poorly prompted agent can loop several times on a question that has no answer. Always put a strict maximum step limit (such as 3 or 4 searches) on the loop.
+
+## GraphRAG and LightRAG
+
+Multi-hop search and agentic RAG still struggle with **global summary** questions (*"What are the main themes across 500 incident reports?"*) and **deep relational** questions (*"How are Project Atlas and the Security team connected?"*).
+
+**<Term>GraphRAG</Term>** (introduced by Microsoft Research) solves both by building a **knowledge graph** during indexing. Instead of storing only isolated text chunks, an LLM reads each document and extracts:
+
+- **Entities** (people, teams, products, services).
+- **Relationships** between them (`Project Atlas --depends_on--> AuthService`).
+- **Community summaries**—short LLM-written summaries of tightly connected groups of entities.
+
+This graph unlocks two distinct search modes:
+
+- **Local search** starts from the entities named in the question, walks along their neighbouring edges in the graph, and gathers those connected facts plus the original text chunks. It beats pure vector search when you must connect dots across 3 or 4 documents.
+- **Global search** skips chunk-level vector search completely. Instead, it maps the question across the pre-built **community summaries** and combines the partial answers into a corpus-wide overview.
+
+### LightRAG: a lighter graph option
+
+Full Microsoft GraphRAG builds a hierarchy of community summaries, which takes many LLM calls to index and update. **LightRAG** is an open-source alternative that keeps a simpler entity-and-relation graph alongside vector search for both low-level (specific entity) and high-level (topic) queries, making updates cheaper when new documents arrive.
+
+Here is the shape of a LightRAG query in Python (not run here—this sketch leaves out the required `llm_model_func` and `embedding_func` arguments as well as `await rag.initialize_storages()`):
+
+```python
+# (not run here)
+from lightrag import LightRAG, QueryParam
+
+rag = LightRAG(working_dir="./graph_index")
+# modes: "naive", "local", "global", "hybrid", or "mix"
+answer = rag.query("How does Atlas connect to Security?", param=QueryParam(mode="hybrid"))
+```
+
+### When a knowledge graph beats vector search
+
+Reach for a knowledge graph only when your questions depend on **relationships across many documents** or **whole-corpus summaries**. If 90% of your questions ask about facts inside one or two paragraphs, a graph adds heavy indexing cost and maintenance for very little gain.
+
+## Multimodal RAG
+
+Real company knowledge is not just plain text. Product manuals, financial slides, and engineering docs are full of **charts, tables, screenshots, and scanned pages**. Plain text chunking either skips images or scrambles tables into unreadable lines.
+
+**<Term>Multimodal</Term> RAG** retrieves across text, tables, and images together. Teams use two main patterns:
+
+1. **Caption and index as text.** Use a vision LLM (covered in [Multimodal (vision)](/modules/core-ai/t-multimodal)) during ingestion to turn every chart, diagram, or table into a detailed text description, then index that description alongside normal text chunks.
+2. **Embed page images directly.** Models such as **ColPali** pass each PDF page image straight through a vision-language model to create visual embeddings, skipping fragile OCR and table parsers altogether. At query time, the top matching page images are sent straight to a multimodal LLM to answer.
+
+Here is the shape of querying a multimodal index in LlamaIndex (not run here):
+
+```python
+# (not run here)
+from llama_index.core.indices import MultiModalVectorStoreIndex
+
+index = MultiModalVectorStoreIndex.from_documents(mixed_docs)
+retriever = index.as_retriever(similarity_top_k=3, image_similarity_top_k=2)
+results = retriever.retrieve("Which quarter had the highest cloud spend?")
+```
+
+## The price tag and how to choose
+
+Every advanced pattern trades simplicity, speed, and money for better answers on specific hard questions.
+
+| Pattern | Best at fixing | Extra cost and latency | Complexity |
+| --- | --- | --- | --- |
+| **Hybrid + re-rank** | Exact names, codes, noisy top-k | Small cross-encoder step | Low |
+| **Contextual retrieval** | Orphan chunks missing doc context | 1 LLM call per chunk at index time (cheaper with caching) | Low–Medium |
+| **Query decomp + multi-hop** | 2–3 step bridge questions | 2–4x LLM and search calls per query | Medium |
+| **Agentic RAG** | Unpredictable, open-ended research | Variable LLM loop per query | Medium–High |
+| **GraphRAG / LightRAG** | Cross-doc links, global summaries | Heavy LLM extraction at index time | High |
+| **Multimodal RAG** | Charts, diagrams, scanned PDFs | Vision model at index and/or query time | Medium–High |
+
+<Mistake>
+
+Do not pick an architecture because it sounds impressive. GraphRAG on a 20-page FAQ adds days of engineering and a much larger indexing bill for zero improvement over hybrid search.
+
+</Mistake>
+
+### Let evals make the decision
+
+Use an <Term>Eval</Term> set of 20 to 50 real failing questions before you build anything fancy:
+
+1. **Tag each failure** (orphan chunk, multi-hop, global summary, or visual table).
+2. **Measure baseline <Term>Recall@k</Term>** and answer faithfulness.
+3. **Add one pattern** targeting your biggest failure bucket—usually hybrid search + re-ranking or contextual retrieval first.
+4. **Re-measure** recall, latency, and cost per query. Keep the pattern only if the gain is worth the extra bill and complexity.
+
+## See it in code
+
+The three examples below run locally with no API key. Embedding and similarity search are real, using `all-MiniLM-L6-v2` and `numpy` (the first run downloads the ~90 MB embedding model once, then runs offline). For the LLM calls, the scripts use a pretend provider (`fake_llm.py`) whose answers are written in advance; in real code, replace the `FakeServer` lines with `client = OpenAI()` (with `OPENAI_API_KEY` set).
+
+### 1. Contextual retrieval (recall gain)
+
+This script takes four short chunks that lost their document headers, asks the model for a 5-word context prefix per chunk, and compares hybrid `recall@1`—the fraction of test questions where the expected chunk ranks #1—using 50% vector similarity and 50% BM25 keyword score before and after adding context.
+
+<Code file="coreai/arag_contextual" />
+
+Plain `recall@1` is `0.667`: the top chunk was right for 2 of the 3 test questions, because `c0` never mentions *"Orion Cloud"* or *"2026"*. Adding the short context prefix lifts `recall@1` to `1.0`.
+
+### 2. Query decomposition and multi-hop retrieval
+
+Here, no single document names both the Search API and the VP who manages its author. The script decomposes the question into two steps, runs Hop 1 to find *"Maya Lin"*, and uses that answer to run Hop 2.
+
+<Code file="coreai/arag_multihop" />
+
+The decomposed plan is only printed (`{x}` is a placeholder showing where the Hop 1 answer goes); the hop questions themselves are fixed in the code. Look at how Hop 1 retrieves `doc_a` (`score=0.778`), extracts `Maya Lin`, and feeds that name into Hop 2 so `doc_b` (`score=0.678`) surfaces cleanly.
+
+### 3. Tiny knowledge graph: local vs global search
+
+This example stores entities and relationships in a plain Python dictionary (`GRAPH`) and compares it with `top-2` vector search on a 3-hop relational question and a corpus-wide summary question.
+
+<Code file="coreai/arag_graph" />
+
+Here, `top-2` vector search runs only on the 3-hop local question: it returns `n0` and `n2`, skipping `n1` (`AuthService uses TokenDB`), so the link between Atlas and TokenDB is broken. Walking the graph recovers the full 3-hop chain, while the global summary question skips vector search and counts incoming edges (`in_degree`) across `GRAPH`.
+
+## Common mistakes
+
+- **"Jumping straight to GraphRAG or Agentic RAG."** Always test hybrid search, re-ranking, and contextual retrieval first—they solve most retrieval misses at a fraction of the complexity.
+- **"Adding context to embeddings but forgetting BM25."** Contextual retrieval works best when the prepended summary is indexed by both your vector store and your keyword (BM25) index.
+- **"Letting an agentic RAG loop run without a step cap."** Without a `max_steps` limit, an agent can burn tokens searching in circles when an answer is missing.
+- **"Using global graph search for simple fact lookups."** Global search summarizes communities across the whole corpus, which is slow and noisy for a single-entity question.
+- **"Shipping an advanced pattern without measuring before and after."** If you did not measure `recall@k`, latency, and cost before and after, you are guessing whether the complexity paid off.
+
+## Try it yourself
+
+This takes about 15 minutes.
+
+1. Create a new folder, copy `fake_llm.py` and `arag_contextual.py` into it, and install the packages you need:
+   `python -m pip install openai numpy sentence-transformers`
+2. Run `python arag_contextual.py` and check that plain `recall@1` is `0.667` and contextual `recall@1` is `1.0`.
+3. Add a fifth chunk `("c4", "The daily meal cap is $45.")` to `CHUNKS`, add a matching `text_reply("2026 Berlin travel policy.")` to `server`, and add a fourth test question `("What is the Berlin travel meal cap?", "c4")` to `TESTS`.
+4. Run `python arag_contextual.py` again and compare plain vs contextual `recall@1`.
+5. Bonus: open `arag_graph.py`, add `("n5", "Project Comet depends on AuthService.")` to `NOTES` and `"Project Comet": [("depends_on", "AuthService")]` to `GRAPH`, and run it again. Watch `Incoming counts` for `'AuthService'` change from `2` to `3` (the fake LLM's final sentence is fixed, so only the printed counts update).
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Your RAG bot misses questions because chunks say 'the fee rose 12%' without naming the product or year. Which pattern fixes this most directly?">
+
+Contextual retrieval. Prepending a short LLM-generated context (naming the product, year, and document) to each chunk before embedding and BM25 indexing restores the missing keywords and meaning with low query-time cost.
+
+</Question>
+<Question q="Why does single-shot vector search fail on 'Who manages the engineer who built the Search API?' and how does multi-hop retrieval fix it?">
+
+No single chunk contains both the Search API and the manager's name, and the question never mentions the engineer's name. Multi-hop retrieval decomposes the question, runs Hop 1 to find the engineer's name, and uses that name in Hop 2 to retrieve the manager's chunk.
+
+</Question>
+<Question q="In GraphRAG, when do you use local search vs global search?">
+
+Use local search for questions about specific entities and their multi-hop relationships across documents. Use global search for corpus-wide summary questions (such as main themes or shared hubs) that require combining community summaries across the entire dataset.
+
+</Question>
+<Question q="What is the main risk of Agentic RAG compared to a fixed retrieval pipeline, and how do you guard against it?">
+
+Agentic RAG adds extra LLM calls, higher latency, and unpredictable loops if the agent keeps searching when an answer is not in the documents. Guard against it by capping the maximum number of search steps and logging every tool call.
+
+</Question>
+<Question q="How should you decide whether an advanced RAG pattern is worth keeping in production?">
+
+Tag your failing questions, measure baseline `recall@k`, faithfulness, latency, and cost per query, then add one pattern targeting your biggest failure bucket and re-measure. Keep it only if the measured quality gain justifies the added cost and complexity.
+
+</Question>
+</Quiz>

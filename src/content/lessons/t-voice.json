@@ -1,0 +1,62 @@
+{
+  "lead": "How to turn speech into text, speak answers back, and keep a live voice conversation fast enough to feel natural.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Voice agents",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/voice-agents",
+      "usedFor": "Comparing chained voice pipelines with realtime speech-to-speech models."
+    },
+    {
+      "title": "Realtime API",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/realtime",
+      "usedFor": "WebSocket and WebRTC connections, session events, and audio streaming."
+    },
+    {
+      "title": "Speech to text (Transcription)",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/transcription",
+      "usedFor": "Recorded-file vs live transcription, supported formats, and the 25 MB limit."
+    },
+    {
+      "title": "Text to speech",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/text-to-speech",
+      "usedFor": "Built-in voices, audio output formats, and streaming speech responses."
+    },
+    {
+      "title": "API pricing",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/pricing",
+      "usedFor": "Audio token and per-minute billing concepts for speech and realtime models."
+    },
+    {
+      "title": "Whisper",
+      "by": "OpenAI, GitHub",
+      "year": "2026",
+      "url": "https://github.com/openai/whisper",
+      "usedFor": "Running the open-source Whisper model locally with Python and ffmpeg."
+    },
+    {
+      "title": "Universals and cultural variation in turn-taking in conversation",
+      "by": "Tanya Stivers and others, PNAS",
+      "year": "2009",
+      "url": "https://www.pnas.org/doi/10.1073/pnas.0903616106",
+      "usedFor": "Why human conversation gaps sit around 200 to 300 milliseconds."
+    },
+    {
+      "title": "wave — Read and write WAV files",
+      "by": "Python Software Foundation",
+      "year": "2026",
+      "url": "https://docs.python.org/3/library/wave.html",
+      "usedFor": "Building and reading WAV audio clips with Python's standard library."
+    }
+  ]
+}

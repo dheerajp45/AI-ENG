@@ -1,0 +1,18 @@
+Rows read: 12
+Row 4: role 'chef' is not allowed
+Row 7: assistant text is empty
+Row 9: duplicate of row 2
+Valid unique rows: 9
+
+Split (seed 7): train=7, test=2
+  test question: When do you open on Saturday?
+  test question: Do you have birthday candles?
+
+Train JSONL lines: 7
+Each line parses back: True
+
+Content tokens (o200k_base): total=429
+Average per example: 47.7
+Longest example: 52 tokens
+Train tokens: 333
+Test tokens: 96

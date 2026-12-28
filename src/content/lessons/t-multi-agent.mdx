@@ -1,0 +1,285 @@
+## Why it matters
+
+A small shop starts with one support assistant. Soon it handles orders, card refunds, returns and product notes. The prompt and tool list grow. After long chats, the assistant mixes up orders or forgets a rule. The team wonders if several helpers would do better.
+
+A system where several agents share one job is a <Term>Multi-agent system</Term>. Each helper gets a narrow job, such as payments or damaged items. This can work well, but it costs more and adds new ways to fail. This lesson shows three patterns, a short tour of common frameworks, and when each choice is worth it.
+
+## Start with one agent
+
+One <Term>Agent</Term> is one model in a loop. It has one prompt, one tool list and one context window. It reads, calls tools, reads results, and repeats until it can answer. You built this loop in the lessons on [agents](/modules/core-ai/t-agents) and [tool calling](/modules/core-ai/t-tool-calling).
+
+One agent wins when the work needs one skill, one tool set and one conversation. A shop FAQ bot fits. So does a helper that turns a support email into a refund request.
+
+Split only when one of these is true:
+
+- Two parts need different instructions or tools, and one prompt keeps confusing them.
+- One part creates long tool results that crowd out the main chat.
+- Independent parts can run at the same time.
+
+Splitting too early has a price. Every helper is another model loop with its own prompt and calls. Any helper can be wrong. The link between helpers can break. Each call adds tokens.
+
+| | One agent | Several agents |
+| --- | --- | --- |
+| Fits | One skill, tool set and chat | Different skills, tools or clean windows |
+| Cost | One prompt per step | Every helper adds calls |
+| Debugging | One transcript | Several transcripts |
+
+Start with one agent and good tools. Add a helper only when you can name the problem it solves.
+
+<Mistake>
+
+More agents do not automatically mean better answers. A clear prompt and three well-named tools often beat a team that spends its time passing messages.
+
+</Mistake>
+
+## The supervisor pattern
+
+The <Term>Supervisor pattern</Term> keeps one lead agent in charge. The lead splits the job and calls a specialist for each task. Each specialist works alone and returns a short result. The lead uses those results to decide the next step and write the final reply.
+
+A specialist is called like a tool. The lead does not hand over the customer. It asks a question and gets an answer back. The lead never sees the specialist's records or long policy notes, only the few sentences sent back.
+
+Your code runs the loop. The model only asks for a tool. Your code calls the specialist, sends back the result, and calls the lead again. This is the same tool loop you built before, with a specialist behind one of the tools.
+
+<Flow
+  steps={[
+    { title: "Lead asks", text: "Calls a specialist as a tool" },
+    { title: "Specialist works", text: "Own prompt, tools and window" },
+    { title: "Result returns", text: "Short answer goes to the lead" },
+    { title: "Lead replies", text: "Lead writes the final answer" },
+  ]}
+  caption="The lead stays in charge from the first question to the final reply."
+/>
+
+Your code still checks each call. If the model invents `ask_manager` or sends empty arguments, return an error result. Do not crash and do not run an unknown tool.
+
+## Handoffs: the specialist takes over
+
+A <Term>Handoff</Term> moves control of the conversation to another agent. The specialist then talks to the customer directly. It keeps the chat until it finishes or hands off again.
+
+Think of a clinic front desk. The receptionist sends you to the right doctor, but does not explain the treatment. A triage agent can greet a customer and pass a billing problem to a billing agent. Billing asks follow-up questions, runs tools and writes the reply.
+
+The conversation must travel with the handoff. Otherwise the customer repeats everything. Your code adds the handoff to the shared history and switches the active prompt and tools. In the OpenAI Agents SDK, a handoff appears to the model as a tool named `transfer_to_` plus the agent name, so a "Refund Agent" becomes `transfer_to_refund_agent`. A handoff does not return control on its own. If the specialist should give control back, you register a handoff back to the first agent and tell the specialist when to use it.
+
+Use a handoff when the specialist should own the rest of the chat. Use a supervisor when a lead must combine answers or check the result first.
+
+## Shared state or separate windows
+
+With a handoff, agents often share state: one message list that grows each turn. Every tool call and result is added. This is easy to follow because one transcript tells the whole story.
+
+Size is the problem. Every turn sends the whole list again. Tool results can be long and full of raw records the next agent does not need. Each extra token costs money and adds noise. If the list fills the context window, the request fails.
+
+The other choice is an isolated window for each helper. The lead writes a task. The helper sees only that task, works with its own tools, and returns a summary. The lead's window holds the question and a few short results. This is <Term>Context isolation</Term>, and it is one of the best reasons to use helpers.
+
+<Example>
+
+Anthropic's engineering team described a research system with one lead agent and several search subagents. Each subagent worked in its own clean context window and sent back a condensed summary, not its whole search trail. The lead saved its plan to memory, so the plan survived long runs. Anthropic's guide on context for agents says such a summary is often about 1,000 to 2,000 tokens, even when the subagent read far more.
+
+</Example>
+
+Isolation has a cost. A helper cannot see the chat unless you send what it needs. Write a self-contained task and ask for a clear answer shape. When several steps share facts, keep them in a small typed record or a file, not in a long chat.
+
+## Run independent work in parallel
+
+Independent work can run at the same time. A customer asking about prices, delivery and screen damage needs three separate checks. One helper can check each topic. None needs another's answer first. Run them together and the wait is close to the slowest one, not the sum.
+
+Parallel work fails when tasks are sequential. Finding an order, checking its charges and deciding on a refund is a chain. Each step needs a fact from the step before. Run them at once and later helpers have nothing to work with.
+
+In Python, `asyncio.gather` starts several jobs and waits for all of them. A semaphore caps how many run at once. That cap matters: ten helpers on a slow API can hit rate limits. Also catch errors inside each helper. An error that escapes `gather` can hide the other results.
+
+## Count the cost of coordination
+
+Every helper is another model call. It repeats its instructions, reads its task and often runs tools. The lead repeats its own prompt and history on every turn. In the parallel example below, four agents use 1,486 tokens and one agent uses 262. The difference is 1,224 extra tokens. The ratio is 5.7: the four-agent run uses 5.7 times as many tokens as the one-agent run.
+
+Anthropic reported that agents in general use about 4 times more tokens than chat, and multi-agent systems about 15 times more. In its own test, token use alone explained about 80% of the variance in performance. Extra tokens bought better open-ended research there. For three short notes, they mostly buy overhead.
+
+Using the example prices in the code, 1,000 questions cost $0.2262 for four agents and $0.0494 for one. Those are practice prices. Check the provider's [pricing page](https://developers.openai.com/api/docs/pricing) for today's bill.
+
+Waiting time and debugging also grow. A lead that calls one helper and waits, then calls another, adds rounds. One request can create many model calls, each with its own prompt and tools. <Term>Tracing</Term> records every call, tool, token count and time under one request ID. Read the trace before changing a prompt.
+
+## Plan for failure
+
+Multi-agent systems bring four common failures.
+
+| Failure | What it looks like | Guard |
+| --- | --- | --- |
+| Wrong specialist | A billing question goes to returns, or both are called | Clear names; check routing; allow a human path |
+| Dropped handoff | The switch is lost or rejected; the customer repeats details | Check in code; save the switch in history; test full chats |
+| Conflicting writes | Two helpers refund or edit the same order | One writer; helpers propose, code commits; locks and idempotency keys |
+| Runaway fan-out | Helpers spawn more helpers, or one loops | Step limit, depth limit, concurrency cap, token budget |
+
+These are <Term>Guardrails</Term>: small pieces of ordinary code that limit what a model can do. Start with a maximum number of steps, a cap on helpers running at once, and one owner for changes to real data.
+
+Three words in that table need a plain meaning. A **lock** lets only one helper change a record at a time, so a second helper must wait. An **idempotency key** is a unique ID sent with a write, so a retried request, such as a second refund attempt, is applied only once. **Fan-out** means how many helpers one request starts. A depth limit stops helpers from starting helpers, and a concurrency cap sets how many run at the same moment.
+
+The conflicting-write guard is easy to forget. Two helpers can each be right and still do harm. If one refunds an order while another edits it, the last write wins. Let helpers read and propose, and let one piece of code apply the change. The [guardrails lesson](/modules/core-ai/t-guardrails) covers approvals.
+
+## Frameworks: what they add
+
+A framework gives you ready parts, such as a graph of steps, saved checkpoints, handoff tools or a team of agents. It does not remove the need to understand the patterns above. Each snippet below is marked "not run here". Its names were compared with the official docs on 28 December 2026. Frameworks change often, so check each name again before you copy a snippet.
+
+### LangGraph: graphs, checkpoints and pauses
+
+LangGraph describes a workflow as a graph. The graph has shared state, nodes (steps) and edges (the links between steps). Its checkpointer saves state after steps, so a run can resume after a failure. Its interrupt feature pauses a run for a person to approve something. The run continues later when your code sends a resume value. This fits a refund that needs a manager's yes.
+
+```python
+# (not run here) LangGraph docs, checked 28 Dec 2026.
+from langgraph.types import Command, interrupt
+from langgraph.checkpoint.memory import InMemorySaver
+
+def approve_refund(state):
+    ok = interrupt("Approve a $24.50 refund?")  # pauses here
+    return {"approved": ok}
+# builder.compile(checkpointer=InMemorySaver())
+# graph.invoke(Command(resume=True), config, version="v2")
+```
+
+The in-memory saver is only for practice. Real apps need a durable saver that survives a restart.
+
+### OpenAI Agents SDK: handoffs and agents as tools
+
+The OpenAI Agents SDK has both patterns. A handoff passes the chat to another `Agent`. Agents as tools keep the manager in charge: the manager calls `Agent.as_tool()` on a specialist, and the specialist returns a result. Use the handoff when the specialist should own the reply, and the tool when the manager should keep the reply.
+
+```python
+# (not run here) OpenAI Agents SDK docs, checked 28 Dec 2026.
+from agents import Agent, Runner
+
+billing = Agent(name="Billing", instructions="Answer billing questions.")
+triage = Agent(
+    name="Triage",
+    instructions="Route billing questions to billing.",
+    handoffs=[billing],
+)
+# Inside an async function:
+# result = await Runner.run(triage, "I was charged twice")
+# print(result.final_output)
+```
+
+### Pydantic AI: typed agents and delegation
+
+Pydantic AI builds agents with typed inputs and outputs. You delegate by writing a tool that runs a second agent. The delegate gets its own message history and never sees the parent chat. The tool can pass along usage, so the total token count still adds up. Pydantic AI Harness also offers a ready-made capability named `SubAgents`, which exposes one `delegate_task(agent_name, task)` tool. Check its import path in the Harness docs before you use it.
+
+```python
+# (not run here) Pydantic AI docs, checked 28 Dec 2026.
+from pydantic_ai import Agent, RunContext
+
+billing = Agent("openai:gpt-6-luna", instructions="Check charges.")
+lead = Agent("openai:gpt-6-luna", instructions="Help the customer.")
+
+@lead.tool
+async def ask_billing(ctx: RunContext, question: str) -> str:
+    r = await billing.run(question, usage=ctx.usage)
+    return r.output
+```
+
+### CrewAI: roles, tasks and crews
+
+CrewAI groups agents into a crew. Each agent has a role, a goal and a backstory. Each task has a description and an expected output. A crew runs its tasks in a process. The quickstart keeps agents, tasks and the crew in JSONC config files, and Python loads and starts them. The docs also describe a classic project with YAML files (`config/agents.yaml` and `config/tasks.yaml`) and the `@CrewBase` decorator. CrewAI Flows add steps around the crew. A plain loop is shorter when you do not need roles or a team process.
+
+```python
+# (not run here) CrewAI quickstart, checked 28 Dec 2026.
+from pathlib import Path
+from crewai.project import load_crew
+
+def kickoff_content_crew(inputs: dict):
+    crew, default_inputs = load_crew(Path(__file__).with_name("crew.jsonc"))
+    return crew.kickoff(inputs={**default_inputs, **inputs})
+```
+
+### AutoGen: archived history
+
+AutoGen was Microsoft's library for agents that talk to each other in a chat. In November 2026 its repository was archived. Microsoft says it is no longer maintained and points new users to Microsoft Agent Framework. Read AutoGen code you already have, and use the migration guide for new work. This is why no AutoGen snippet appears here.
+
+### Google ADK: an open-source agent kit
+
+The Agent Development Kit (ADK) is open source under the Apache 2.0 licence. It works with many models, and it has SDKs for Python, TypeScript, Go, Java and Kotlin. Its multi-agent pattern is a coordinator agent that works with a set of sub-agents. Google Cloud can run ADK agents on Agent Runtime, Cloud Run or GKE. The snippet only shows the import, because the constructor fields change between versions.
+
+```python
+# (not run here) Google ADK docs, checked 28 Dec 2026.
+from google.adk.agents import LlmAgent
+# Build an LlmAgent, then give a coordinator agent its
+# sub-agents. See the ADK multi-agent docs for the fields.
+```
+
+### When to skip frameworks
+
+A hand-rolled loop is often enough. It is one `while` loop, a few tools, a step limit and a log. You own every line, so debugging is easy. Add a framework when you need one named pattern, such as checkpoints and pauses, typed delegation or handoffs, and you cannot build it cleanly yourself. Until then, a loop is the better product.
+
+## See it in code
+
+The examples use a pretend provider. Its answers are written in advance, so the output is fixed and needs no key and no internet. To make a real version, change these lines in each file:
+
+- Delete the `from fake_llm import (...)` block.
+- Delete the `FakeServer(...)` setup, including the scripted replies inside it, and the `tool_call_reply` and `text_reply` helpers.
+- Delete any line that reads `server.requests`. None of these three examples has one, but the file header says to check.
+- Replace `client = openai_client(server)` with `client = OpenAI()`.
+- In the parallel example only, also delete the `single_server` setup and replace `single_client = openai_client(single_server)` with `single_client = OpenAI()`.
+- Set the `OPENAI_API_KEY` environment variable in your system. Never put the key in the code.
+
+Each example shows the real line in a comment.
+
+The first example is a supervisor. One lead agent calls two specialists as tools. Each specialist starts with a fresh window, and only the short results return to the lead.
+
+<Code file="coreai/magent_supervisor" />
+
+The second example is a handoff. The triage agent passes the chat to billing. Billing then talks to the customer, and the history keeps every step.
+
+<Code file="coreai/magent_handoff" />
+
+The third example runs three specialists at the same time. It caps the number of running specialists at two, then compares the total tokens with one agent that reads all the notes at once.
+
+<Code file="coreai/magent_parallel" />
+
+## Common mistakes
+
+- **"More agents make the answer better."** Extra helpers add calls, tokens and new ways to fail. Prove a helper earns its cost with a test first.
+- **"A handoff is the same as calling a tool."** A tool returns a result to the caller. A handoff moves the conversation to a new owner, so the old agent may not speak again.
+- **"Running everything in parallel is always faster."** Only independent tasks can run together. A chain of dependent steps must run in order.
+- **"Helpers can share one chat and nothing will go wrong."** A long shared list fills the window and costs more. Send each helper only what it needs.
+- **"A framework will make the design for me."** Frameworks run the pattern you choose. They do not choose it. Start with the problem and the simplest loop.
+
+## Try it yourself
+
+About 15 minutes. You will change the supervisor example so it has a third specialist.
+
+1. Make a new folder. Copy `fake_llm.py` and `magent_supervisor.py` into it. Open a terminal in that folder and run `python -m pip install openai`.
+2. Run `python magent_supervisor.py` once. Save the output so you can compare it later.
+3. Add a third specialist called `ask_delivery`. Give it a short prompt and a short answer for a late parcel. Add it to the list of supervisor tools, and to the `SPECIALISTS` dictionary.
+4. In the `FakeServer` list, make the first reply ask for all three specialists. Then add one reply for the new specialist, placed after the two existing specialist replies and before the final reply. The replies are used in order, so the list order matters.
+5. Run the file again. The output should show three specialist calls and larger token totals. Changing the question text alone does not change the run: the scripted replies decide which specialists run. For this step, keep the question as it is and check that your scripted replies call all three specialists.
+6. Write two sentences: did the third specialist earn its extra tokens for this question, and what would you test before you kept it?
+
+## Check yourself
+
+<Quiz>
+
+<Question q="When is one agent a better choice than several agents?">
+
+When one skill, one tool set and one conversation are enough. Add helpers only when you can name a clear problem they solve, such as very different tools or long tool results that crowd out the main chat.
+
+</Question>
+
+<Question q="What is the difference between a supervisor and a handoff?">
+
+In the supervisor pattern, the lead stays in charge and gets short results from specialists. In a handoff, the specialist takes over the conversation and talks to the customer directly until it finishes or hands off again.
+
+</Question>
+
+<Question q="Why does a subagent with its own context window protect the main chat?">
+
+The subagent reads and works in its own window, and sends back only a short summary. The lead's window keeps the question and a few short results, not the full search trail or raw records.
+
+</Question>
+
+<Question q="Why can parallel helpers make a task worse?">
+
+When one step needs the output of another, the helpers run without the facts they need. Parallel work only helps when the tasks are independent of each other.
+
+</Question>
+
+<Question q="Which framework is archived, and what should you use for new work?">
+
+AutoGen is archived. Microsoft says it is no longer maintained and points new users to Microsoft Agent Framework.
+
+</Question>
+
+</Quiz>

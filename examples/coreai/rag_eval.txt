@@ -1,0 +1,11 @@
+Q: How many days off do employees receive?
+  expected=pto | top2=['pto', 'remote'] | @1=True
+Q: Can I work remotely on Fridays?
+  expected=remote | top2=['remote', 'pto'] | @1=True
+Q: What is the daily food budget on a trip?
+  expected=travel | top2=['travel', 'travel'] | @1=True
+Q: Which flight class should I pick for short trips?
+  expected=travel | top2=['travel', 'pto'] | @1=True
+
+recall@1 = 1.0
+recall@2 = 1.0

@@ -1,0 +1,111 @@
+{
+  "lead": "How to work with coding agents: short instruction files, specs and checks, small verified steps, careful review, safe permissions, and what SWE-bench can and cannot tell you.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "AGENTS.md",
+      "by": "Agentic AI Foundation (agents.md)",
+      "year": "2026",
+      "url": "https://agents.md/",
+      "usedFor": "What AGENTS.md is, the sections it usually holds, nested files in monorepos, and why it is called a README for agents."
+    },
+    {
+      "title": "Custom instructions with AGENTS.md",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/codex/guides/agents-md",
+      "usedFor": "How Codex finds AGENTS.md from the global file down to the current folder, and its default size cap."
+    },
+    {
+      "title": "How Claude remembers your project",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://code.claude.com/docs/en/memory",
+      "usedFor": "CLAUDE.md locations and imports, reading AGENTS.md when no CLAUDE.md exists, and that CLAUDE.md is context rather than enforced configuration."
+    },
+    {
+      "title": "Best practices for Claude Code",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://code.claude.com/docs/en/best-practices",
+      "usedFor": "Giving the agent a check to run, deterministic rules versus advice, permission examples, and the checklist for unattended runs."
+    },
+    {
+      "title": "Rules",
+      "by": "Cursor",
+      "year": "2026",
+      "url": "https://cursor.com/docs/context/rules",
+      "usedFor": "Editor rules in .cursor/rules, the four ways a rule can apply, and the warning that AI guidance is not a security control."
+    },
+    {
+      "title": "Spec Kit",
+      "by": "GitHub",
+      "year": "2026",
+      "url": "https://github.com/github/spec-kit",
+      "usedFor": "A toolkit that walks a coding agent through a spec-first workflow."
+    },
+    {
+      "title": "Configure permissions",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://code.claude.com/docs/en/permissions",
+      "usedFor": "Permission modes, and how allow, ask and deny rules are evaluated."
+    },
+    {
+      "title": "Bash sandboxing overview",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://code.claude.com/docs/en/sandboxing",
+      "usedFor": "What the optional sandbox limits, where it runs, and its limits as a security boundary."
+    },
+    {
+      "title": "Agent approvals and security",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/codex/agent-approvals-security",
+      "usedFor": "Sandbox modes, approval policies, default network access, and protected folders in Codex."
+    },
+    {
+      "title": "git-worktree",
+      "by": "Git project",
+      "year": "2026",
+      "url": "https://git-scm.com/docs/git-worktree",
+      "usedFor": "Creating and removing extra working trees so parallel branches do not share one folder."
+    },
+    {
+      "title": "Effective harnesses for long-running agents",
+      "by": "Anthropic",
+      "year": "2025",
+      "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+      "usedFor": "Why long agent runs fail, and fixes such as one feature at a time, progress notes, and not editing tests."
+    },
+    {
+      "title": "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?",
+      "by": "Jimenez and others, arXiv",
+      "year": "2024",
+      "url": "https://arxiv.org/abs/2310.06770",
+      "usedFor": "The original benchmark: 2,294 real GitHub issues from 12 Python repositories, with tests hidden from the model."
+    },
+    {
+      "title": "SWE-bench official leaderboards",
+      "by": "SWE-bench team",
+      "year": "2026",
+      "url": "https://www.swebench.com/",
+      "usedFor": "The benchmark family: full, Verified, Lite, Multilingual and Multimodal sets."
+    },
+    {
+      "title": "Introducing SWE-bench Verified",
+      "by": "OpenAI",
+      "year": "2024",
+      "url": "https://openai.com/index/introducing-swe-bench-verified/",
+      "usedFor": "FAIL_TO_PASS and PASS_TO_PASS tests, the review by 93 Python developers, and the 500-task Verified set."
+    },
+    {
+      "title": "Not all AI-assisted programming is vibe coding (but vibe coding rocks)",
+      "by": "Simon Willison",
+      "year": "2025",
+      "url": "https://simonwillison.net/2025/Mar/19/vibe-coding/",
+      "usedFor": "Karpathy's origin of vibe coding, the definition, and the rule about only committing code you can explain."
+    }
+  ]
+}

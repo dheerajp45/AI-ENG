@@ -1,0 +1,52 @@
+Docs embedded: 10 x 384 numbers
+
+Query: my bicycle went missing
+  Keyword (BM25):
+    1. 4.379 The bicycle is missing since yesterday.
+    2. 1.934 I lost my bike near the train station.
+  Semantic:
+    1. 0.863 The bicycle is missing since yesterday.
+    2. 0.704 I lost my bike near the train station.
+    3. 0.246 Our bike repair shop fixes flat tyres fast.
+  Hybrid (RRF):
+    1. The bicycle is missing since yesterday.
+    2. I lost my bike near the train station.
+    3. Our bike repair shop fixes flat tyres fast.
+  Hybrid + re-rank:
+    1. The bicycle is missing since yesterday.
+    2. I lost my bike near the train station.
+    3. Our bike repair shop fixes flat tyres fast.
+
+Query: password reset
+  Keyword (BM25):
+    1. 4.108 Reset your password from the login page.
+  Semantic:
+    1. 0.676 Reset your password from the login page.
+    2. 0.143 Refunds are possible within 30 days of purchase.
+    3. 0.140 Gift cards never expire and cannot be refunded.
+  Hybrid (RRF):
+    1. Reset your password from the login page.
+    2. Refunds are possible within 30 days of purchase.
+    3. Gift cards never expire and cannot be refunded.
+  Hybrid + re-rank:
+    1. Reset your password from the login page.
+    2. Refunds are possible within 30 days of purchase.
+    3. Gift cards never expire and cannot be refunded.
+
+Query: is the shop open on holidays
+  Keyword (BM25):
+    1. 7.163 Our shop is closed on public holidays.
+    2. 2.887 The bicycle is missing since yesterday.
+    3. 1.438 Our bike repair shop fixes flat tyres fast.
+  Semantic:
+    1. 0.790 Our shop is closed on public holidays.
+    2. 0.501 Opening hours: Monday to Friday, 9 to 17.
+    3. 0.214 Refunds are possible within 30 days of purchase.
+  Hybrid (RRF):
+    1. Our shop is closed on public holidays.
+    2. The bicycle is missing since yesterday.
+    3. Our bike repair shop fixes flat tyres fast.
+  Hybrid + re-rank:
+    1. Our shop is closed on public holidays.
+    2. Opening hours: Monday to Friday, 9 to 17.
+    3. The bicycle is missing since yesterday.

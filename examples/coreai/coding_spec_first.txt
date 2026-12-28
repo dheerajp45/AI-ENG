@@ -1,0 +1,9 @@
+Step 1. Wrote spec.txt (6 lines)
+Step 2. Wrote test_priority.py (6 tests)
+Step 3. Run tests before any code:
+   passed=0 failed=0 load_errors=1
+Step 4. Asked the agent with the spec and the tests.
+Step 5. Saved the agent's reply (10 lines) as priority.py
+Step 6. Run the same tests after the agent's code:
+   passed=6 failed=0 load_errors=0
+All checks pass. A person still reads the diff.

@@ -1,0 +1,306 @@
+## Why it matters
+
+In [Agents](/modules/core-ai/t-agents) and [Tool design](/modules/core-ai/t-tool-design), your agent called neat JSON functions you wrote yourself. Real company work is messier.
+
+Imagine a finance team asks you to build an agent that checks supplier invoices. The supplier portal has no API at all, only a website with buttons and tables. Some invoices need a quick Python script to check tax maths. If the total is over $500, a manager must approve it, and that manager might be away until tomorrow morning.
+
+A simple `while` loop on your laptop will break here. If your server restarts overnight, the loop forgets where it was and might pay the invoice twice. If the agent runs Python straight on your server, a bug or a bad prompt could read your secret keys.
+
+This lesson covers the tools and patterns that take an agent from a toy demo to a reliable system:
+
+- **Computer-use and browser agents** for software that has no API.
+- **Code-execution sandboxes** for running model-written code safely.
+- **Durable execution and human approvals** so long jobs survive crashes and waits.
+- **A2A (Agent-to-Agent)** so agents built by different teams can delegate work to each other.
+
+## Computer-use agents: controlling a screen
+
+Most modern apps have an API, so your agent can call tools directly. Older desktop programs, internal admin panels, and design tools often do not. A <Term>Computer use</Term> agent solves this by looking at screenshots of a screen and sending mouse clicks and keyboard presses.
+
+Think of sitting behind a colleague and telling them what to do over the phone. You cannot touch the mouse yourself. You look at a photo of their screen, say "click the blue Save button on the left", wait for a new photo, and decide the next move.
+
+<Flow
+  steps={[
+    { title: "1. Screenshot", text: "Your app takes a picture of the virtual screen" },
+    { title: "2. Model decides", text: "It picks an action, like click(420, 180) or type" },
+    { title: "3. App acts", text: "Your harness runs the click inside a VM" },
+    { title: "4. Repeat", text: "Send the new screenshot back to the model" },
+  ]}
+  caption="The perception-action loop for computer use. The model never touches your real computer."
+/>
+
+Both OpenAI and Anthropic support this pattern. With Anthropic's Messages API, you declare a computer toolset and your own app runs each `screenshot`, `left_click`, or `type` call inside an isolated machine. With OpenAI's Responses API, models like `gpt-6-astra` return structured screen actions or Python commands in a loop until the task finishes:
+
+```python
+# (not run here) Conceptual Anthropic computer-use request
+response = client.messages.create(
+    model="claude-sonnet-5-6",
+    max_tokens=1024,
+    tools=[{
+        "type": "computer_20251124", "name": "computer",
+        "display_width_px": 1024, "display_height_px": 768,
+    }],
+    messages=[{"role": "user", "content": "Open Settings and check Wi-Fi."}],
+)
+```
+
+### Why computer use is risky
+
+Giving a model a mouse and keyboard is far riskier than giving it a single `get_weather` function:
+
+- **Accidental damage:** One wrong click can delete a file, close an unsaved form, or send an email before it is ready.
+- **Hidden instructions on screen:** An attacker can put text on a web page or inside a document that tells the model to ignore your rules and open a secret file. This is **indirect prompt injection**.
+- **Cost and speed:** Sending high-resolution screenshots on every turn uses many input tokens and takes seconds per step.
+
+Because of these risks, never run a computer-use agent on your own laptop or a production server with real logins. Run it inside a disposable virtual machine with a narrow list of allowed websites, and pause for a person before any irreversible click.
+
+## Browser agents: acting on web pages
+
+When the job lives only inside a web browser, full desktop control is overkill. A **browser agent** controls just a browser, usually through a tool like Playwright.
+
+Instead of sending a heavy screenshot on every turn, many browser agents read the page's **accessibility tree**. The accessibility tree is the clean text map that browsers build for screen readers, listing buttons, links, and text boxes with short labels. It is much smaller and cheaper than an image, and gives the agent exact element references to click.
+
+```python
+# (not run here) Reading a page's accessibility snapshot with Playwright
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    page = p.chromium.launch().new_page()
+    page.goto("https://example.com")
+    snapshot = page.aria_snapshot()
+```
+
+### Brittleness and guardrails
+
+Websites are built for human eyes, not for agents. That makes browser agents brittle:
+
+- **Layouts change:** A site updates a button label or moves a menu, and the agent gets lost or clicks the wrong link.
+- **Pop-ups and captchas:** Cookie banners, login walls, and "verify you are human" checks stop an automated browser cold.
+- **Invisible text attacks:** A malicious comment or hidden `aria-label` on a public page can hold fake system instructions. A human cannot see white-on-white text, but the accessibility snapshot passes it straight into the model's context window.
+
+Good browser agents use strict guardrails:
+
+1. **Domain allowlists:** Block the browser from visiting any website outside an approved list.
+2. **Step and time limits:** Stop after a fixed number of actions so the agent cannot click in circles all night.
+3. **Separate secrets:** Never paste passwords or credit cards through the model's text. Have your own code fill sensitive fields locally, or ask a human to sign in first.
+4. **Confirm before acting:** Require human approval before submitting a form, buying something, or deleting data.
+
+<Note>
+
+If a service offers a real REST API or an MCP server, use that instead of a browser agent. APIs are usually faster and cheaper, and they do not depend on how a page looks.
+
+</Note>
+
+## Code-execution sandboxes: running code safely
+
+Sometimes the best tool an agent can use is Python itself. Instead of writing 20 separate calculator tools, you let the model write a short Python script to filter a CSV, check tax rules, or compute compound interest.
+
+Running code written by an LLM is dangerous. Even a well-meaning model can write an infinite loop (`while True: pass`) that freezes your server. Worse, if a prompt injection tricks the model, the script might try to read `/etc/passwd`, print `os.environ["OPENAI_API_KEY"]`, or send your database over the internet.
+
+A <Term>Sandbox</Term> is an isolated room where untrusted code runs with strict limits so it cannot harm the host machine.
+
+### Why a plain subprocess is not enough
+
+In the code examples later, you will see a small Python `subprocess` sketch that sets a 2-second timeout and gives the child process an almost empty environment (`clean_env`). Use this sketch only to learn the idea, and only with code you wrote yourself—never run model-written code on your real computer this way.
+
+But a subprocess is **not** a real security sandbox. The child process still shares your operating system, your hard drive, and your network card. Untrusted code can still read files, fill up disk space, or talk to internal servers.
+
+### What real sandboxes use
+
+Production teams isolate untrusted code at the operating system or hardware level:
+
+| Isolation level | How it works | When teams use it |
+| --- | --- | --- |
+| **Plain subprocess** | Runs on the same OS with a timeout and clean env | Local demos and trusted scripts only |
+| **Standard container** | Docker namespaces and resource limits, shared host kernel | Trusted internal code; risky for hostile code |
+| **User-space kernel** | Intercepts system calls (for example, gVisor on Modal) | Stronger isolation when GPUs or containers are needed |
+| **MicroVM** | Dedicated tiny virtual machine with its own kernel (Firecracker, used by E2B) | The gold standard for untrusted agent-generated code |
+
+A **microVM** boots in milliseconds like a container, yet gives each session its own separate Linux kernel like a full virtual machine. Alongside isolation, real sandboxes cap CPU, memory, disk size, and network access so a runaway script cannot run up a cloud bill or leak data.
+
+## Durable execution for long-running agents
+
+In a chat app, a request finishes in three seconds. Real business agents are different. An agent that gathers research, cleans data, waits for an external report, and asks a human to approve a payment might run for hours—or days.
+
+During a long run, normal things go wrong:
+
+- You deploy a new version of your app and the server restarts.
+- A third-party API goes down for ten minutes.
+- A manager takes 18 hours to click **Approve**.
+
+If all your agent's progress lives in Python variables in RAM, a restart wipes everything out. Worse, if the agent restarts from the beginning, it might charge a card or send an email a second time. A <Term>Durable workflow</Term> solves this by saving every finished step to disk so the agent can pause, survive a crash, and pick up from the exact step where it stopped.
+
+### Durable workflows with Temporal
+
+In production, many teams use a durable execution engine such as **Temporal**. Temporal splits your code into two clear parts:
+
+- **Workflows (`@workflow.defn`):** The coordinator. A workflow decides *what* happens next, tracks state, and waits for timers or signals. It must be deterministic—given the same saved history, it replays the exact same decisions without making random calls or network requests directly.
+- **Activities (`@activity.defn`):** The workers that touch the outside world. Calling an LLM, writing to a database, or sending an email all happen inside Activities. Temporal automatically retries failed Activities and records their results so a replay never runs a completed Activity twice.
+
+```python
+# (not run here) Temporal separates coordination (Workflow) from side effects (Activity)
+@workflow.defn
+class InvoiceWorkflow:
+    @workflow.run
+    async def run(self, invoice_id: str) -> str:
+        draft = await workflow.execute_activity(
+            draft_check, invoice_id, start_to_close_timeout=timedelta(seconds=30)
+        )
+        return draft
+```
+
+### Human-in-the-loop approval as a durable step
+
+Suppose your invoice agent wants to pay $750. Instead of holding a web connection open or spinning in a `while` loop checking a database every second, the workflow saves its state and goes to sleep.
+
+In Temporal, a workflow waits using `workflow.wait_condition(...)` and wakes up when an external system sends a **signal** (`@workflow.signal`)—a saved message from outside, like a human clicking Approve, that wakes up a paused workflow. While waiting, the workflow uses zero CPU. Even if the server reboots while the manager is asleep, Temporal restores the state as soon as the approval signal arrives and continues to the payout step.
+
+### Four habits that make any agent reliable
+
+Even if you build your own checkpointing with SQLite or Postgres instead of Temporal, four engineering habits keep agents safe:
+
+1. **Step limits:** Give every loop a hard maximum (for example, `MAX_STEPS = 10`) and a cost or token budget so a confused model cannot loop forever.
+2. **Idempotent tools:** **Idempotency** means running the same action twice has the same effect as running it once. Attach a unique `idempotency_key` (such as `"run-42:payout"`) to every payment, email, or database write, and check a ledger before acting.
+3. **Checkpoints:** Save the step name and output after every completed stage, not just at the end.
+4. **Recovery:** On startup, read the last saved checkpoint and skip steps that already finished.
+
+<Mistake>
+
+Do not treat a retry loop as safe without idempotency. If your server crashes *after* sending a refund request to Stripe but *before* saving the checkpoint, a retry without an idempotency key will refund the customer twice.
+
+</Mistake>
+
+## A2A: agents talking to other agents
+
+Earlier in this module, you saw **MCP** (Model Context Protocol), the open standard for connecting one agent to tools and data sources (like a database or a calendar).
+
+But what happens when an agent built by the Sales team needs help from an agent built by the Finance team? You do not want to expose Finance's internal prompts, private database, or 30 internal tools to Sales. You want the two agents to talk as peers.
+
+That is what <Term>A2A</Term> (**Agent-to-Agent**) is for. A2A is an open protocol, hosted by the Linux Foundation, for agents to discover each other and delegate tasks across teams or companies.
+
+### Agent Cards and JSON-RPC tasks
+
+A2A works in two simple steps:
+
+1. **Discovery via an Agent Card:** Each A2A server publishes a small JSON file at `/.well-known/agent-card.json`. This **Agent Card** advertises who the agent is, what skills it offers, which URL to call, and whether it supports streaming.
+2. **Task delegation over JSON-RPC:** A client agent sends an HTTP **POST** request (a request that sends data to a server to start an action) using **JSON-RPC 2.0**—a simple JSON message format for asking another program to run a named method (`"SendMessage"`) with parameters and a request `id` to match the reply. For quick questions, the server can reply with a direct message. For longer jobs, it returns a **Task** object with an `id`, a `contextId`, and a `status.state` such as `TASK_STATE_WORKING`, `TASK_STATE_INPUT_REQUIRED`, `TASK_STATE_COMPLETED`, or `TASK_STATE_FAILED`, plus any output **artifacts**.
+
+```python
+# (not run here) Conceptual A2A JSON-RPC SendMessage payload
+payload = {
+    "jsonrpc": "2.0",
+    "id": "req-1",
+    "method": "SendMessage",
+    "params": {"message": {"messageId": "m-1", "role": "user", "parts": [{"kind": "text", "text": "Check invoice #88"}]}},
+}
+```
+
+### How MCP, A2A, and an agent harness fit together
+
+Beginners often ask whether A2A replaces MCP. It does not. They solve two different directions of communication, and both sit inside an **agent harness**:
+
+| Layer | Direction | What it does |
+| --- | --- | --- |
+| **A2A** | Agent to agent | Lets separate agents discover each other (Agent Cards) and delegate tasks |
+| **MCP** | Agent to tools | Gives an agent standard access to databases, files, and APIs |
+| **Agent harness** | Around the model | The runtime loop, permissions, sandbox, checkpoints, and traces that keep the agent safe |
+
+Think of a hospital. **A2A** is how the reception desk refers a patient to the X-ray department without knowing how the X-ray machine works. **MCP** is the standardised plug connecting the X-ray computer to the printer and patient records. The **agent harness** is the hospital's safety rules, shift handovers, and audit log—you will build that layer in [Agent harness engineering](/modules/core-ai/t-agent-harness).
+
+## When you do not need any of this
+
+Every layer in this lesson adds moving parts, latency, and things you have to monitor. Before you reach for browser automation, Temporal, or A2A, ask a simpler question: **can a plain scripted <Term>Workflow</Term> do this job?**
+
+Anthropic's engineering guide *Building effective agents* draws a clear line between **workflows** (where your Python code controls the steps in a fixed order) and **agents** (where the LLM chooses its own tools and steps).
+
+<Example>
+
+Suppose you need to read 50 PDF invoices every night, pull out the vendor name and total, and insert them into Postgres. You do not need an autonomous agent, a browser, or A2A. A plain Python script with `pypdf` (a library for reading text out of PDF files, from [Document ingestion](/modules/core-ai/t-doc-ingestion)), Pydantic (a library for checking data shapes, from [FastAPI](/modules/backend/t-fastapi)), and a retry loop is faster, cheaper, and 100% predictable.
+
+</Example>
+
+Use this quick rule of thumb:
+
+- **Start simple:** One LLM call with structured outputs or retrieval solves most tasks.
+- **Add a scripted workflow** when the steps are known in advance (extract, check, save).
+- **Add durable execution** only when steps can take minutes or days, cost real money, or wait for human approval.
+- **Add a sandbox** only when the model must write and run arbitrary code.
+- **Add computer or browser use** only when no API exists.
+- **Add A2A** only when separate teams or vendors run independent agents that must collaborate over a network.
+
+## See it in code
+
+The examples below run completely offline on your machine. The first two use a pretend AI provider in `fake_llm.py` whose answers are written in advance. In real code, delete the `fake_llm` lines and use `client = OpenAI()` with your `OPENAI_API_KEY` environment variable set.
+
+### 1. Durable workflow with SQLite checkpoints and human approval
+
+This script walks an invoice refund through three stages (`draft`, `approval`, `payout`), saving checkpoints in a real SQLite database file. Run 1 simulates a sudden crash right after the LLM drafts the note. Run 2 resumes from the saved checkpoint without calling the LLM a second time and pauses for human approval. After the human updates the status in SQLite, Run 3 finishes the payout—and a final duplicate call proves the idempotency key blocks double payment.
+
+<Code file="coreai/adv_durable_workflow" />
+
+### 2. Code-execution subprocess sketch with limits
+
+Here the model asks to run a Python snippet to calculate compound interest. Our `run_in_subprocess` function runs Python in a new temporary folder with almost no environment variables (`clean_env`) and enforces a 1-to-2 second timeout. This is **not** isolation: the child process can still read other files on your machine and reach the internet. Use it only to learn the idea with code you wrote yourself. Notice the two safety checks at the end: an infinite loop is killed cleanly, and the child process cannot see `DEMO_SECRET_KEY`.
+
+<Code file="coreai/adv_sandbox_sketch" />
+
+### 3. A2A Agent Card and JSON-RPC request validation
+
+No network is needed to learn the A2A data shapes. This script uses Pydantic to build and validate an `AgentCard` (the JSON file served at `/.well-known/agent-card.json`), a JSON-RPC 2.0 `SendMessage` request, and an `A2ATask` response, then shows how Pydantic rejects a malformed request.
+
+<Code file="coreai/adv_a2a_card" />
+
+## Common mistakes
+
+- **"Running `subprocess.run` makes LLM-generated code safe."** A subprocess still shares your OS, filesystem, and network. Untrusted code needs container, user-space kernel, or microVM isolation.
+- **"Retrying a failed tool call is always harmless."** Without an idempotency key, retrying after a network timeout or crash can charge a customer or send an email twice.
+- **"Computer use is better than calling an API because it works everywhere."** Screen agents are slower, cost more tokens, and break when a button moves. Always prefer an API or MCP tool when one exists.
+- **"Browser agents only read what a human can see on screen."** Accessibility trees and HTML attributes can hold hidden text that triggers indirect prompt injection.
+- **"A2A replaces MCP."** They do different jobs: MCP connects an agent to its tools, while A2A connects independent agents to each other.
+
+## Try it yourself
+
+This takes about 15 minutes. You will extend the durable workflow example with a second checkpointed step and a step-limit test.
+
+1. Create a new folder, copy `adv_durable_workflow.py` and `fake_llm.py` into it, and install the packages used in this lesson's examples:
+
+```bash
+python -m pip install openai pydantic
+```
+
+2. Run `python adv_durable_workflow.py` once to confirm you see the crash, pause, approval, and duplicate-payout protection.
+3. Change the `"payout"` branch so instead of returning `"completed"`, it sets `step = "notify"` and calls `save_checkpoint(conn, run_id, step, "running", data)`. Then add an `elif step == "notify":` branch that prints `"Step 4 (notify): sent receipt email."`, saves `step = "done"` with status `"completed"`, and returns `"completed"`.
+4. Add a `crash_after_payout=False` parameter to `run_workflow` (just like `crash_after_draft=False`) that closes `conn` and raises `RuntimeError("Crash after payout!")` right after saving `step = "notify"`. Call it in Run 3 inside a `try/except`, then add a Run 4 call `run_workflow(db_file, "run-42", client)` that resumes from `workflow.db`. Confirm Run 4 sends the receipt email without running `"payout"` again.
+5. Set `MAX_STEPS = 1` temporarily and run the script. Expect Run 3 (which needs two steps: `approval` then `payout`) to stop with a `RuntimeError: Exceeded MAX_STEPS` traceback, then set `MAX_STEPS = 5` back.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Why does Temporal split a durable agent into a Workflow and Activities?">
+
+The Workflow coordinates the order of steps and must be deterministic so Temporal can replay its history after a crash. Activities do the actual side effects—like calling an LLM or charging a card—so Temporal can retry them and record their results without re-running completed work.
+
+</Question>
+<Question q="How can a public web page hijack a browser agent even when the page looks normal to a human?">
+
+Through indirect prompt injection. Hidden HTML elements or `aria-label` attributes are invisible to a person but appear as plain text in the page's accessibility snapshot, where the model can mistake them for instructions.
+
+</Question>
+<Question q="Why is a Python subprocess with a timeout not a real sandbox for untrusted code?">
+
+A subprocess still shares the host operating system, filesystem, and network. Real sandboxes add OS or hardware isolation—such as user-space kernels (gVisor) or microVMs (Firecracker)—plus strict CPU, memory, and network limits.
+
+</Question>
+<Question q="A company has a Travel Agent (Team A) and an Expense Agent (Team B). Which protocol connects Travel Agent to Expense Agent, and which connects Expense Agent to its Postgres database?">
+
+A2A connects the Travel Agent to the Expense Agent across team boundaries (via Agent Cards and JSON-RPC tasks). MCP connects the Expense Agent to its own Postgres database and internal tools.
+
+</Question>
+<Question q="When should you choose a plain scripted workflow instead of an autonomous agent with durable execution?">
+
+Whenever the steps are predictable and known in advance—such as extracting fields from daily PDFs and saving them to a database. A plain script is faster, cheaper, easier to test, and has fewer failure modes.
+
+</Question>
+</Quiz>

@@ -1,0 +1,7 @@
+Answer: A token is a small piece of text, often part of a word.
+Input tokens: 34
+Output tokens: 12
+Total tokens: 46
+Model sent: gpt-6-luna
+Roles sent: system, user
+Max output tokens sent: 60

@@ -1,0 +1,18 @@
+--- Run 1: crashes right after draft ---
+Step 1 (draft) saved: Refund $75.00 for damaged mug (order #42).
+Crashed: Simulated power cut!
+
+--- Run 2: resumes from checkpoint, pauses ---
+Step 2 (approval): paused for human review.
+Workflow state: waiting_approval
+LLM calls so far: 1
+
+--- Human approves in database ---
+
+--- Run 3: resumes and pays once ---
+  [refund] paid $75.00 key=run-42:payout
+Step 3 (payout) finished.
+Workflow state: completed
+
+--- Safety check: duplicate payout call ---
+  [refund] skipped duplicate key=run-42:payout

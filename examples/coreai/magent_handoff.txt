@@ -1,0 +1,12 @@
+Step 1 | triage agent
+  history items: 1 | 162 in, 18 out
+  transfer_to_billing accepted | billing now owns the chat
+Step 2 | billing agent
+  history items: 3 | 328 in, 18 out
+  lookup_charges -> {"order_id":"A-1042","charges":[{"date":"2026-12-03","amount":24.5,"currency":"USD","last4":"4242"},{"date":"2026-12-03","amount":24.5,"currency":"USD","last4":"4242"}]}
+Step 3 | billing agent
+  history items: 5 | 452 in, 42 out
+
+Agent turns: triage -> billing -> billing
+Final reply to the customer:
+Thanks for waiting. I checked order A-1042 and I can see two $24.50 charges on 3 December, both on the card ending 4242. The second one looks like a duplicate. I can request a refund of $24.50 to that card, and it usually arrives in 5 to 7 working days. Would you like me to go ahead?

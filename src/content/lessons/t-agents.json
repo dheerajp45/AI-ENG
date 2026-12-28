@@ -1,0 +1,104 @@
+{
+  "lead": "When to let a model choose its own steps, how an agent loop stays safe, how memory fits a budget, and what MCP standardises.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Building effective agents",
+      "by": "Anthropic",
+      "year": "2024",
+      "url": "https://www.anthropic.com/research/building-effective-agents",
+      "usedFor": "Workflows versus agents, the workflow patterns, the advice to start simple, and stopping conditions such as a maximum number of iterations."
+    },
+    {
+      "title": "Effective context engineering for AI agents",
+      "by": "Anthropic Engineering",
+      "year": "2025",
+      "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "usedFor": "The context budget, compaction of old turns, and keeping notes outside the context window."
+    },
+    {
+      "title": "How we built our multi-agent research system",
+      "by": "Anthropic Engineering",
+      "year": "2025",
+      "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+      "usedFor": "Multi-agent systems suit parallel work, use far more tokens than chats, and fit poorly where agents must share context."
+    },
+    {
+      "title": "Architecture overview",
+      "by": "Model Context Protocol project",
+      "year": "2026",
+      "url": "https://modelcontextprotocol.io/docs/learn/architecture",
+      "usedFor": "The host, client and server roles, and the tools, resources and prompts primitives."
+    },
+    {
+      "title": "Security Best Practices",
+      "by": "Model Context Protocol project",
+      "year": "2026",
+      "url": "https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices",
+      "usedFor": "Consent, least privilege, and the care needed with local MCP servers."
+    },
+    {
+      "title": "MCP Python SDK",
+      "by": "Model Context Protocol project, GitHub",
+      "year": "2026",
+      "url": "https://github.com/modelcontextprotocol/python-sdk",
+      "usedFor": "The MCPServer import and the @mcp.tool() decorator in the not-run snippet."
+    },
+    {
+      "title": "Agents overview",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/agents",
+      "usedFor": "The Agents SDK runs in your application and controls the agent loop, tools and handoffs."
+    },
+    {
+      "title": "Conversation state",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/conversation-state",
+      "usedFor": "Each request is stateless, so earlier messages must be sent again or kept in a stored state."
+    },
+    {
+      "title": "LangGraph overview",
+      "by": "LangChain",
+      "year": "2026",
+      "url": "https://docs.langchain.com/oss/python/langgraph/overview",
+      "usedFor": "LangGraph as a low-level framework for long-running, stateful agents, with durable execution."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Checking that the model name gpt-6-luna used in the examples is current."
+    },
+    {
+      "title": "Models overview",
+      "by": "Anthropic",
+      "year": "2026",
+      "url": "https://platform.claude.com/docs/en/models/overview",
+      "usedFor": "Checking the current Claude model IDs, including claude-opus-5-6, claude-sonnet-5-6 and claude-haiku-5-5."
+    },
+    {
+      "title": "LLM06:2025 Excessive Agency",
+      "by": "OWASP Gen AI Security Project",
+      "year": "2025",
+      "url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+      "usedFor": "Human approval for high-impact actions, least privilege, and checking permissions in downstream systems."
+    },
+    {
+      "title": "Lost in the Middle: How Language Models Use Long Contexts",
+      "by": "Liu and others, arXiv",
+      "year": "2023",
+      "url": "https://arxiv.org/abs/2307.03172",
+      "usedFor": "Accuracy is highest when key information is at the start or end of a long input, and drops in the middle."
+    },
+    {
+      "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+      "by": "Shinn and others, arXiv",
+      "year": "2023",
+      "url": "https://arxiv.org/abs/2303.11366",
+      "usedFor": "A reflection loop that learns from written notes about earlier attempts, not from weight updates."
+    }
+  ]
+}

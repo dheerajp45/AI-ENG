@@ -1,0 +1,294 @@
+## Why it matters
+
+You have built text chatbots that answer questions over HTTP, and you learned how [WebSockets and streaming](/modules/backend/t-realtime) send data without waiting for a full page reload. Now imagine a local clinic asks you to build a phone assistant that books appointments by voice.
+
+With text, waiting two seconds for an answer feels fine. On a phone call, two seconds of dead silence feels broken. The caller says *"Hello? Are you still there?"* just as your assistant finally starts talking. Now both are speaking at once, and the assistant keeps reading its script over the caller's voice.
+
+Voice AI is not just "a chatbot with a microphone". It combines three jobs—hearing, thinking, and speaking—under a strict time budget. In this lesson, you will learn how voice pipelines work, how to keep delays tiny, and how to handle real human conversation.
+
+## Speech-to-text: turning sound into words
+
+<Term>Speech-to-text</Term> (**STT**), also called **transcription**, takes an audio recording and turns the spoken words into plain text. Think of it as a fast typist listening to a voice note and writing down every word.
+
+There are two ways to run STT, depending on your product:
+
+- **Recorded-file transcription.** The user finishes recording a voice note or a meeting, and your app uploads the whole file (such as an `.mp3` or `.wav` file). OpenAI's API accepts files up to 25 MB using models like `gpt-transcribe`. This is great for meeting summaries or voice memos where a one-second wait does not matter.
+- **Live (streaming) transcription.** Audio arrives in tiny slices from a microphone while the person is still talking. The model sends back words as it hears them, using a live model such as `gpt-live-transcribe`. You need this for live calls and voice assistants so you do not wait for the whole sentence before you start thinking.
+
+Here is what a recorded-file transcription request looks like in Python (not run here, because it needs a real audio file and API key):
+
+```python
+from openai import OpenAI
+
+client = OpenAI()
+with open("voicemail.wav", "rb") as audio_file:
+    result = client.audio.transcriptions.create(
+        model="gpt-transcribe",
+        file=audio_file,
+    )
+print(result.text)
+```
+
+<Note>
+
+If you see older tutorials using `whisper-1` on OpenAI's API, watch out: OpenAI has scheduled `whisper-1` to shut down on 26 February 2027. Use `gpt-transcribe` for new file-transcription code, or run open-source Whisper yourself.
+
+</Note>
+
+## Text-to-speech: turning words into a voice
+
+<Term>Text-to-speech</Term> (**TTS**) does the reverse: it takes written text from your assistant and turns it into natural-sounding spoken audio.
+
+When you call a TTS API, you make two main choices:
+
+1. **The voice.** Providers give you built-in voices with different tones, such as `alloy`, `coral`, `sage`, or `onyx`. Pick one that matches your app—warm and calm for a clinic, crisp and neutral for a bank. Some models also accept an `instructions` line, like *"Speak calmly and clearly"*.
+2. **The audio format.** Different formats trade file size for speed and quality:
+
+| Format | What it is good for | Why you pick it |
+| --- | --- | --- |
+| `mp3` | Saving or downloading clips | Small files that play almost everywhere |
+| `opus` | Live internet streaming | Very low delay and small size over the network |
+| `wav` | Local processing and editing | Uncompressed audio, easy for Python's `wave` module |
+| `pcm` | Realtime voice pipelines | Raw audio numbers with zero header overhead |
+
+Here is how you stream speech to a file with the OpenAI SDK (not run here):
+
+```python
+from openai import OpenAI
+
+client = OpenAI()
+with client.audio.speech.with_streaming_response.create(
+    model="gpt-4o-mini-tts",
+    voice="coral",
+    input="Your appointment is confirmed for Tuesday at ten.",
+) as response:
+    response.stream_to_file("reply.mp3")
+```
+
+Notice `with_streaming_response`. Instead of waiting for the entire audio file to finish generating, your app receives audio chunks as soon as they are ready.
+
+## Two ways to build a voice agent
+
+When you connect speech to an AI assistant, you have two main designs to choose from.
+
+### 1. A chained voice pipeline (STT to LLM to TTS)
+
+In a **chained pipeline**, three separate models work one after another, passing text between them.
+
+<Flow
+  steps={[
+    { title: "1. User speaks", text: "Audio goes to STT" },
+    { title: "2. Transcript", text: "Plain text goes to the LLM" },
+    { title: "3. Reply text", text: "LLM answer goes to TTS" },
+    { title: "4. Agent speaks", text: "Audio streams back to user" },
+  ]}
+  caption="A chained voice pipeline turns speech into text, thinks in text, then turns text back into speech."
+/>
+
+Because the middle step is just your normal text LLM, you can reuse everything you already built: [prompting](/modules/core-ai/t-prompting), [tool calling](/modules/core-ai/t-tool-calling), and [RAG](/modules/core-ai/t-rag).
+
+### 2. A single realtime speech-to-speech model
+
+In a **speech-to-speech** design, one multimodal model (such as OpenAI's `gpt-realtime-2.1` or `gpt-realtime-2.1-mini`) takes audio directly in and sends audio directly out. There is no separate STT or TTS step in your code.
+
+Because it hears the raw sound, it can notice things text loses—like a sigh, laughter, or an urgent tone—and it skips the extra handoffs between models.
+
+| Feature | Chained pipeline (STT + LLM + TTS) | Speech-to-speech model |
+| --- | --- | --- |
+| **Speed** | Slower (three stages in a row) | Faster (one model, fewer handoffs) |
+| **Control** | High (easy to swap any stage) | Lower (one model does everything) |
+| **Text visibility** | Full text at every step | Audio-first; transcripts arrive as events |
+| **Tone and emotion** | Lost when turned into text | Heard directly from the audio |
+| **Best for** | Strict scripts, existing text agents | Natural, fast, back-and-forth chat |
+
+### Checking what the model heard and said
+
+A huge advantage of the chained pipeline is that you can read, log, and check the intermediate text **before** it causes trouble.
+
+Suppose a caller says something that includes a credit card number or asks for a banned action. In a chained pipeline, your <Term>guardrails</Term>—safety checks in your own code—can inspect the STT transcript before the LLM sees it, and inspect the LLM's reply before TTS speaks it out loud. You also get clean text logs for debugging and compliance. With a speech-to-speech model, the audio is already flowing, so you have to rely on post-call transcripts or async safety monitors.
+
+## Latency: why every millisecond counts
+
+<Term>Latency</Term> is the delay between the user finishing a sentence and hearing the first sound of your agent's reply.
+
+In everyday human conversation, across cultures and languages, people leave a gap of only about **200 to 300 milliseconds** (a quarter of a second) between turns. As a common engineering rule of thumb, once a voice assistant takes more than **500 milliseconds** (half a second), callers start to feel the pause as awkward, robotic, or broken.
+
+To hit that target, you budget time across every stage of your pipeline:
+
+1. **End-of-turn detection.** Waiting briefly to be sure the user stopped talking (for example, 250 ms).
+2. **STT delay.** Turning the last words into text.
+3. **LLM thinking.** The model's <Term>time to first token</Term> (**TTFT**)—how long until it emits the first word.
+4. **TTS first chunk.** Turning that first word into playable audio.
+
+### Streaming everything in and out
+
+If you wait for each stage to finish completely before starting the next one, those delays add up to two seconds or more. The fix is **streaming** at every boundary:
+
+- Stream mic audio into STT as the user speaks, so most words are already transcribed before they finish.
+- Stream tokens out of the LLM instead of waiting for the full paragraph.
+- As soon as the LLM produces the first short phrase (even a few words), send it straight to TTS and start playing the audio while the LLM is still writing the rest of the sentence.
+
+This cuts the user's wait down to the *first chunk* of each stage rather than the *total* time of every stage.
+
+## Turn-taking, barge-in, and realtime transport
+
+Streaming solves speed, but live conversation has two more tricky problems: knowing when to speak, and knowing when to shut up.
+
+### Turn-taking: knowing when the user is done
+
+How does your app know the user finished their sentence, rather than just pausing to breathe?
+
+- **Silence timeout (VAD).** A lightweight check called **voice activity detection** (**VAD**) measures whether the audio frame has speech or silence. Once the user is silent for a short timeout (often 250 to 500 ms), the app treats the turn as finished. Too short, and you cut people off mid-thought; too long, and the agent feels slow.
+- **Semantic turn-taking.** Smarter systems also look at *what* was said. *"I want to book..."* sounds unfinished even after a half-second pause, while *"Yes, Tuesday works."* is clearly done.
+
+### Barge-in: when the user talks over the agent
+
+Imagine your agent starts reading a long list of appointment times, and the caller says *"Wait—Thursday is better!"* If the agent keeps talking, the user gets frustrated.
+
+Handling this is called **barge-in** (or interruption handling). While your app plays the agent's audio, it keeps listening to the microphone. The moment VAD detects the user speaking above a threshold:
+
+1. Your code immediately **cancels** the audio playback and stops the TTS/LLM stream.
+2. It clears any unplayed audio sitting in the speaker buffer.
+3. It switches straight back to listening mode for the user's new turn.
+
+### WebSockets and WebRTC behind realtime voice
+
+You already saw in [Realtime communication](/modules/backend/t-realtime) that normal HTTP requests are too slow for live back-and-forth updates. Realtime voice uses two main transports:
+
+- **<Term>WebSocket</Term>.** A persistent two-way connection over TCP. Ideal for **server-to-server** Python backends and phone-line bridges, where your server streams raw audio bytes up and receives audio chunks and events back.
+- **WebRTC.** A browser and mobile standard built specifically for live audio and video. It runs mostly over UDP (with automatic fallbacks), handles noisy Wi-Fi and packet loss gracefully, and connects the user's browser microphone directly to the voice server with minimal hops.
+
+Here is how a server-side Python script opens a WebSocket session with OpenAI's Realtime API (not run here):
+
+```python
+import base64
+
+async with client.realtime.connect(
+    model="gpt-realtime-2.1"
+) as conn:
+    await conn.session.update(session={
+        "type": "realtime",
+        "output_modalities": ["audio", "text"],
+        "audio": {"output": {"voice": "alloy"}},
+    })
+    await conn.response.create()
+    async for event in conn:
+        if event.type == "response.output_audio.delta":
+            audio_bytes = base64.b64decode(event.delta)
+            play_audio(audio_bytes)
+```
+
+## Whisper, cost, and privacy
+
+### Local Whisper vs a hosted API
+
+<Term>Whisper</Term> is OpenAI's open speech-to-text model. Unlike hosted-only models, you can download Whisper and run it on your own computer or server.
+
+```python
+import whisper
+
+model = whisper.load_model("turbo")
+result = model.transcribe("voicemail.mp3")
+print(result["text"])
+```
+
+(Not run here; running Whisper locally requires `pip install openai-whisper` and the `ffmpeg` audio tool.)
+
+Choosing between local Whisper and a hosted API comes down to four trade-offs:
+
+| | Local Whisper | Hosted STT API |
+| --- | --- | --- |
+| **Privacy** | Audio never leaves your machine | Audio is sent to the provider's servers |
+| **Cost** | No per-minute fee (you pay for your hardware) | Billed per minute of audio |
+| **Setup** | You install Python packages, `ffmpeg`, and manage a GPU | One API call; nothing to host |
+| **Speed** | Fast on a good GPU; slow on a plain laptop CPU | Fast out of the box |
+
+### Cost and privacy of audio
+
+Audio is much heavier and more personal than text:
+
+- **Cost adds up by the minute.** Hosted STT is usually billed per minute of audio, and speech-to-speech models bill audio tokens at much higher rates than text tokens. A 30-minute support call costs far more than a five-line text chat. Always check the provider's current pricing page before launching, and drop silent background noise with VAD so you do not pay to stream silence.
+- **Voice carries private data.** People speak names, addresses, medical details, and account numbers out loud. Decide early whether you need to store raw audio at all—often saving only a redacted text transcript is safer and cheaper.
+
+## See it in code
+
+The runnable examples below use `fake_llm.py`, a pretend AI provider whose replies are written in advance so you can run everything offline with no key. In real code, you only change `client = ...` to `client = OpenAI()` and set your `OPENAI_API_KEY`.
+
+### Measure your latency budget
+
+This script compares the time-to-first-audio of a non-streaming chained pipeline, a streaming chained pipeline, and a single speech-to-speech model using clearly labelled example numbers.
+
+<Code file="coreai/voice_latency_budget" />
+
+With the example numbers, streaming cuts about 1.4 seconds (1370 ms) off the chained pipeline just by overlapping the stages—real numbers will differ. You do not have to wait for the entire answer before the first word is spoken.
+
+### Build a WAV clip and check the transcript
+
+This example uses Python's built-in `wave` module to create a real half-second WAV audio clip in memory, inspects its size and sample rate, and runs a whole-word guardrail check on the transcript before sending it to the LLM.
+
+<Code file="coreai/voice_wav_transcribe" />
+
+Notice how the second transcript is blocked before any LLM call happens, and how `\b` word boundaries stop `"pin"` from matching `"shipping"`. A word list like this is still a weak guardrail on its own, so real apps pair it with stronger checks.
+
+### Handle turn-taking and barge-in
+
+This `asyncio` example simulates incoming microphone frames with energy levels, waits for three silent frames (300 ms) to detect the end of the user's turn, streams the agent's reply, and cancels the speech task the moment the user talks over it.
+
+<Code file="coreai/voice_barge_in" />
+
+Look at step 4 in the output: `[Barge-in!] Agent stopped mid-sentence.` shows `speak_task.cancel()` stopping the agent mid-sentence so the app can immediately listen to the user's new request.
+
+## Common mistakes
+
+- **"Waiting for the full LLM reply before starting TTS is fine."** On a voice call, waiting for all three stages in sequence adds seconds of dead air. Always stream tokens into TTS chunk by chunk.
+- **"A shorter silence timeout always makes the agent better."** If you set the timeout too short (like 100 ms), the agent interrupts callers every time they pause to take a breath.
+- **"Speech-to-speech is always better than a chained pipeline."** Chained pipelines give you full text transcripts between stages, making logging, guardrails, and exact tool workflows much easier.
+- **"OpenAI's hosted `whisper-1` is the best default forever."** OpenAI has scheduled `whisper-1` to shut down on 26 February 2027; use `gpt-transcribe` for hosted transcription or run open-source Whisper locally.
+- **"You have to stream silence to the model."** Streaming empty background noise wastes money and can trigger false replies. Run a lightweight VAD check first and only send audio when someone is speaking.
+
+## Try it yourself
+
+This takes about 15 minutes. You will run the voice examples and build your own latency and barge-in test.
+
+1. Copy `fake_llm.py`, `voice_latency_budget.py`, `voice_wav_transcribe.py`, and `voice_barge_in.py` from `examples/coreai` into a new folder, and install the OpenAI SDK in your virtual environment:
+
+```bash
+python -m pip install openai
+```
+
+2. Run `python voice_latency_budget.py`. Change `LLM_TTFT_MS` to `650` (simulating a slower reasoning model) and see what happens to the streaming total. Does it cross the 500 ms awkward line?
+3. Run `python voice_barge_in.py`. Try changing `SILENCE_LIMIT` from `3` to `5` and add two more `"silence"` frames to `mic_frames` so you see how a longer silence timeout delays the response.
+4. Run `python voice_wav_transcribe.py`. Try changing `secret_text` to `"Where is my shipping?"` and confirm the whole-word check lets it through without a false alarm.
+5. In a short note, write down which architecture (chained or speech-to-speech) you would pick for a clinic appointment bot and why, and name the exact line in `voice_barge_in.py` where interruption happens.
+
+## Check yourself
+
+Try to answer each question before opening it.
+
+<Quiz>
+<Question q="Why is streaming even more important for voice than for a text chat app?">
+
+In a text app, the user can read the first words while the rest appear, and a one-second wait feels normal. In voice, humans expect a reply within about 200 to 300 milliseconds. If you wait for STT, the full LLM reply, and the full TTS audio before playing anything, the silence stretches past one or two seconds and the caller thinks the call dropped.
+
+</Question>
+<Question q="When would you choose a chained STT -> LLM -> TTS pipeline instead of a single speech-to-speech model?">
+
+Choose a chained pipeline when you need full visibility and control over the text—for example, to run strict guardrail checks on what was said, log clean transcripts for compliance, reuse an existing text agent and its tools, or swap STT and TTS providers independently.
+
+</Question>
+<Question q="What is barge-in, and how does an asyncio voice loop handle it?">
+
+Barge-in is when the user starts speaking while the agent is still talking. To handle it, your app keeps listening to microphone frames during playback. When voice activity detection sees user speech, it immediately cancels the agent's playback task (`speak_task.cancel()`), clears any buffered output audio, and switches back to listening.
+
+</Question>
+<Question q="Should your browser app connect to a realtime voice model using WebSockets or WebRTC?">
+
+WebRTC is usually the better fit for browsers and mobile apps because it is designed for live audio over unpredictable Wi-Fi and mobile networks, with lower delay and built-in handling for dropped packets. WebSockets are best suited for server-to-server Python backends and phone-line bridges.
+
+</Question>
+<Question q="A hospital wants to transcribe patient voice notes without sending audio to an outside company. What option fits best?">
+
+Running open-source Whisper locally on the hospital's own server keeps all audio on-premise and avoids per-minute API fees, as long as they have suitable hardware (usually a GPU) and `ffmpeg` installed.
+
+</Question>
+</Quiz>
