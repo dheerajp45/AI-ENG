@@ -1,0 +1,3 @@
+Ada sees: ada: hi everyone
+Bob sees: ada: hi everyone
+Ada sees: bob left the room

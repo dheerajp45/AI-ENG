@@ -1,0 +1,16 @@
+Status: 200
+CORS header: http://localhost:3000
+Streamed body:
+data: Question: What is FastAPI?
+
+data: FastAPI
+
+data: validates
+
+data: data
+
+data: and
+
+data: streams
+
+data: fast.

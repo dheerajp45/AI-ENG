@@ -1,0 +1,5 @@
+app_env: prod
+database_url host part: db:5432/app
+api_key printed as: **********
+api_key length: 13
+rejected: literal_error

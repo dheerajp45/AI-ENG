@@ -1,0 +1,7 @@
+GET /items/1 -> 200 {'id': 1, 'name': 'Coffee', 'price': 2.5}
+GET /items/99 -> 404 {'detail': 'Item not found'}
+GET /items?limit=1 -> 200 [{'id': 1, 'name': 'Coffee', 'price': 2.5}]
+POST /items -> 201 {'id': 2, 'name': 'Tea', 'price': 1.5}
+bad price -> 422
+problem at: ['body', 'price']
+DELETE /items/2 -> 204 b''

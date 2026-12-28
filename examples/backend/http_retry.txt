@@ -1,0 +1,8 @@
+items before: 1
+after PUT twice, items: 1
+price now: 3.0
+after POST twice, items: 3
+  attempt 1 got 503, retrying
+  attempt 2 got 503, retrying
+final status: 200 {'ok': True}
+POST returned without a retry: 400

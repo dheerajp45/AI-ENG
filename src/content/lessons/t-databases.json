@@ -1,0 +1,111 @@
+{
+  "lead": "Give your backend a memory with SQL databases, make repeated requests fast with a Redis cache, and move slow work into background jobs.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "sqlite3 — DB-API 2.0 interface for SQLite databases",
+      "by": "Python Software Foundation",
+      "year": "2026",
+      "url": "https://docs.python.org/3/library/sqlite3.html",
+      "usedFor": "In-memory SQLite databases, ? placeholders, executemany, and the with-connection transaction behaviour."
+    },
+    {
+      "title": "SQLite Foreign Key Support",
+      "by": "SQLite",
+      "year": "2026",
+      "url": "https://www.sqlite.org/foreignkeys.html",
+      "usedFor": "Foreign keys being off by default, PRAGMA foreign_keys = ON, and indexing child key columns."
+    },
+    {
+      "title": "EXPLAIN QUERY PLAN",
+      "by": "SQLite",
+      "year": "2026",
+      "url": "https://www.sqlite.org/eqp.html",
+      "usedFor": "Reading query plans, SCAN versus SEARCH using an index, and why plan wording may vary by release."
+    },
+    {
+      "title": "PostgreSQL: Indexes",
+      "by": "PostgreSQL Global Development Group",
+      "year": "2026",
+      "url": "https://www.postgresql.org/docs/current/indexes-intro.html",
+      "usedFor": "Why queries without an index scan the whole table, and the overhead indexes add to writes."
+    },
+    {
+      "title": "PostgreSQL Tutorial: Transactions",
+      "by": "PostgreSQL Global Development Group",
+      "year": "2026",
+      "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html",
+      "usedFor": "Transactions as all-or-nothing units, and COMMIT and ROLLBACK."
+    },
+    {
+      "title": "SQLAlchemy Unified Tutorial: ORM Quick Start",
+      "by": "SQLAlchemy",
+      "year": "2026",
+      "url": "https://docs.sqlalchemy.org/en/21/orm/quickstart.html",
+      "usedFor": "DeclarativeBase models, Mapped columns, relationships, Session, select, and in-memory SQLite engines."
+    },
+    {
+      "title": "SQLAlchemy: Connection Pooling",
+      "by": "SQLAlchemy",
+      "year": "2026",
+      "url": "https://docs.sqlalchemy.org/en/21/core/pooling.html",
+      "usedFor": "How connection pools work, QueuePool defaults of pool_size 5 and max_overflow 10, and SQLite memory pools."
+    },
+    {
+      "title": "SQLAlchemy: PostgreSQL Dialect",
+      "by": "SQLAlchemy",
+      "year": "2026",
+      "url": "https://docs.sqlalchemy.org/en/21/dialects/postgresql.html",
+      "usedFor": "Connecting with the postgresql+psycopg:// URL."
+    },
+    {
+      "title": "Alembic Tutorial",
+      "by": "Alembic",
+      "year": "2026",
+      "url": "https://alembic.sqlalchemy.org/en/latest/tutorial.html",
+      "usedFor": "Migration revisions with upgrade() and downgrade(), alembic_version, and alembic upgrade head."
+    },
+    {
+      "title": "SQLModel",
+      "by": "SQLModel / FastAPI",
+      "year": "2026",
+      "url": "https://sqlmodel.tiangolo.com/",
+      "usedFor": "SQLModel as a thin layer over Pydantic and SQLAlchemy, with table models written as classes."
+    },
+    {
+      "title": "Background Tasks",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/tutorial/background-tasks/",
+      "usedFor": "Running tasks after the response is sent, and when to use a heavier tool such as Celery."
+    },
+    {
+      "title": "Redis: SET",
+      "by": "Redis",
+      "year": "2026",
+      "url": "https://redis.io/docs/latest/commands/set/",
+      "usedFor": "SET key value EX seconds, and overwriting replacing the key's time limit."
+    },
+    {
+      "title": "Redis: Data Store (getting started)",
+      "by": "Redis",
+      "year": "2026",
+      "url": "https://redis.io/docs/latest/develop/get-started/data-store/",
+      "usedFor": "Redis as an in-memory key-value store and connecting from Python with redis.Redis and decode_responses."
+    },
+    {
+      "title": "Celery: Introduction to Celery",
+      "by": "Celery",
+      "year": "2026",
+      "url": "https://docs.celeryq.dev/en/stable/getting-started/introduction.html",
+      "usedFor": "Task queues, message brokers such as RabbitMQ and Redis, worker processes, and monitoring."
+    },
+    {
+      "title": "RQ: Simple job queues for Python",
+      "by": "RQ",
+      "year": "2026",
+      "url": "https://python-rq.org/",
+      "usedFor": "RQ as a Redis-backed queue, Queue(connection=Redis()), enqueue, and the rq worker command."
+    }
+  ]
+}

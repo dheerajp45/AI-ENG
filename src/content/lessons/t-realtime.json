@@ -1,0 +1,62 @@
+{
+  "lead": "Push live data to users with polling, Server-Sent Events, and WebSockets—and know which one to pick for AI streaming, chat, and voice.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "WebSockets",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/advanced/websockets/",
+      "usedFor": "FastAPI WebSocket endpoint structure, WebSocketDisconnect, and ConnectionManager pattern."
+    },
+    {
+      "title": "Custom Response - HTML, Stream, File, others",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/advanced/custom-response/",
+      "usedFor": "StreamingResponse with async generators for streaming responses."
+    },
+    {
+      "title": "Server-Sent Events (SSE)",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/tutorial/server-sent-events/",
+      "usedFor": "FastAPI SSE support and EventSourceResponse overview."
+    },
+    {
+      "title": "Using server-sent events",
+      "by": "MDN Web Docs",
+      "year": "2026",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events",
+      "usedFor": "SSE text/event-stream format, id field, and Last-Event-ID auto-reconnect."
+    },
+    {
+      "title": "The WebSocket API (WebSockets)",
+      "by": "MDN Web Docs",
+      "year": "2026",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API",
+      "usedFor": "Full-duplex WebSocket protocol, HTTP upgrade handshake, text and binary support, and manual reconnect."
+    },
+    {
+      "title": "WebSockets",
+      "by": "Starlette",
+      "year": "2026",
+      "url": "https://www.starlette.io/websockets/",
+      "usedFor": "Starlette WebSocket lifecycle and TestClient websocket_connect testing."
+    },
+    {
+      "title": "Responses",
+      "by": "Starlette",
+      "year": "2026",
+      "url": "https://www.starlette.io/responses/",
+      "usedFor": "StreamingResponse behaviour under FastAPI."
+    },
+    {
+      "title": "Redis Pub/Sub",
+      "by": "Redis",
+      "year": "2026",
+      "url": "https://redis.io/docs/latest/develop/interact/pubsub/",
+      "usedFor": "Publish/subscribe channels as a backplane for scaling realtime servers."
+    }
+  ]
+}

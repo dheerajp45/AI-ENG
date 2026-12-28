@@ -1,0 +1,3 @@
+Bad key: 401 {'detail': 'Bad API key'}
+Bad model: 404 {'detail': 'Unknown model'}
+Valid: 200 {'app': 'Mini AI Gateway', 'reply': '[mini] Answered 4 words.'}

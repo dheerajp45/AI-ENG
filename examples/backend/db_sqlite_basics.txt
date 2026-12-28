@@ -1,0 +1,20 @@
+User messages:
+  What is SQL?
+  What is an index?
+  And a cache?
+
+All messages with user names:
+  Ada | user | What is SQL?
+  Ada | assistant | A language for asking data.
+  Ben | user | What is an index?
+  Ben | user | And a cache?
+
+Tokens per user:
+  Ada used 9 tokens
+  Ben used 7 tokens
+
+Updated message 2: A language for asking questions.
+Messages after delete: 3
+
+Second insert failed: no user 99.
+Users named Cleo after rollback: 0

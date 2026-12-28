@@ -1,0 +1,14 @@
+User messages:
+  What is an ORM?
+  Why use one?
+
+All messages with user names:
+  Ada | user | What is an ORM?
+  Ada | assistant | A map from objects to tables.
+  Ben | user | Why use one?
+
+Tokens per user:
+  Ada used 11 tokens
+  Ben used 3 tokens
+
+Messages after delete: 2

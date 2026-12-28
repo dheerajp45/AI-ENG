@@ -1,0 +1,90 @@
+{
+  "lead": "Build typed, validated web APIs in Python with FastAPI and Pydantic—from your first endpoint to dependencies, async calls, routers, and token streaming.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "First Steps",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/tutorial/first-steps/",
+      "usedFor": "Creating a FastAPI app, running with uvicorn, and automatic /docs."
+    },
+    {
+      "title": "Path Parameters",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/tutorial/path-params/",
+      "usedFor": "Declaring typed path parameters and automatic error responses."
+    },
+    {
+      "title": "Query Parameters",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/tutorial/query-params/",
+      "usedFor": "Optional query parameters, defaults, and type conversion."
+    },
+    {
+      "title": "Request Body",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/tutorial/body/",
+      "usedFor": "Reading and validating JSON request bodies with Pydantic models."
+    },
+    {
+      "title": "Response Model - Return Type",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/tutorial/response-model/",
+      "usedFor": "Using response_model to validate output and hide internal fields."
+    },
+    {
+      "title": "Dependencies",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/tutorial/dependencies/",
+      "usedFor": "Dependency injection with Depends for shared logic and auth."
+    },
+    {
+      "title": "Concurrency and async / await",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/async/",
+      "usedFor": "Writing async def endpoints for non-blocking external calls."
+    },
+    {
+      "title": "Handling Errors",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/tutorial/handling-errors/",
+      "usedFor": "Raising HTTPException and writing custom exception handlers."
+    },
+    {
+      "title": "Bigger Applications - Multiple Files",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/tutorial/bigger-applications/",
+      "usedFor": "Splitting endpoints into modules with APIRouter."
+    },
+    {
+      "title": "CORS (Cross-Origin Resource Sharing)",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/tutorial/cors/",
+      "usedFor": "Allowing browser frontends on other origins with CORSMiddleware."
+    },
+    {
+      "title": "Custom Response - HTML, Stream, File, others",
+      "by": "FastAPI",
+      "year": "2026",
+      "url": "https://fastapi.tiangolo.com/advanced/custom-response/",
+      "usedFor": "Streaming responses with StreamingResponse."
+    },
+    {
+      "title": "Models, Fields, Validators, and Settings",
+      "by": "Pydantic",
+      "year": "2026",
+      "url": "https://docs.pydantic.dev/latest/concepts/models/",
+      "usedFor": "Pydantic BaseModel, Field constraints, field_validator, and BaseSettings."
+    }
+  ]
+}

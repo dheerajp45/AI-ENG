@@ -1,0 +1,7 @@
+Plan before the index:
+  SCAN messages
+
+Plan after the index:
+  SEARCH messages USING INDEX idx_messages_user_id (user_id=?)
+
+Tokens used by user 42: 700

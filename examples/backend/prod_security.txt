@@ -1,0 +1,10 @@
+Stored text has a salt part: True
+Password is visible in stored text: False
+Right password accepted: True
+Wrong password accepted: False
+Same password, two different hashes: True
+Token says: alice user
+Expired token: rejected
+Forged token rejected by: InvalidSignatureError
+API key owner: alice
+Unknown key owner: None

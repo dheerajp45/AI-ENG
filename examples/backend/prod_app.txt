@@ -1,0 +1,47 @@
+{"level": "INFO", "message": "request finished", "method": "GET", "path": "/health", "request_id": "demo-1", "status": 200}
+1. Health: 200 {'status': 'ok'}
+{"level": "INFO", "message": "request finished", "method": "POST", "path": "/ask", "request_id": "demo-2", "status": 401}
+2. Ask with no key: 401 Missing API key
+{"level": "WARNING", "message": "api key rejected", "reason": "unknown", "request_id": "demo-3"}
+{"level": "INFO", "message": "request finished", "method": "POST", "path": "/ask", "request_id": "demo-3", "status": 401}
+3. Ask with wrong key: 401 Unknown API key
+{"level": "INFO", "message": "question received", "owner": "alice", "question_length": 10, "request_id": "demo-4"}
+{"level": "INFO", "message": "request finished", "method": "POST", "path": "/ask", "request_id": "demo-4", "status": 200}
+4.1 Alice asks: 200
+{"level": "INFO", "message": "question received", "owner": "alice", "question_length": 10, "request_id": "demo-5"}
+{"level": "INFO", "message": "request finished", "method": "POST", "path": "/ask", "request_id": "demo-5", "status": 200}
+4.2 Alice asks: 200
+{"level": "INFO", "message": "question received", "owner": "alice", "question_length": 10, "request_id": "demo-6"}
+{"level": "INFO", "message": "request finished", "method": "POST", "path": "/ask", "request_id": "demo-6", "status": 200}
+4.3 Alice asks: 200
+{"level": "INFO", "message": "request finished", "method": "POST", "path": "/ask", "request_id": "demo-7", "status": 429}
+4.4 Alice asks: 429
+   Retry-After on the last one: 60
+{"level": "WARNING", "message": "login failed", "request_id": "demo-8", "username": "alice"}
+{"level": "INFO", "message": "request finished", "method": "POST", "path": "/login", "request_id": "demo-8", "status": 401}
+5. Login with wrong password: 401
+{"level": "INFO", "message": "request finished", "method": "POST", "path": "/login", "request_id": "demo-9", "status": 200}
+6. Login ok: 200 bearer
+{"level": "INFO", "message": "request finished", "method": "GET", "path": "/me", "request_id": "demo-10", "status": 200}
+7. Who am I: {'username': 'alice', 'role': 'user'}
+{"level": "INFO", "message": "request finished", "method": "GET", "path": "/notes", "request_id": "demo-11", "status": 200}
+8. Alice's notes only: [{'owner': 'alice', 'text': 'Ask the model about refunds'}]
+{"level": "INFO", "message": "request finished", "method": "GET", "path": "/me", "request_id": "demo-12", "status": 401}
+9. No token: 401
+{"level": "INFO", "message": "request finished", "method": "GET", "path": "/metrics", "request_id": "demo-13", "status": 403}
+10. Metrics as a normal user: 403 Admins only
+{"level": "INFO", "message": "request finished", "method": "POST", "path": "/login", "request_id": "demo-14", "status": 200}
+{"level": "INFO", "message": "request finished", "method": "GET", "path": "/metrics", "request_id": "demo-15", "status": 200}
+11. Metrics as admin: 200 {'requests': 14, 'errors': 6}
+{"level": "INFO", "message": "question received", "owner": "bob", "question_length": 8, "request_id": "demo-16"}
+{"level": "ERROR", "message": "model unavailable", "request_id": "demo-16"}
+{"level": "INFO", "message": "request finished", "method": "POST", "path": "/ask", "request_id": "demo-16", "status": 503}
+12. Model down: 503 The AI model is down. Try again soon.
+{"level": "INFO", "message": "request finished", "method": "GET", "path": "/ready", "request_id": "demo-17", "status": 200}
+13. Ready: 200 {'ready': True}
+{"level": "INFO", "message": "request finished", "method": "OPTIONS", "path": "/ask", "request_id": "demo-18", "status": 200}
+14. Browser from allowed site: 200 https://ai-notes.example
+{"level": "INFO", "message": "request finished", "method": "OPTIONS", "path": "/ask", "request_id": "demo-19", "status": 400}
+15. Browser from other site: 400 None
+16. Example latencies in ms, p50: 22
+    Example latencies in ms, p95: 480

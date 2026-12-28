@@ -1,0 +1,6 @@
+GET /health -> {'status': 'ok', 'version': '0.1.0'}
+GET /ready -> {'status': 'ready'}
+POST /items without key -> 401
+POST /items with key -> 201
+   body: {'id': 1, 'name': 'tea'}
+GET /items/count -> {'count': 1}

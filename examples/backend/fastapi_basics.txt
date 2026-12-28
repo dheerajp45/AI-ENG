@@ -1,0 +1,4 @@
+GET /models/mini: 200 {'model_id': 'mini', 'status': 'ready', 'note': 'Fast stub model for learning.'}
+POST /ask valid: 200 {'question': 'What is an API?', 'answer': 'Short answer to: What is an API?', 'usage': {'input_tokens': 4, 'output_tokens': 7, 'total_tokens': 11}}
+POST /ask short: 422 String should have at least 3 characters
+GET /docs status: 200

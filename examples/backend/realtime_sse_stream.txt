@@ -1,0 +1,9 @@
+Status: 200
+Type: text/event-stream; charset=utf-8
+Received: data: FastAPI
+Received: data: streams
+Received: data: tokens
+Received: data: one
+Received: data: by
+Received: data: one.
+Received: data: [DONE]
