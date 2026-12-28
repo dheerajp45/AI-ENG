@@ -1,0 +1,76 @@
+{
+  "lead": "How to find, check, and run open-weight models locally—from reading model cards and licences to Ollama, llama.cpp, and Hugging Face transformers.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Model Cards",
+      "by": "Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/docs/hub/model-cards",
+      "usedFor": "YAML metadata fields, intended use, limitations, and licence badges on the Hub."
+    },
+    {
+      "title": "Repository Licenses",
+      "by": "Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/docs/hub/repositories-licenses",
+      "usedFor": "Standardized licence identifiers and custom licence fields in model cards."
+    },
+    {
+      "title": "Apache License, Version 2.0",
+      "by": "Apache Software Foundation",
+      "year": "2004",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "usedFor": "Commercial use permissions, patent grant, and notice requirements for Apache-2.0."
+    },
+    {
+      "title": "The MIT License",
+      "by": "Open Source Initiative",
+      "year": "2026",
+      "url": "https://opensource.org/license/mit",
+      "usedFor": "Commercial use permissions and copyright notice condition for MIT."
+    },
+    {
+      "title": "Gemma Terms of Use",
+      "by": "Google",
+      "year": "2026",
+      "url": "https://ai.google.dev/gemma/terms",
+      "usedFor": "Gemma redistribution notice and Prohibited Use Policy requirements."
+    },
+    {
+      "title": "Ollama Documentation",
+      "by": "Ollama",
+      "year": "2026",
+      "url": "https://docs.ollama.com/",
+      "usedFor": "Ollama CLI commands (pull, run, list) and the OpenAI-compatible /v1 endpoint."
+    },
+    {
+      "title": "llama.cpp",
+      "by": "ggml-org, GitHub",
+      "year": "2026",
+      "url": "https://github.com/ggml-org/llama.cpp",
+      "usedFor": "GGUF file format, llama-cli, and llama-server usage."
+    },
+    {
+      "title": "Transformers documentation",
+      "by": "Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/docs/transformers/index",
+      "usedFor": "High-level pipeline() and AutoTokenizer/AutoModel basics."
+    },
+    {
+      "title": "Chat Templating",
+      "by": "Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/docs/transformers/chat_templating",
+      "usedFor": "Why chat models need role formatting and how apply_chat_template works."
+    },
+    {
+      "title": "all-MiniLM-L6-v2 model card",
+      "by": "Sentence Transformers, Hugging Face",
+      "year": "2026",
+      "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+      "usedFor": "Apache-2.0 licence and 384-dimensional output for the local transformers example."
+    }
+  ]
+}

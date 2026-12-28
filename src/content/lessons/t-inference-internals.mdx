@@ -1,0 +1,247 @@
+## Why it matters
+
+In [the LLM mental model](/modules/foundations/t-llm-model), you saw that a language model reads your prompt and writes an answer one <Term>Token</Term> at a time. In the last lesson, [open models & Hugging Face](/modules/inference/t-open-models), you ran an open-weight model on your own machine.
+
+Now imagine your team decides to host an open model on a cloud GPU for 500 users. Right away, strange things happen:
+
+- Short questions feel snappy, but pasting a 20-page PDF makes the first word wait several seconds.
+- When 40 users chat at once, the GPU runs out of memory even though the model weights easily fit.
+- Adding more users to a batch makes total words per second jump, yet each individual user sees slower typing.
+
+Nothing is broken. You are seeing how LLM **inference**—the act of running a trained model to generate answers—works inside the chip. Once you understand the two phases of inference and the cache that sits between them, every latency spike, memory limit, and serving setting makes sense.
+
+## The two phases: prefill and decode
+
+When you send a prompt to an LLM and get a 100-token answer back, the GPU does not do the same kind of work from start to finish. Inference happens in two distinct phases: <Term>Prefill</Term> and <Term>Decode</Term>.
+
+<Flow
+  steps={[
+    { title: "1. Prompt arrives", text: "Your system prompt, chat history, and question" },
+    { title: "2. Prefill", text: "Reads all prompt tokens together in one parallel pass" },
+    { title: "3. First token out", text: "Time to first token (TTFT) ends here" },
+    { title: "4. Decode loop", text: "Generates one new token per step until done" },
+  ]}
+  caption="Every LLM response goes through a parallel prefill pass, then a one-token-at-a-time decode loop."
+/>
+
+### Prefill: reading the whole prompt at once
+
+During **prefill**, the model already has every token of your prompt in hand. Because all those tokens are known up front, the GPU can process them together in parallel, like reading an entire page of sheet music in one glance to understand the melody so far.
+
+At the end of prefill, the model predicts the very first output token. The time from sending your request to seeing that first token appear is **time to first token (TTFT)**.
+
+Why does TTFT grow when you send a longer prompt? Because prefill has to process every input token before it can emit token number one. A 100-token prompt might prefill in milliseconds; a 50,000-token codebase takes much longer, because the GPU has 500 times more input tokens to push through every layer—plus <Term>Attention</Term> compares tokens against earlier tokens, which grows even faster with length.
+
+### Decode: writing one token at a time
+
+Once the first token is picked, the model enters **decode**. Here, it cannot jump ahead. To guess token 2, it needs token 1. To guess token 3, it needs token 2. So decode runs in a loop, generating **one token per step** until the model hits a stop token or your maximum length limit.
+
+This is why output tokens are almost always priced higher than input tokens on commercial APIs, and why streaming text to the screen matters so much. Prefill is a single big burst; decode is a steady drip of one token after another.
+
+## Compute-bound vs memory-bound
+
+To understand why prefill and decode behave so differently on hardware, picture a busy restaurant kitchen.
+
+A kitchen has two limits:
+
+1. **Cooking speed** (how fast the chefs can chop and fry once ingredients are on the counter).
+2. **Pantry door speed** (how fast runners can carry ingredients from the storage room to the stove).
+
+Inside a GPU, the "chefs" are the **compute cores** that multiply numbers, and the "pantry" is the GPU's high-speed memory, called <Term>VRAM</Term>. The speed at which data moves from VRAM to the compute cores is **memory bandwidth**.
+
+- **Prefill is compute-bound.** Because prefill processes hundreds or thousands of prompt tokens at once, the GPU loads the model's weights from VRAM once and reuses those same weights across all the prompt tokens in the batch. The runners are not the bottleneck; the chefs are busy doing huge matrix multiplications at full speed.
+- **Decode is memory-bandwidth-bound.** During decode for a single user, the GPU generates just *one* new token per step. Yet to produce that single token, the compute cores still have to read **all** of the model's weights (billions of numbers, often tens of gigabytes) from VRAM! The chefs finish the tiny math for one token almost instantly, then sit idle waiting for the runners to haul the entire model's weights across memory again for the next token.
+
+| Property | Prefill | Decode |
+| --- | --- | --- |
+| What it processes | All prompt tokens together | One new token per step |
+| Main hardware limit | Compute (math speed) | Memory bandwidth (reading weights and cache) |
+| What the user feels | Time to first token (TTFT) | Tokens per second (streaming speed) |
+| How to speed it up | Faster compute, prefix caching | Quantization, smaller models, faster VRAM (batching raises total throughput) |
+
+This difference tells you *which* optimization actually helps:
+
+- If your app has huge prompts and slow first tokens, you have a **prefill (compute)** problem. Making prompts shorter or caching shared prefixes helps; shrinking weights alone helps less here than you might think.
+- If your app streams answers slowly once it starts, you have a **decode (memory-bandwidth)** problem. Reading fewer bytes per step—for example with smaller models, [quantization](/modules/inference/t-quantization), or faster VRAM—speeds up a user's stream, while batching multiple users together raises total server throughput.
+
+<Note>
+
+This is also why a single user on a fast GPU often gets 40 to 100 tokens per second, not 10,000: each token requires reading billions of bytes from VRAM, so memory bandwidth sets the speed limit.
+
+</Note>
+
+## The KV cache: why decode does not start over
+
+Wait: if decode only feeds in the *newest* token, how does the model remember all the earlier words in the prompt and answer?
+
+Inside each layer of a transformer, the attention mechanism lets the current token look back at every earlier token. To do that, each token is turned into three small vectors: a **Query** (what am I looking for?), a **Key** (what do I contain?), and a **Value** (what information should I pass along?).
+
+Without a cache, generating token 501 would force the model to recompute the Keys and Values for tokens 1 through 500 all over again—even though tokens 1 through 500 have not changed!
+
+The <Term>KV cache</Term> solves this. During prefill, the model computes the Keys and Values for every prompt token once and saves them in VRAM. Then, at each decode step, it computes the Query, Key, and Value for **only the one new token**, appends the new Key and Value to the cache, and looks up the saved Keys and Values for all earlier tokens.
+
+Think of reading a mystery novel. You do not re-read chapters 1 to 10 from page one every time you turn to a new page. You keep short notes in the margin (the KV cache) and only read the new page, glancing back at your notes whenever you need a clue.
+
+<Example>
+
+Suppose a prompt has 500 tokens and the model writes 200 tokens. Without a KV cache, the model projects 500 + 501 + 502 + ... + 700 tokens—**120,600** token projections in total. With a KV cache, it projects the 500 prompt tokens once during prefill and 1 token per decode step—**700** projections in total. That is over **170 times less projection work**, and the mathematical output is identical.
+
+</Example>
+
+## Why the KV cache eats GPU memory
+
+The KV cache makes decode fast, but it has a catch: **it lives in VRAM, and it grows with every token.**
+
+At first, people assume a model's memory footprint is just its weights. For example, an illustrative 8-billion-parameter model stored at 16-bit precision (2 bytes per number) takes about 8 billion × 2 bytes = 16 GiB of VRAM (using base-1,024 units: 1 KiB = 1,024 bytes, 1 MiB = 1,024 KiB, and 1 GiB = 1,024 MiB). On a 48 GiB GPU, after 16 GiB for weights and 2 GiB reserved for runtime overhead, **30 GiB** remain for the KV cache—plenty of room, right?
+
+Not when many users send long prompts. According to NVIDIA's inference optimization guide, the KV cache size for a single token in bytes is:
+
+```python
+bytes_per_token = layers * kv_heads * head_size * 2 * precision_bytes
+```
+
+Every piece of that formula matters:
+
+- `layers`: how many transformer layers the model has (each layer keeps its own cache).
+- `kv_heads * head_size`: the size of the Key or Value vector at each layer. (Many modern models share fewer KV heads than query heads to shrink this number.)
+- `2`: one slot for **Keys** and one slot for **Values**.
+- `precision_bytes`: how many bytes each number takes (2 bytes for 16-bit FP16/BF16).
+
+Multiply `bytes_per_token` by the total number of tokens in a request (prompt plus generated answer) and by the number of concurrent requests.
+
+Take an illustrative example config: 32 layers, 8 KV heads, head size 128, and 2 bytes per number. That comes to **131,072 bytes (128 KiB) per token**.
+
+- At **1,024 tokens**, one request uses **128 MiB** of KV cache. You could fit **240** requests in 30 GiB of free VRAM.
+- At **32,768 tokens**, one request uses **4.00 GiB** of KV cache. Now only **7** requests fit.
+- At **131,072 tokens** (a 128K context), a **single request** uses **16.00 GiB** of KV cache—matching the size of the model weights themselves! Only **1** request fits on that 48 GiB GPU.
+
+That is why KV-cache memory, not raw GPU compute, is usually what limits how many users a server can handle at once. And it explains why longer <Term>Context window</Term> requests cost more and run slower: they occupy a huge slice of VRAM for a long time (so fewer other requests fit alongside them), take longer to prefill, and force every decode step to read a larger KV cache from memory.
+
+<Mistake>
+
+Do not calculate GPU memory by looking only at model weights. A model whose weights fit comfortably on a GPU can still crash with an out-of-memory error as soon as a few users send long prompts and their KV caches fill the remaining VRAM.
+
+</Mistake>
+
+## Batching: trading latency for throughput
+
+Because decode is memory-bandwidth-bound, serving one user at a time wastes most of the GPU's compute power. The GPU hauls 16 GB of weights from VRAM just to compute one token.
+
+What if you group 16 users' requests into a **batch** and run one decode step for all 16 at the same time? The GPU still reads the 16 GB of model weights **only once** for that step, then uses those weights to produce 16 tokens (one for each user).
+
+This is <Term>Batching</Term>, and it reveals the central trade-off of LLM serving: <Term>Latency</Term> versus <Term>Throughput</Term>.
+
+- **Latency** (per user): how fast *one* user sees tokens appear (for example, 16 ms per token, or ~60 tokens/sec).
+- **Throughput** (total system): how many tokens the GPU produces across *all* users combined per second.
+
+As batch size grows:
+
+1. **Throughput climbs fast at first**, because the cost of loading model weights is shared across more users.
+2. **Per-user latency slowly gets worse**, because the GPU now has to read more KV-cache data (one cache per active user) and do more math per step.
+3. **Eventually, VRAM fills up** with KV caches, or the GPU shifts from memory-bound to compute-bound, and latency jumps sharply.
+
+Real serving engines such as vLLM go one step further with <Term>Continuous batching</Term> (adding new requests and removing finished ones on every single decode step instead of waiting for the whole batch to finish) and <Term>Paged attention</Term> (storing each request's KV cache in small fixed-size memory blocks so VRAM is not wasted on empty reserved space). You will work with serving engines directly later in this module.
+
+## Prefix caching: skipping repeated prefill
+
+In real AI apps, requests rarely start from scratch. Think about what your backend sends on every call:
+
+- A 2,000-token system prompt with instructions and formatting rules.
+- Tool schemas (from your agent or MCP setup).
+- Or a 10-page company policy document that 50 employees are asking different questions about.
+
+In all of those cases, the **beginning** of the prompt—the **prefix**—is identical across requests.
+
+Without caching, the GPU runs prefill on that same 2,000-token prefix every single time, and stores a separate copy of its KV cache for each request.
+
+With **prefix caching** (also called <Term>Prompt caching</Term> on cloud APIs), the server saves the KV-cache blocks for the prefix and hashes them. When a new request arrives with the exact same starting tokens, the engine skips prefill for the shared prefix, reuses the cached KV blocks in memory, and only prefills the new tokens at the end.
+
+This gives you two wins at once:
+
+- **Much lower TTFT**, because prefill only runs on the short new question.
+- **Less VRAM used**, because multiple requests can point to the same shared prefix KV blocks instead of duplicating them.
+
+<Note>
+
+Because prefix caching matches tokens from the *start* of the prompt forward, even a single changed character near the top (such as putting today's timestamp or a user ID in line 1 of your system prompt) breaks the match for everything after it. Put static instructions and shared documents first, and dynamic user data last.
+
+</Note>
+
+## See it in code
+
+These three short Python scripts run locally using `numpy` and plain Python—no GPU, no API key, and no internet needed. Every hardware and model number in the calculators is clearly labelled as an example so you can plug in your own numbers later.
+
+### 1. Prefill, decode, and the KV cache in NumPy
+
+This script builds a tiny causal self-attention layer with <Term>NumPy</Term> and feeds 12 made-up token vectors—6 acting as the prompt and 6 acting as new tokens (it does not generate real words)—twice: once recomputing everything at every step, and once using a KV cache (prefill once, then decode one token at a time). Notice that both produce the same numbers (up to tiny floating-point rounding differences) while the cache cuts projection work dramatically.
+
+<Code file="inference/infer_kv_cache" />
+
+Notice `Outputs match (up to rounding): True`. The KV cache is not an approximation—using `np.allclose`, both paths compute the same attention values up to tiny floating-point rounding differences while avoiding redundant work on past tokens.
+
+### 2. KV-cache memory calculator
+
+This script implements NVIDIA's KV-cache size formula (`layers * kv_heads * head_size * 2 * precision_bytes`) for an illustrative 32-layer model config on an illustrative 48 GiB GPU, and shows how many concurrent requests fit as context length grows from 1K to 128K tokens.
+
+<Code file="inference/infer_kv_memory" />
+
+Look at the last column: jumping from 1,024 tokens to 131,072 tokens drops capacity from **240** concurrent requests down to **1**, even though the model weights never changed.
+
+### 3. Batching trade-off and prefix caching simulator
+
+This script simulates decode step latency and throughput as batch size grows from 1 to 256 (using illustrative 16 GB weights and 1,000 GB/s memory bandwidth), and then compares prefill work for 5 requests sharing a 2,000-token prefix.
+
+<Code file="inference/infer_batching_prefix" />
+
+At batch size 16, total throughput jumps more than **10x** (from 60.5 to 658.6 tok/s) while per-user speed only drops from 60.5 to 41.2 tok/s. By batch size 256, however, per-user speed falls to 6.7 tok/s—showing why servers cap batch size to protect user experience.
+
+## Common mistakes
+
+- **"GPU memory only needs to fit the model weights."** Weights are static, but the KV cache grows with every token of every active user. Long contexts or high concurrency will fill VRAM far beyond the weight size.
+- **"Prefill and decode have the same bottleneck."** Prefill is compute-bound (processing many tokens at once), while decode is memory-bandwidth-bound (loading weights and KV cache for one token per step). Optimizations that help one do not always help the other.
+- **"Bigger batches are always better."** Larger batches raise total throughput, but they also increase step latency for each user and consume more VRAM for KV caches.
+- **"Prefix caching works anywhere in the prompt."** Prefix caching matches from token 0 forward. Putting a changing timestamp or user ID at the very top of your prompt invalidates the cache for everything below it.
+- **"The KV cache changes the model's answers."** A standard KV cache stores the exact Keys and Values that would otherwise be recomputed; it saves work without changing the math.
+
+## Try it yourself
+
+This takes about 15 minutes. You will run the memory and batching scripts locally and test how changing model settings affects capacity.
+
+1. Create a new folder, copy `infer_kv_cache.py`, `infer_kv_memory.py`, and `infer_batching_prefix.py` from `examples/inference/` into it, and install NumPy if needed with:
+   `python -m pip install numpy`
+2. Run `python infer_kv_memory.py` and confirm the output matches the lesson.
+3. In `infer_kv_memory.py`, change `KV_HEADS` from `8` to `32` (simulating a model where every attention head keeps its own separate KV cache instead of sharing fewer KV heads) and re-run. How many 32,768-token requests fit now?
+4. Next, change `PRECISION_BYTES` from `2` (16-bit) to `1` (8-bit quantized KV cache) with `KV_HEADS = 8` and re-run. Notice how cutting KV precision in half doubles how many requests fit.
+5. Open `infer_batching_prefix.py` and change `AVG_CONTEXT_TOKENS` from `2048` to `16384`. Re-run and observe how much faster per-user speed drops as batch size grows when every user has a long KV cache to read on every decode step.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Why does time-to-first-token (TTFT) grow when you paste a much longer prompt?">
+
+The model must finish the prefill phase—processing all input tokens through every layer and building their initial KV cache—before it can output the very first token. More input tokens mean more prefill work, so TTFT increases.
+
+</Question>
+<Question q="Why is decode usually limited by memory bandwidth rather than raw GPU compute?">
+
+At each decode step for a single request, the GPU generates only one new token, which requires very little math—but it still has to read all of the model's weights and the request's KV cache from VRAM. The compute cores finish quickly and spend most of the step waiting on memory transfers.
+
+</Question>
+<Question q="What does the KV cache store, and what is its main cost?">
+
+It stores the attention Key and Value vectors for every token already processed so decode steps do not recompute them. Its main cost is GPU VRAM: the cache grows linearly with context length and concurrent requests, often limiting how many users fit on one GPU.
+
+</Question>
+<Question q="How does increasing batch size affect per-user latency and total throughput?">
+
+Total throughput increases because the GPU reads the model weights from VRAM once per step and shares that read across all requests in the batch. However, per-user latency gets slower as the batch grows because each step also has to read more KV-cache data and run more compute.
+
+</Question>
+<Question q="Why should you put static system instructions and documents at the start of a prompt, and dynamic user data at the end?">
+
+Prefix caching reuses KV-cache blocks from the beginning of the prompt up to the first token that differs. Putting static text first lets multiple requests share the cached prefix and skip prefilling it again.
+
+</Question>
+</Quiz>

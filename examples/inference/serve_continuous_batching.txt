@@ -1,0 +1,12 @@
+Request decode lengths: [2, 7, 3, 6, 2, 4]
+Max batch size: 3
+
+Static batching:
+  GPU steps: 13
+  Used slots: 24 | Idle slots: 15
+  Slot utilisation: 61.5 %
+
+Continuous batching:
+  GPU steps: 9
+  Used slots: 24 | Idle slots: 3
+  Slot utilisation: 88.9 %

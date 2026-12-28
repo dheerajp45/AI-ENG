@@ -1,0 +1,6 @@
+Model: sentence-transformers/all-MiniLM-L6-v2
+Tokens: ['[CLS]', 'open', 'models', 'run', 'on', 'your', 'own', 'hardware', '.', '[SEP]']
+Input ID shape: (1, 10)
+Output shape: (1, 10, 384)
+Sentence vector shape: (1, 384)
+First 4 values: [0.156, -0.447, -0.0, -0.205]

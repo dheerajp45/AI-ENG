@@ -1,0 +1,26 @@
+Context per user: 4,096 tokens
+Usable share of each GPU: 90%
+8B model: KV cache per user = 0.537 GB
+70B model: KV cache per user = 1.342 GB
+
+GPUs needed for each GPU type:
+Model      Weights   Users  Total GB    RTX 4090      L40S      H100
+--------------------------------------------------------------------
+8B model   16-bit        1      18.5           1         1         1
+8B model   16-bit        8      22.3           2         1         1
+8B model   16-bit       32      35.2           2         1         1
+8B model   8-bit         1      10.5           1         1         1
+8B model   8-bit         8      14.3           1         1         1
+8B model   8-bit        32      27.2           2         1         1
+8B model   4-bit         1       6.5           1         1         1
+8B model   4-bit         8      10.3           1         1         1
+8B model   4-bit        32      23.2           2         1         1
+70B model  16-bit        1     143.3           7         4         2
+70B model  16-bit        8     152.7           8         4         3
+70B model  16-bit       32     184.9           9         5         3
+70B model  8-bit         1      73.3           4         2         2
+70B model  8-bit         8      82.7           4         2         2
+70B model  8-bit        32     114.9           6         3         2
+70B model  4-bit         1      38.3           2         1         1
+70B model  4-bit         8      47.7           3         2         1
+70B model  4-bit        32      79.9           4         2         2

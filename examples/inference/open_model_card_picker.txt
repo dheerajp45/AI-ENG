@@ -1,0 +1,9 @@
+Parsed model card:
+  license: apache-2.0
+  pipeline_tag: text-generation
+  parameters: 3.2B
+  intended use: Short customer support drafts in English.
+  limitations: Weak on multi-step maths and non-English text.
+
+Picked model (min score 0.85, commercial ok):
+  Sml-3B (3.0B, score 0.87)

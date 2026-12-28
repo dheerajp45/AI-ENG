@@ -1,0 +1,14 @@
+Example model config:
+  32 layers, 8 KV heads, 128 head size, 2 bytes (FP16)
+KV cache per token: 131,072 bytes (128.0 KiB)
+GPU VRAM budget for KV cache: 30.0 GiB
+
+Context length vs KV memory & max concurrent requests:
+  Tokens |  KV per req | Max requests
+--------------------------------------
+   1,024 |   128.0 MiB |          240
+   4,096 |   512.0 MiB |           60
+  16,384 |    2.00 GiB |           15
+  32,768 |    4.00 GiB |            7
+  65,536 |    8.00 GiB |            3
+ 131,072 |   16.00 GiB |            1

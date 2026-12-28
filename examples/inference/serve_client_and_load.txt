@@ -1,0 +1,15 @@
+Target base_url: http://localhost:8000/v1/
+Reply: Paged attention stores KV cache in blocks.
+Streamed: Continuous batching cuts wait.
+
+Conc | Tok/s | TTFT p95 (ms) | Status
+--------------------------------------------
+   1 |    55 |            90 | scaling
+   4 |   195 |           130 | scaling
+   8 |   340 |           210 | scaling
+  16 |   460 |           390 | scaling
+  32 |   475 |           840 | SATURATED
+  64 |   440 |          1950 | SATURATED
+
+Best healthy concurrency: 16 (460 tok/s)
+Saturation starts at concurrency: 32

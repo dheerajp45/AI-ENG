@@ -1,0 +1,13 @@
+Matrix shape: (64, 128) (8192 weights)
+16-bit (FP16) size: 16384 bytes
+Sample row 0[:4] FP16: [ 0.     0.12  -0.11  -0.356]
+
+--- 8-bit symmetric (per-row scale) ---
+Size: 8320 bytes (1.97x smaller than FP16)
+Sample row 0[:4]:      [ 0.     0.119 -0.111 -0.357]
+Mean error: 0.0022, Max error: 0.0063
+
+--- 4-bit symmetric (per-row scale) ---
+Size: 4224 bytes (3.88x smaller than FP16)
+Sample row 0[:4]:      [ 0.     0.144 -0.144 -0.288]
+Mean error: 0.0389, Max error: 0.116

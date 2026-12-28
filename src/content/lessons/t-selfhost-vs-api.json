@@ -1,0 +1,69 @@
+{
+  "lead": "When to pay for an API, when to run your own model, and how a gateway can switch between models when one fails.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "The model names gpt-6-luna and gpt-6.3-astra, used as the cheap and strong examples."
+    },
+    {
+      "title": "API pricing",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/pricing",
+      "usedFor": "Where to check current token prices. The lesson uses example prices only."
+    },
+    {
+      "title": "Rate limits",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/rate-limits",
+      "usedFor": "What a 429 error can mean, and retry with exponential backoff."
+    },
+    {
+      "title": "Routing",
+      "by": "LiteLLM",
+      "year": "2026",
+      "url": "https://docs.litellm.ai/docs/routing",
+      "usedFor": "The Router class, routing strategies such as simple-shuffle and cost-based-routing, and fallback behaviour."
+    },
+    {
+      "title": "Virtual keys",
+      "by": "LiteLLM",
+      "year": "2026",
+      "url": "https://docs.litellm.ai/docs/proxy/virtual_keys",
+      "usedFor": "Per-key budgets with max_budget, and spend read from /key/info."
+    },
+    {
+      "title": "Provider selection",
+      "by": "OpenRouter",
+      "year": "2026",
+      "url": "https://openrouter.ai/docs/guides/routing/provider-selection",
+      "usedFor": "The provider object, with order and allow_fallbacks."
+    },
+    {
+      "title": "Model fallbacks",
+      "by": "OpenRouter",
+      "year": "2026",
+      "url": "https://openrouter.ai/docs/guides/routing/model-fallbacks",
+      "usedFor": "The models list in priority order, and billing for the model that answered."
+    },
+    {
+      "title": "Quickstart",
+      "by": "OpenRouter",
+      "year": "2026",
+      "url": "https://openrouter.ai/docs/quickstart",
+      "usedFor": "The OpenRouter base URL for the OpenAI SDK, and the provider/model naming style."
+    },
+    {
+      "title": "OpenAI-compatible server",
+      "by": "vLLM",
+      "year": "2026",
+      "url": "https://docs.vllm.ai/en/latest/serving/online_serving/",
+      "usedFor": "vLLM serves an OpenAI-compatible API for self-hosted models."
+    }
+  ]
+}

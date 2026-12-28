@@ -1,0 +1,26 @@
+1. Round-robin: both healthy, they take turns
+  request 1 -> provider A
+  request 2 -> provider B
+  request 3 -> provider A
+  request 4 -> provider B
+
+2. Failover: A returns 429, then 500, then recovers
+    provider A gave 429 -> failover
+  answered by provider B: Answer from provider B.
+  answered by provider B: Answer from provider B.
+    provider A gave 500 -> failover
+  answered by provider B: Answer from provider B.
+  answered by provider B: Answer from provider B.
+  answered by provider A: Answer from provider A.
+  answered by provider B: Answer from provider B.
+
+3. Model routing: easy -> cheap, hard -> strong
+  cheap  provider A: What is a token?
+  strong provider A: Why does the bill grow when pr
+  cheap  provider B: Say hello.
+  strong provider B: Design a retry plan for a paym
+
+  last model name sent over the wire: gpt-6.3-astra
+  cost with routing:   $0.0006480
+  cost, all to strong: $0.0012800
+  saved: 49.4%

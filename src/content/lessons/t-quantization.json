@@ -1,0 +1,48 @@
+{
+  "lead": "Shrink open models to 8-bit or 4-bit so they fit on smaller GPUs and laptops, and test that quality still holds.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "llama.cpp quantize tool (README)",
+      "by": "ggml-org, GitHub",
+      "year": "2026",
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md",
+      "usedFor": "How llama-quantize converts F16/F32 GGUF files into Q4_K_M and Q8_0, and measuring quality loss with perplexity and KL divergence."
+    },
+    {
+      "title": "Quantization overview",
+      "by": "Hugging Face Transformers docs",
+      "year": "2026",
+      "url": "https://huggingface.co/docs/transformers/en/quantization/overview",
+      "usedFor": "High-level overview of post-training quantization methods including AWQ and GPTQ in Transformers."
+    },
+    {
+      "title": "AWQ quantization",
+      "by": "Hugging Face Transformers docs",
+      "year": "2026",
+      "url": "https://huggingface.co/docs/transformers/en/quantization/awq",
+      "usedFor": "How AWQ protects a small fraction of important weights and how pre-quantized AWQ checkpoints are loaded."
+    },
+    {
+      "title": "GPTQ quantization",
+      "by": "Hugging Face Transformers docs",
+      "year": "2026",
+      "url": "https://huggingface.co/docs/transformers/en/quantization/gptq",
+      "usedFor": "How GPTQ quantizes layer-by-layer with a calibration dataset and supports 2, 3, 4, and 8 bits."
+    },
+    {
+      "title": "Use Ollama with any GGUF model on the Hub",
+      "by": "Hugging Face Hub docs",
+      "year": "2026",
+      "url": "https://huggingface.co/docs/hub/ollama",
+      "usedFor": "Running GGUF models with Ollama and why Q4_K_M is the default quantization tag."
+    },
+    {
+      "title": "The case for 4-bit precision: k-bit Inference Scaling Laws",
+      "by": "Tim Dettmers and Luke Zettlemoyer, arXiv",
+      "year": "2022",
+      "url": "https://arxiv.org/abs/2212.09720",
+      "usedFor": "Why 4-bit is the sweet spot and why a larger 4-bit model beats a smaller 8-bit or 16-bit model at the same memory size."
+    }
+  ]
+}

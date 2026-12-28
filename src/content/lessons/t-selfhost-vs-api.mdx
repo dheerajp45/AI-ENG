@@ -1,0 +1,228 @@
+## Why it matters
+
+Imagine your app works well. Thousands of people use it every day, and the bill from your model company grows every week. Then one afternoon the provider is busy. Many of your users get the same error message: too many requests. What do you do?
+
+Before an AI product goes live, an engineer has to answer two questions. The first is: should we pay a company to run the model, or run an open model ourselves? The second is: when one model or provider fails, what happens next? This lesson covers both questions. It also introduces a traffic manager that sits between your app and the models.
+
+You already know how to call a model from code, from [LLM APIs](/modules/core-ai/t-llm-apis). You also know that you can run an open model on your own GPU, from [GPUs and infrastructure](/modules/inference/t-gpu-infra). Here you will compare those two paths and learn how to combine them.
+
+## Two ways to get a model
+
+There are two main ways to get answers from a model.
+
+- **Use an API.** Your app sends a request to a company, such as OpenAI, Anthropic or Google. You pay per token. Someone else runs the computers.
+- **Self-host.** You download an <Term>Open-weight model</Term> and run it on your own GPU. You usually use a serving program, such as vLLM, to answer the requests. You pay for the GPU by the hour, whether it is busy or not.
+
+Neither way is always better. The right choice depends on five things. Engineers call them the five axes.
+
+| Axis | Using an API | Self-hosting |
+| --- | --- | --- |
+| Cost | Pay per token. Small use is cheap. | Pay per GPU hour. Steady, high use is cheaper per token. |
+| Privacy and data control | Your text goes to the provider. Read its data terms. | Your text stays on machines you control. |
+| Latency (waiting time) | Depends on the provider's load and location. | You choose the hardware, but you must also handle the peaks. |
+| Control and customisation | You get the models the company offers. | You pick the model, its version, its size and whether to fine-tune it. |
+| Engineering effort | Low. Get a key and send a request. | High. You manage GPUs, updates, uptime and night-time alerts. |
+
+Think of these five axes as a checklist. For each product, write down which one matters most. If privacy is your top axis, self-hosting moves up the list. If you have two engineers and no GPU experience, the effort axis may decide for you.
+
+## Fixed cost and marginal cost
+
+Two words help you think about cost. A **fixed cost** is paid no matter how much you use something. A **marginal cost** is the extra cost of one more unit.
+
+Think of a taxi and a car. A taxi has no fixed cost for you. Every ride costs money, so the bill grows with each trip. Owning a car is different. You pay for it every month, even if it sits in the garage. But each extra kilometre costs very little. If you drive a lot, the car is cheaper per kilometre.
+
+An API works like the taxi. Nearly all of its cost is marginal, paid per token. Self-hosting works like the car. The GPU is a fixed cost. Once it is running, each extra token adds almost nothing, until the GPU is full. So self-hosting favours a high volume that stays steady. An API favours a low or spiky volume, because you do not pay for idle time.
+
+## Break-even: the volume where self-hosting wins
+
+A **break-even** point is the volume at which two options cost the same. Above it, one option wins. Below it, the other one does.
+
+Here is the simple idea, in dollars per month:
+
+```python
+api_bill = million_tokens * price_per_million
+own_bill = gpus * gpu_price_per_month + ops_per_month
+```
+
+Now put example numbers in. These are not real prices, so do not reuse them. The API costs $2 per million tokens. A GPU costs $2.50 per hour. Over 730 hours, that is $1,825 a month. Add $500 a month for engineer time. One GPU, if busy all the time, makes about 1,500 tokens per second. Over a month, that is about 3,942 million tokens.
+
+With one GPU, the two bills are equal when 2 times the volume equals $2,325. That gives about 1,163 million tokens a month. The calculator steps by 10 million tokens, so it prints the first step that wins: 1,170 million. Below the break-even point, the API is cheaper. Above it, self-hosting wins.
+
+<Note>
+
+The GPU must be busy for this to work. A GPU that is only 20% busy makes each token five times more expensive. Divide the monthly bill by the tokens you really make, not by the tokens it could make.
+
+</Note>
+
+There is a second catch. One GPU can only do about 3.9 billion tokens a month. Beyond that, you need a second GPU, and the bill jumps in steps. The break-even point is therefore a rough guide, not an exact rule. Your real answer depends on how fast the model runs on your hardware under your traffic. Measure that with a benchmark, as in [GPUs and infrastructure](/modules/inference/t-gpu-infra).
+
+## Privacy and compliance
+
+Some data must not leave a company's own network. A contract may say so. A law or an internal rule may say so. A customer may have been promised so. In those cases, self-hosting keeps the text inside your own systems.
+
+Self-hosting is not free of risk, though. The work moves to you. You must keep the servers patched, secured, logged and backed up. An API provider also publishes data terms. Read the current terms for the provider you choose, rather than guessing. Ask your legal or security team before you send sensitive data anywhere.
+
+## Hybrid setups: use both
+
+Many real systems use both options. A common pattern is simple. Private, steady or bulk work goes to your own model. Hard questions, or sudden spikes in traffic, go to an API.
+
+<Flow
+  steps={[
+    { title: "Request arrives", text: "A user asks a question" },
+    { title: "Private data?", text: "Yes: use only your own model" },
+    { title: "Normal request", text: "Try your own model first" },
+    { title: "Busy or failing?", text: "Send it to an API instead" },
+  ]}
+  caption="One possible hybrid setup. The exact rules depend on your product."
+/>
+
+To make this work, your app should not care which model answers. That is the job of a gateway, which the next section explains.
+
+## What an LLM gateway does
+
+An <Term>LLM gateway</Term> is a service that sits between your app and many models. Your app sends every request to one address. The gateway picks a real model and provider, forwards the request, and sends the answer back.
+
+Think of a travel agent. You tell one person where you want to go. The agent picks the airline, handles a delay, and books another flight if the first one is full. You never call the airlines yourself.
+
+Many gateways copy the shape of the OpenAI API. This means your app keeps the same code. It only changes the base URL, which is the address it sends requests to. A gateway gives you four useful things: failover, load balancing, routing by cost, and spend tracking.
+
+<Note>
+
+A gateway is one more piece that can break. If it goes down, every request fails too. Run at least two copies of it, and monitor it like any other service.
+
+</Note>
+
+## Failover: what happens when one provider fails
+
+Two error codes matter most here. A **429** means you sent too many requests, or hit a limit. The OpenAI rate-limit guide says that some 429 errors are about a per-minute limit, which a short wait can fix. Others are about billing, which retrying will not fix. The error code and message in the reply tell you which kind it is. The number 429 alone does not. A **500** means the provider had a server error.
+
+A gateway can catch these errors and try the next option. This is a <Term>Fallback</Term>. The app gets an answer, and the user may never notice that the first provider failed.
+
+Waiting before you try again is also important. The wait should grow after each failed try. This is called retry with backoff. The official OpenAI SDKs do this for you, and the OpenAI guide suggests a bounded version of it, with a little random jitter. If the reply has a `retry-after` header, use that wait. Do not retry forever. A gateway should try each option a few times, then give up cleanly.
+
+Remember that a fallback model is a different model. Its answer may be shorter, longer or formatted differently. Test your fallback before you need it.
+
+## Load balancing: sharing work across copies
+
+Load balancing spreads requests across several places that serve the same model. Those places are called deployments. A deployment can be the same model at two providers, or two keys, or two regions.
+
+The simplest strategy, and the one our example uses, is **round-robin**. The gateway takes turns. Request one goes to A, request two to B, request three to A again. Real gateways offer other rules. LiteLLM, one of the gateways you will meet below, has a default called `simple-shuffle`. It picks a deployment at random, weighted by each deployment's requests-per-minute or tokens-per-minute limit, or by a `weight` you set. Its `least-busy` strategy sends each request to the deployment with the fewest calls in progress.
+
+Load balancing does two jobs. It spreads the load so that no single copy gets overloaded. It also gives you a spare. If A fails, B is already there.
+
+## Model routing: the cheapest capable model
+
+<Term>Model routing</Term> means choosing a model for each request. The goal is to use the cheapest model that is good enough. Easy questions go to a small model. Hard questions go to a strong one.
+
+The rule can be simple. Long or hard-sounding questions go to the strong model. Real routers often use a small classifier, which is a model trained only to sort each request into a label such as easy or hard. Some use the logs of earlier answers instead, to decide. This is where your evals matter. If you have not measured which requests need the strong model, you cannot know whether routing saves money without hurting quality. See [evals](/modules/metrics-eval/t-evals) for how to measure that.
+
+Routing saves money only when many requests are easy, and the cheap model is good enough for them. The example in the code saves about half the cost, but it uses four questions and example prices. Do not treat it as a promise.
+
+## Spend tracking, keys and limits
+
+A gateway is also a single place to see who spends what. Give each team, customer or app its own key. Store a budget for each key. Then the gateway can track the <Term>Cost per request</Term> and the total spend of every key.
+
+The check works like this. Before each call, the gateway looks at the spend so far. If the budget is used up, it refuses the call. After each call, it adds the cost of that call to the total. There is one subtle point. The check happens before the call, so the last call can take the spend over the budget. If you need an exact limit, reserve the estimated cost first.
+
+Gateways also apply rate limits per key. That stops one customer from using all the capacity. The LiteLLM proxy calls its keys *virtual keys*. Each key can have a `max_budget`. You read a key's spend in dollars from the `/key/info` endpoint. Check the proxy's key budget page for what happens when a budget runs out, because that part was not in the page we checked.
+
+## LiteLLM or OpenRouter
+
+Two popular gateways show the trade-off well.
+
+**LiteLLM** is an open-source Python library and a proxy server. You run it yourself, with your own provider keys. You control your data and your uptime, but you also do the work of running and monitoring it. Here is a short taste of its router. We checked the names against its routing guide today, but we did not run it, because it needs real keys.
+
+```python
+# (not run here) Checked against docs.litellm.ai/docs/routing
+from litellm import Router
+router = Router(
+    model_list=model_list,  # your deployments, as a list
+    routing_strategy="cost-based-routing",
+)
+response = router.completion(model="gpt-6-luna", messages=messages)
+```
+
+**OpenRouter** is a managed service. You make one account and use one key. It reaches many models and providers, and it can route and fall back for you. You are billed for the model that actually answered, and the OpenRouter pricing page shows the rates. Check it for any extra fee. Its request body accepts a `models` list in priority order. Here is the request body from its fallback guide, which we checked today. (not run here) It is sent as a POST to `https://openrouter.ai/api/v1/responses`. It uses `input`, the field of the Responses endpoint. The Messages endpoint uses `messages` instead.
+
+```json
+{
+  "models": ["~anthropic/claude-sonnet-latest", "gryphe/mythomax-l2-13b"],
+  "input": "What is the meaning of life?"
+}
+```
+
+OpenRouter also has a `provider` object with `order` and `allow_fallbacks` fields. Use them when you care which company serves the request. The trade-off is simple. Running LiteLLM gives you control and more work. OpenRouter gives you speed and less work, but your requests pass through a third party.
+
+## See it in code
+
+The examples below use a pretend provider. Its answers are written in advance, so the output is the same every time. Real code changes only the line that makes the client. Each example puts the real line in a comment. For a real provider you would write `client = OpenAI()` with your own key in an environment variable.
+
+The first example needs no provider at all. It is pure maths, with example prices, and it finds the volume where self-hosting wins.
+
+<Code file="inference/route_breakeven" />
+
+The calculator turns the example prices into a table. Then it walks up in steps of 10 million tokens and stops at the first volume where self-hosting is cheaper. With the example numbers, that happens near 1,170 million tokens a month. Change one price and run it again. You will see the break-even point move.
+
+The second example is a tiny gateway in front of two pretend providers, A and B. It shows round-robin turns, failover on a 429 and on a 500, and model routing. The gateway catches the errors from the OpenAI SDK, which raises a `RateLimitError` for 429 and an `InternalServerError` for 500. The real OpenAI client also retries some errors by itself, up to two times by default, controlled by `max_retries`. The pretend provider turns that off, with `max_retries=0`, so every error reaches the gateway at once.
+
+<Code file="inference/route_gateway" />
+
+Read the output from top to bottom. In part one, the two providers take turns. In part two, A fails and the gateway moves to B. Once A recovers, its answers appear again. In part three, the gateway sends the easy questions to the cheap model and the hard ones to the strong model. It also prints the model name that really went over the wire, so you can see what the SDK sent.
+
+The third example adds spend tracking with a budget for each key.
+
+<Code file="inference/route_budget" />
+
+Team A has a tiny budget on purpose. The script makes six calls for team A. The first four fit. The check happens before each call, so the fifth and sixth are refused. Team B has its own key and budget, so it still works. The counter at the bottom shows 5 requests that reached the provider: 4 from team A and 1 from team B. The refused calls never got there. An unknown key is refused too.
+
+## Common mistakes
+
+- **"Self-hosting is cheaper, because the model is free."** The model file is free, but the GPU is not. You pay for every hour, even when the GPU sits idle.
+- **"Break-even is one number from a price list."** The answer depends on how busy the GPU is, on your engineering time and on how many GPUs you need. Measure all three.
+- **"A gateway removes every failure."** It only moves work to another provider. If the gateway itself goes down, all requests fail. Run two copies.
+- **"A fallback model gives the same answer."** A different model answers differently. Test the fallback with your evals before you rely on it.
+- **"The budget check is exact."** The check happens before each call, so the last call can go over. Reserve the estimated cost first if you need a hard limit.
+- **"The cheapest model is always the right choice."** A cheap model that answers badly costs you more in complaints and retries. Measure quality for each kind of request first.
+
+## Try it yourself
+
+This takes about 15 minutes. You need Python and a terminal.
+
+1. Make a new folder. Copy `route_breakeven.py`, `route_gateway.py`, `route_budget.py` and `fake_llm.py` into it. Then run `python -m pip install openai` in that folder.
+2. Run `python route_budget.py`. The script makes six calls for team A. Each call costs about $0.0000055 at the example prices, so calls 1 to 4 fit inside $0.00002, and calls 5 and 6 are refused. Then change team A's budget to `0.00001`. Before you run it, predict how many of the six calls will succeed. Run it and compare.
+3. In `route_gateway.py`, add `"explain"` to the `hard_words` set. None of the four questions in part three contains the word "explain", so predict whether any group changes. Then add a fifth question, such as "Explain caching.", to the list, predict its group, and run the file to check.
+4. In `route_gateway.py`, add the line `health["B"] = 500` at the start of `main()`. Run it. Explain in one sentence what you see, and why round-robin still sends some requests to B first.
+5. In `route_breakeven.py`, change `API_PRICE_PER_M` from `2.00` to `0.50`. Predict the new break-even volume, roughly, before you run it. Then run it and check your answer.
+6. Write three sentences. Say when you would self-host, when you would use an API, and when you would use both.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Why does self-hosting get cheaper per token as the volume grows?">
+
+A GPU costs the same every hour, so it is a fixed cost. As more tokens use that same GPU, the fixed cost is shared by more tokens, and the cost per token falls. This stops being true when the GPU is full. Then you must add another GPU, and the cost jumps in steps.
+
+</Question>
+<Question q="What is the difference between failover and load balancing?">
+
+Load balancing shares normal traffic across several copies of a model, for example by taking turns. Failover sends a request to the next option only when one option fails, for example with a 429 or a 500. Both use the same copies, but they answer different problems.
+
+</Question>
+<Question q="A provider returns a 429 error. Should your gateway always wait and retry?">
+
+No. Some 429 errors mean a short per-minute limit, and a wait can fix them. Others are billing problems, and retrying will not fix those. The error code and message in the reply tell you which one it is. The number 429 alone does not. A good gateway waits longer after each failure, and it stops after a few tries.
+
+</Question>
+<Question q="Why does a per-key budget check happen before the call, not after it?">
+
+Checking before the call stops a key that is already over budget from making another request. The cost of the call is only known after it has run, so the last call can take the spend over the limit. If you need a strict limit, you must estimate the cost and reserve it before the call.
+
+</Question>
+<Question q="Your product must keep patient records inside your company's network. Some questions are easy, and some are very hard. What setup would you consider?">
+
+A hybrid setup. Patient-related requests stay on a model you run inside your network. Only requests with no private data may go to an API, and only if your data terms allow it. Remember that self-hosting moves the security and operations work to your team.
+
+</Question>
+</Quiz>

@@ -1,0 +1,5 @@
+<|system|>
+Reply in one short line.<|end|>
+<|user|>
+What is a GGUF file?<|end|>
+<|assistant|>

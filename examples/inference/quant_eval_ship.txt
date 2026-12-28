@@ -1,0 +1,6 @@
+Eval on 100 fixed test items vs FP32 baseline:
+Precision  | Routing match | Score within 0.15
+----------------------------------------------
+FP32       |        100.0% |            100.0%
+8-bit      |        100.0% |            100.0%
+4-bit      |         94.0% |             46.0%

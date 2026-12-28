@@ -1,0 +1,10 @@
+Prompt tokens: 6, Generated: 6
+Outputs match (up to rounding): True
+K/V projections WITHOUT cache: 63
+K/V projections WITH cache:    12
+Cached K shape at end: (12, 4)
+
+At 500 prompt + 200 generated tokens:
+  Without cache: 120,600 token projections
+  With cache:    700 token projections
+  Reduction:     172.3x fewer projections
