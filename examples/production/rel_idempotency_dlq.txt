@@ -1,0 +1,6 @@
+First charge: {'user': 'alice', 'charged': 5, 'balance': 15, 'replayed': False}
+Retry charge: {'user': 'alice', 'charged': 5, 'balance': 15, 'replayed': True}
+Changed body: Idempotency key reused wrongly
+Job waits: [1.0, 1.0, 2.0]
+Done jobs: ['job-1']
+Dead-letter: [{'id': 'job-2', 'tries': 3, 'error': 'corrupt PDF header'}]

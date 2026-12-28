@@ -1,0 +1,7 @@
+test_faults.py::test_timeout_triggers_backup PASSED
+test_faults.py::test_429_honours_and_caps_retry_after PASSED
+test_faults.py::test_http_date_retry_after_falls_back PASSED
+test_faults.py::test_400_does_not_retry_or_fallback PASSED
+test_faults.py::test_circuit_breaker_ignores_client_bugs PASSED
+test_faults.py::test_idempotency_prevents_double_charge PASSED
+pytest exit code: 0

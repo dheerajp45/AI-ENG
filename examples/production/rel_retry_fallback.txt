@@ -1,0 +1,24 @@
+  [gpt-6.1-sol] status 429, waiting 3.0s
+  [gpt-6.1-sol] status 500, waiting 2.32s
+Case 1: Reset your password on the login page.
+Slept: [3.0, 2.32]
+  [gpt-6.1-sol] APITimeoutError, waiting 1.01s
+  [gpt-6.1-sol] APITimeoutError, waiting 2.14s
+Primary failed (APITimeoutError), trying backup
+Case 2: Backup answer: click Help.
+  [gpt-6.1-sol] status 503, waiting 1.11s
+  [gpt-6.1-sol] status 503, waiting 2.37s
+Primary failed (InternalServerError), trying backup
+  [gpt-6-luna] status 503, waiting 1.34s
+  [gpt-6-luna] status 503, waiting 2.45s
+Backup failed too, checking cache
+Case 3: [cached, may be old] Reset your password on the login page.
+  [gpt-6.1-sol] status 503, waiting 1.04s
+  [gpt-6.1-sol] status 503, waiting 2.21s
+Primary failed (InternalServerError), trying backup
+  [gpt-6-luna] status 503, waiting 1.01s
+  [gpt-6-luna] status 503, waiting 2.11s
+Backup failed too, checking cache
+Case 4: The AI helper is busy right now. Please try again in a minute.
+Bug (400): not falling back
+Case 5: 400 raised, calls: 1

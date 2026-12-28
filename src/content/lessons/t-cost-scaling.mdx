@@ -1,0 +1,242 @@
+## Why it matters
+
+Imagine your AI assistant goes viral on a Monday morning. A thousand new people try it in one hour. Three things can go wrong at the same time. The bill jumps. The model provider starts refusing calls because you sent too many. And your own server gets so slow that pages stop loading.
+
+These three problems have names. **Cost** is how much money each AI call uses. **Scale** is how well your service keeps working when many people use it at once. A feature can be correct and still fail at scale, and it can work fine for you alone and still cost too much to run.
+
+This lesson builds on [Metrics and optimisation](/modules/metrics-eval/t-metrics-opt) and on [Reliability](/modules/production/t-reliability). Here you learn how to keep spend predictable, share a service fairly, absorb a spike, and decide how many copies of your service you need.
+
+By the end you should be able to answer questions like these:
+
+- How do I stop one customer from spending the whole month's budget in a day?
+- Should I add more servers, or is something else the real problem?
+- Is a batch job cheaper, and when should I not use one?
+
+## Money first: budgets and alerts
+
+Every AI call has a cost. The provider counts the **tokens** you send in and the tokens it writes back. Each kind of token has a price per million tokens, and the output price is usually higher than the input price. The provider's usage numbers tell you how many tokens each call used. Multiply those numbers by the prices and you know what the call cost.
+
+Prices change, and they differ between models. The OpenAI production guide suggests estimating cost per token type: tokens times rate, divided by one million. Check the official pricing page before you trust any number.
+
+<Note>
+
+The prices in the code are example numbers so the output stays the same every time. Never copy them into a real budget. Look up the current prices on the provider's pricing page.
+
+</Note>
+
+You need two kinds of tracking. The first is **spend per feature**. If your app has a chat box, a summary button and a search helper, you want to know which one costs the most. The second is **spend per customer**. A paying company with 500 staff may use far more than a small one, and you need to know who is using what.
+
+A <Term of="Cost per request">cost per request</Term> number helps you compare features. A budget helps you stay safe. A budget is a limit you set for one customer, for example 10 dollars a month. When the customer reaches 80% of it, you send an alert, so a person can look. When it is used up, you stop new calls until the next month or until someone raises the limit.
+
+There is one detail beginners miss. You check the budget **before** you call the model, because you do not know the cost of a call until it has finished. That means a single big call can take you over the budget. A simple guard is to set a limit on output tokens, so no single call can be very large.
+
+## Quotas and tiers for each key
+
+A budget protects your money. A **quota** protects the service. A quota is the amount of use a single API key or user is allowed in a period. Many AI companies sell plans with different quotas: a free tier, a paid tier, and an enterprise tier with the most room.
+
+A common tool for this is the **token bucket**. Picture a bucket that holds permission to use the service. It starts full. Each request takes some out, and time slowly puts some back, up to the bucket's size. A request is refused when the bucket holds fewer tokens than the request needs. The caller is then told how long to wait.
+
+A user can send a short burst, because the bucket starts full. A user who keeps sending runs dry and must slow down. The bucket size controls the burst, and the refill speed controls the long-run rate.
+
+For AI services, count **LLM tokens**, not just requests. One request with a 50,000-token document is far heavier than twenty short questions. Many teams use both limits. Tiers are just different settings for the same bucket, and you add a **monthly** quota, because a fast refill does not stop a user who sends a little every minute for a whole month. For request-based limits, see [Backend production](/modules/backend/t-backend-prod).
+
+## Caching and model routing
+
+**Caching** reuses an answer you already have. **Model routing** sends easy questions to a small, cheap model and only hard ones to a large model. Both are explained, with measurements, in [Metrics and optimisation](/modules/metrics-eval/t-metrics-opt). Here, a cache hit lowers the spend tracker's numbers, and a router lowers the cost per request. Measure both. Do not assume the saving.
+
+## Provider limits, concurrency and batch APIs
+
+Your service is not the only thing with limits. The model provider also limits how much you can send. The OpenAI rate-limits guide lists several kinds: requests per minute, requests per day, tokens per minute and tokens per day. Limits apply per organisation and per project, and they can differ between models. When you go over one, the provider returns HTTP status 429, which means "too many requests". The guide says the official SDKs retry with a growing wait, and that you should respect a wait time given in the response headers.
+
+<Mistake>
+
+Retrying on a 429 without a wait is a common mistake. It makes the overload worse. Wait for the time the provider gives you, and turn on backoff.
+
+</Mistake>
+
+**Concurrency** is how many requests run at the same moment. Cap it with a **worker pool**: a fixed number of helper tasks, each taking one job at a time from a shared line. The code in this lesson does exactly that.
+
+### Batch APIs for cheap bulk work
+
+Some work does not need an answer right now, such as tagging ten thousand old support tickets overnight. A **batch API** is much cheaper than normal calls for this kind of job. You send a file of requests, the provider works through them later, and you collect the results.
+
+The OpenAI Batch guide says you write a `.jsonl` file. Each line is one request, with a `custom_id` you choose, the HTTP `method`, the endpoint `url`, and a `body` with the same parameters that endpoint accepts. The guide says each input file can only include requests to a single model. The batch is created with one `endpoint` value. You upload the file, then create the batch with a `completion_window` of `"24h"`. The guide states a 50% discount compared with synchronous calls. Results arrive in an output file, and failures go to an error file. Results can come back in a different order, so match them by `custom_id`.
+
+Anthropic's Message Batches API is similar. Each request has a `custom_id` and `params`. A batch holds up to 100,000 requests or 256 MB, whichever is reached first. It expires if not done within 24 hours, and results are kept for 29 days. The docs state a 50% reduction in cost.
+
+The next block is not run here. It shows the shape of an OpenAI batch job, checked against the official guide today. You need a real key and an internet connection to run it.
+
+```python
+# (not run here) Batch API, from the OpenAI Batch guide.
+# requests.jsonl has one request per line, for example:
+#   {"custom_id": "ticket-1", "method": "POST",
+#    "url": "/v1/responses",
+#    "body": {"model": "gpt-6-luna", "input": "Tag this ticket"}}
+from openai import OpenAI
+
+client = OpenAI()  # reads OPENAI_API_KEY from the environment
+with open("requests.jsonl", "rb") as f:
+    file = client.files.create(file=f, purpose="batch")
+batch = client.batches.create(input_file_id=file.id,
+                              endpoint="/v1/responses",
+                              completion_window="24h")
+```
+
+A batch is not a faster option. It is a cheaper and slower option. Use it for jobs nobody is waiting on. Do not use it for a chat box where a person is watching the screen.
+
+## Stateless services scale out
+
+**Horizontal scaling** means you handle more load by running more copies of the same service, not by making one machine bigger. This is called **adding replicas**. A load balancer spreads the requests across the copies.
+
+Horizontal scaling only works if each copy is interchangeable. That property is called a <Term of="Stateless service">stateless</Term> design. A stateless service keeps nothing important in its own memory between requests. If a user's chat history lives in one copy, the next request may reach another copy that knows nothing about them. The Twelve-Factor App guide says the same: data that must survive belongs in a backing service such as a database or Redis.
+
+The code examples keep quota counters in memory to stay simple. With several copies, those counters must move to a shared store, or each copy would count only its own share and the limits would be wrong.
+
+## Queues and backpressure for spikes
+
+Traffic rarely arrives in a steady stream. A news story or a product launch can send ten times the normal load for a few minutes. You have three choices when this happens.
+
+You can accept everything and let the server slow down until it crashes. This is the worst option. The second choice is to add a **<Term of="Queue">queue</Term>**: a line where waiting jobs sit until a worker is free. The third choice is to limit the queue, so when it is full, new jobs are refused right away. That refusal is called **backpressure**. It tells the caller to slow down, instead of silently making everyone wait forever.
+
+The Google SRE book on overload makes a clear point. A backend under overload should keep accepting as much work as it can, and reject the rest early and cheaply. Long queues hold memory and make every user wait. A short queue with fast refusals keeps the service alive.
+
+<Flow
+  steps={[
+    { title: "Jobs arrive", text: "Requests come in faster than workers can finish." },
+    { title: "Queue holds them", text: "Up to a fixed maximum, each waiting job takes a place." },
+    { title: "Workers take one", text: "A fixed pool of workers finishes one job at a time." },
+    { title: "Full means no", text: "A new job is refused at once, so the caller can retry later." }
+  ]}
+  caption="A bounded queue with a worker pool. The limit is what protects the service."
+/>
+
+A bigger queue is not always better. It makes jobs wait longer, and a user who waits two minutes for a chat answer has probably left. Decide the longest wait you accept, and size the queue from that.
+
+## Capacity planning: how many copies?
+
+Capacity planning answers a simple question: how many replicas do we need for the busiest hour? You need three numbers. The first is your **peak load**, the number of requests per second at the busiest time. The second is how long one copy takes to handle one request. The third is your **latency target**, for example "95% of requests finish in 3 seconds". This target is called a Service Level Objective, or **SLO**.
+
+The first check is throughput. If one copy can do 2 requests a second and you need 20, you need at least 10 copies, and they would all be 100% busy. That is never a good plan. Real traffic is bursty, and a busy server gets slow.
+
+The second check is the latency target. As a copy gets busier, requests wait longer in its queue. Near 100% busy, waiting time grows very fast. So the SLO usually needs more copies than throughput alone. In the example code, the throughput answer is 10 copies, but the 3-second target needs 20.
+
+**Little's law** is a useful check. The average number of requests in the system equals the arrival rate times the average time each one spends there. If 20 requests arrive each second and each takes 1 second, about 20 are in progress at any moment.
+
+<More title="What the simple model assumes">
+
+The example uses a basic queue model. It assumes requests arrive at random and take random amounts of time. Real traffic is often less smooth than that. Treat the answer as a starting point, and check it with a real load test before you pay for the servers. The point of the model is the shape of the curve: latency rises sharply as a server gets close to full.
+
+</More>
+
+**Autoscaling** changes the number of copies during the day, using a minimum, a maximum and a rule such as "add a copy when busy time stays above 70% for five minutes". It needs a stateless design, and it reacts late, so a queue and refusals are still needed for sudden spikes.
+
+## Load testing: find the bottleneck
+
+A **load test** sends a lot of traffic to your service on purpose and measures what happens. The goal is not to prove it works. The goal is to find the first thing that breaks. That thing is the **bottleneck**.
+
+Many AI services are slow for reasons outside your code. The gateway in front might handle 50 requests a second. The application might handle 30. The database might handle 60. But the model provider's limit for your key might be only 15 a second. The slowest part sets the speed of the whole system. Adding copies of the application does nothing for a provider limit of 15.
+
+So a load test ramps up the traffic step by step and watches each part. When one part reaches 100% busy, you have found the bottleneck. The fix goes there. You might ask the provider for a higher limit, cache repeated answers, or add a queue so the bursts are smoothed out.
+
+Run load tests against a copy of production, or a staging system with the same limits. A load test on the real provider can cost real money and can get your key blocked. Start small, then go up.
+
+## Isolating noisy customers
+
+In a shared service, one heavy user can slow down everyone. This is called a **noisy neighbour** problem. One customer who runs a huge batch of documents at 9 am can use up the queue and the workers, so other customers wait.
+
+There are three simple defences. Give each customer or key its own quota, from the token bucket in the code. Put heavy jobs in their own queue, so they do not block the quick chat requests. And give paid tiers their own reserved workers, so a free user's spike cannot push out a paying customer. Sharing one system fairly like this is called **multi-tenancy**.
+
+## Dashboards and alerts
+
+Watch cost per feature and per customer, p95 latency, the error rate and your eval scores. **p95** is the time that 95 out of 100 requests beat, so the slowest 5% are slower than it. Alert when spend passes a line, when errors climb, and when latency stays above the target for several minutes. The OpenAI production guide suggests spend alerts and a hard monthly cap on the provider side. Your own tracker is what tells you which feature caused a spike.
+
+## The SLO mindset
+
+Decide the targets before you build. For example: "p95 latency under 3 seconds, and cost under 2 cents per answer, for 99% of the month". Then every change has a test. Does this cache save money without slowing answers? Does this queue size keep waits under the limit? If a feature cannot hit its cost target at your traffic, you route more work to the small model, cap the output length, or move it to a batch job.
+
+<Example>
+
+A small team adds an AI summary to their help desk. In the first week, a few large customers run it on thousands of old tickets. The bill rises sharply, and the chat feature slows down for everyone. The team adds a monthly budget per customer, moves the old-ticket work into a batch job that runs overnight, and gives chat its own queue. The bill settles, and chat is fast again. Nothing about the model changed. The system changed.
+
+</Example>
+
+## See it in code
+
+The four examples below use only the standard library, plus the real OpenAI SDK in the first one. Install that SDK first with `python -m pip install openai`. The first example talks to the fake provider, which returns scripted answers, so every run prints the same numbers. In real code you change only the `client = ...` line, and set `OPENAI_API_KEY`.
+
+The first example tracks spend. It sends a few calls through the real SDK, reads the token counts the provider returns, turns them into dollars, and stops a customer once their budget is used up.
+
+<Code file="production/scale_spend" />
+
+Look at the output. The third call is allowed, because the customer had 0.008 dollars of a 0.01 budget when it started. That call pushes them to 0.012, which is the overshoot the text warned about. The fourth call is blocked before it is sent, so the server only got four requests. The alerts fire once each, when a line is crossed, not on every call.
+
+The second example is a token bucket with tiers. It uses a fake clock, so you can move time forward by hand and see exactly when a request is allowed. It also adds a monthly cap for each key.
+
+<Code file="production/scale_quota" />
+
+The first three lines show the bucket at work. A second request half a second after the first is refused, and the message says to wait 9.5 seconds. The pro key shows the same rule with a bigger bucket. The free key ends with 13 allowed requests, 19,500 tokens in all. The monthly cap then refuses the next one, even though the bucket has refilled.
+
+The third example is a worker pool with a bounded queue, absorbing a spike. Time is simulated in **ticks**: one tick is one imaginary step of time, not a real second. Counting in ticks keeps every run the same. Run it once with a small queue and once with a big one, and compare.
+
+<Code file="production/scale_queue" />
+
+With a queue of 10, the spike of 60 jobs leads to 40 refusals, but no job waits longer than 20 ticks. With a queue of 40, only 10 jobs are refused, but the queue fills to 40 and the slowest job waits 80 ticks. Neither run is "correct". The right size depends on the longest wait your users will accept.
+
+The fourth example is the capacity planner, followed by a small load test that finds the bottleneck. The first part turns the peak load and the latency target into a number of replicas. The second part ramps up the load and names the stage that runs out first.
+
+<Code file="production/scale_capacity" />
+
+The first table shows that 10 to 19 replicas all fail the 3-second target, and 20 is the first that passes. The Little's law line says about 20 requests are in progress at once. The load test shows the provider limit of 15 requests a second as the bottleneck, so adding application servers would not help once the load passes 15.
+
+## Common mistakes
+
+- **"A rate limit keeps my bill safe."** A rate limit controls speed, not money. Track spend in dollars per feature and per customer, and set a budget that stops calls.
+- **"A bigger queue fixes overload."** A bigger queue only hides the problem for a while, and every user in it waits longer. Pick the longest wait you can accept, size the queue from that, and refuse the rest.
+- **"Adding servers always makes it faster."** Extra copies do nothing if the bottleneck is a provider limit or a shared database. Run a load test first and find the part that runs out.
+- **"I check the budget after the call, so it is safe."** The check must come before the call, and even then one big call can overshoot. Limit output tokens so each call stays small.
+- **"Batch APIs are a faster way to get answers."** A batch is cheaper but slower. Use it only for jobs that nobody is waiting for.
+
+## Try it yourself
+
+This takes about 15 minutes. You will test a token bucket without any AI calls, so you do not need a key.
+
+1. Make a new folder called `quota_lab`. Copy `scale_quota.py` into it, then run `python -m pip install pytest` in that folder.
+2. Create a file called `test_quota.py` in the same folder. Start it with `from scale_quota import FakeClock, KeyQuota`.
+3. Write `test_free_key_waits()`. Inside it, make `clock = FakeClock()` and `key = KeyQuota("free", clock)`. Then, in order:
+   - set `clock.now = 0.0`, and check `key.check(1500) == "allowed"`;
+   - set `clock.now = 0.5`, and check `key.check(1500) == "denied: slow down, retry in 9.5 s"`;
+   - set `clock.now = 12.0`, and check `key.check(1500) == "allowed"`.
+4. Write `test_monthly_cap()` with a new `clock` and a new `key = KeyQuota("free", clock)`. Loop over `minute` from 0 to 13, set `clock.now = 60.0 * minute`, and save each `key.check(1500)` result in a list. Check `results[12] == "allowed"` (the 13th request, 19,500 tokens in all) and `results[13] == "denied: monthly quota used up"`.
+5. Run `python -m pytest -q`. Both tests should pass. If one fails, compare the numbers with the bucket arithmetic and fix the test or your understanding. Then answer this: what bucket size and refill rate let a free user send one 2,000-token request every 10 seconds? Hint: a full bucket must hold at least 2,000 tokens, and it must refill at least 200 tokens a second, because 2,000 tokens come back in 10 seconds. The 20,000-token monthly cap still stops the 11th request, so the bucket settings are not the only limit.
+
+## Check yourself
+
+Try to answer before you open each one.
+
+<Quiz>
+<Question q="Why does a token bucket allow short bursts but still limit long-run use?">
+
+The bucket starts full and lets a burst use what it holds. After that, it refills slowly at a fixed rate, so a caller who keeps sending must slow down to the refill speed.
+
+</Question>
+<Question q="Why do we count LLM tokens for limits, instead of only counting requests?">
+
+One large request can cost far more than many small ones. Counting tokens gives a fair measure of the work and the cost, so one very large prompt cannot drain a quota that many short questions would share.
+
+</Question>
+<Question q="What does backpressure mean, and why is refusing a job sometimes kinder than queuing it?">
+
+Backpressure is a signal that the system is full, so the caller must slow down or retry later. Refusing early keeps memory and waiting times under control, while a very long queue makes every user wait and can crash the service.
+
+</Question>
+<Question q="Why can a service need more replicas for a latency target than for throughput alone?">
+
+As each replica gets busier, requests queue up and wait longer. Near full use, waiting grows very quickly, so meeting the latency target needs spare room that throughput alone does not show.
+
+</Question>
+<Question q="What must be true before you can safely add more copies of a service?">
+
+The service must be stateless, which means each copy keeps no important data in its own memory. Shared data, such as quota counters and spend totals, must live in a common store so every copy sees the same numbers.
+
+</Question>
+</Quiz>

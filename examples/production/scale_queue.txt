@@ -1,0 +1,27 @@
+queue size 10:
+  tick  depth  served  rejected
+     0      3       0         0
+    10     10       4        17
+    20     10       8        40
+    30      4      14        40
+    40      0      18        40
+    50      0      20        40
+  offered 60, accepted 20, rejected 40
+  max queue depth 10, max wait 20 ticks, p95 wait 20 ticks
+
+queue size 40:
+  tick  depth  served  rejected
+     0      3       0         0
+    10     27       4         0
+    20     40       8        10
+    30     34      14        10
+    40     30      18        10
+    50     24      24        10
+    60     20      28        10
+    70     14      34        10
+    80     10      38        10
+    90      4      44        10
+   100      0      48        10
+  offered 60, accepted 50, rejected 10
+  max queue depth 40, max wait 80 ticks, p95 wait 78 ticks
+

@@ -1,0 +1,76 @@
+{
+  "lead": "How untrusted text hijacks an AI assistant, why no prompt rule stops it alone, and how to limit the damage in real apps.",
+  "checked": "2026-12-28",
+  "sources": [
+    {
+      "title": "Prompt injection explained",
+      "by": "Simon Willison",
+      "year": "2023",
+      "url": "https://simonwillison.net/2023/Nov/27/prompt-injection-explained/",
+      "usedFor": "What prompt injection is, why it attacks your app, and why it is hard to stop completely."
+    },
+    {
+      "title": "The Dual LLM pattern for building AI assistants that can resist prompt injection",
+      "by": "Simon Willison",
+      "year": "2023",
+      "url": "https://simonwillison.net/2023/Apr/25/dual-llm-pattern/",
+      "usedFor": "Splitting a privileged model from a quarantined model that reads untrusted text."
+    },
+    {
+      "title": "Design Patterns for Securing LLM Agents against Prompt Injections",
+      "by": "Simon Willison",
+      "year": "2025",
+      "url": "https://simonwillison.net/2025/Jun/13/prompt-injection-design-patterns/",
+      "usedFor": "Architectural patterns such as dual-LLM, action selection, and plan-then-execute."
+    },
+    {
+      "title": "OWASP Top 10 for LLM Applications",
+      "by": "OWASP GenAI Security Project",
+      "year": "2025",
+      "url": "https://genai.owasp.org/llm-top-10/",
+      "usedFor": "The 2025 list of ten risk categories (LLM01 to LLM10) used as a pre-ship security checklist."
+    },
+    {
+      "title": "LLM01:2025 Prompt Injection",
+      "by": "OWASP GenAI Security Project",
+      "year": "2025",
+      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "usedFor": "Direct vs indirect prompt injection and why instruction-only defences fail."
+    },
+    {
+      "title": "Your data",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/your-data",
+      "usedFor": "Default API no-training policy, 30-day abuse monitoring logs, and Zero Data Retention."
+    },
+    {
+      "title": "Models",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/models",
+      "usedFor": "Confirming the gpt-6-luna model name used in the examples."
+    },
+    {
+      "title": "Structured outputs",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/structured-outputs",
+      "usedFor": "Restricting a quarantined model's output to a fixed Pydantic schema."
+    },
+    {
+      "title": "Safety best practices",
+      "by": "OpenAI",
+      "year": "2026",
+      "url": "https://developers.openai.com/api/docs/guides/safety-best-practices",
+      "usedFor": "Human-in-the-loop approval for high-impact actions and least-privilege design."
+    },
+    {
+      "title": "Building effective AI agents",
+      "by": "Anthropic",
+      "year": "2024",
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "usedFor": "Sandboxing tool execution and keeping risky actions behind checks."
+    }
+  ]
+}
